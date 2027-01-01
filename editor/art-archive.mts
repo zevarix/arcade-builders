@@ -122,6 +122,7 @@ async function unpack(
   references: References,
   bank: ArtSources,
   panelAssets: ImageAsset[],
+  allowMissing = false,
 ) {
   const { manifest, json } = entry;
   const raw = readEnclosureJson(json, maxProject);
@@ -137,7 +138,7 @@ async function unpack(
     if (!id) continue;
     const ref = manifest.sources.find((row) => row.ref.id === id)?.ref;
     if (!ref || !record(finish)) throw Error('Invalid embedded artwork for ' + face + '.');
-    finish['art'] = await bank.original(ref);
+    finish['art'] = allowMissing && !bank.has(ref) ? null : await bank.original(ref);
     legacy.push(ref);
   }
   const project = await validate(raw);
@@ -395,8 +396,19 @@ export async function loadArtDraft(
     missing.push(ref);
   }
   const assets: ImageAsset[] = [];
-  const project = await unpack(entry, validate, references, staged, assets);
+  const project = await unpack(entry, validate, references, staged, assets, true);
   if (!deferImages) await storeImages(assets);
   sources.adopt(staged);
   return { project, missing, assets, ...state };
+}
+
+export async function removeArtOriginal(id: string): Promise<boolean> {
+  return transaction('readwrite', (draft, tx) => {
+    const retained = [draft?.current, draft?.previous].some((doc) =>
+      doc?.manifest.sources.some((row) => row.ref.id === id),
+    );
+    if (retained) return false;
+    tx.objectStore('originals').delete(id);
+    return true;
+  });
 }

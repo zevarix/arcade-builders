@@ -53,6 +53,7 @@ export interface LayerActions {
   chooseFile: (operation: 'add' | 'replace' | 'relink') => void;
   confirm: (title: string, detail: string, label: string, apply: () => void) => void;
   warning: (text: string, problem?: boolean) => void;
+  markProofs?: () => void;
 }
 function notes(s: ArtState) {
   const box = node('div', '', 'art-notes');
@@ -80,6 +81,8 @@ function notes(s: ArtState) {
 }
 export function facesPanel(host: HTMLElement, s: ArtState, h: LayerActions) {
   const face = s.face;
+  const report = s.proofReport;
+  const staleIds = new Set(report.stale.map((r) => r.faceId));
   host.replaceChildren(
     node('h2', 'Surfaces'),
     node('p', 'Choose a face on the sheet or from the list. Sizes follow the build.', 'lead'),
@@ -89,13 +92,28 @@ export function facesPanel(host: HTMLElement, s: ArtState, h: LayerActions) {
   for (const f of s.faces) {
     const control = action('face-' + f.id, f.name, () => h.select(f.id));
     control.ariaPressed = String(f === face);
-    control.append(node('small', sizeLabel(f) + ' · ' + f.orientation));
+    const idTag = f.partId && f.partId !== f.id ? ' · ' + f.partId : '';
+    const staleTag = staleIds.has(f.id) ? ' · Needs realignment' : '';
+    control.append(node('small', sizeLabel(f) + ' · ' + f.orientation + idTag + staleTag));
     list.append(control);
   }
   host.append(list);
+  if (s.held.length) {
+    const heldBox = node('div', '', 'art-notes');
+    heldBox.id = 'art-held-faces';
+    heldBox.append(node('h3', 'Withheld corner closures · ' + s.held.length, 'sub'));
+    for (const item of s.held) {
+      heldBox.append(node('p', item.partId + ' · ' + item.reason, 'art-warning'));
+    }
+    host.append(heldBox);
+  }
   if (!face) return;
   host.append(
-    node('h3', 'Openings', 'sub'),
+    node('h3', 'Proof and openings', 'sub'),
+    check('proof-overlay', 'Show bleed, trim, safe & seam proof', s.proofOverlay, (on) => {
+      s.proofOverlay = on;
+      h.refresh(false);
+    }),
     check('holes', 'Show verified drawing cutouts', s.openings, (on) => {
       s.openings = on;
       h.refresh(false);
@@ -105,6 +123,53 @@ export function facesPanel(host: HTMLElement, s: ArtState, h: LayerActions) {
       h.refresh(false);
     }),
   );
+  const proofBox = node('div', '', 'art-notes');
+  proofBox.id = 'art-proof-status';
+  if (report.stale.length) {
+    proofBox.append(
+      node(
+        'p',
+        report.stale.length +
+          ' surface' +
+          (report.stale.length === 1 ? '' : 's') +
+          ' changed since proof review: ' +
+          report.stale.map((r) => r.name).join(', ') +
+          '.',
+        'art-warning',
+      ),
+    );
+  } else if (report.currentCount > 0 && report.unreviewedCount === 0) {
+    proofBox.append(
+      node('p', 'All ' + report.currentCount + ' surface proofs match current geometry.'),
+    );
+  } else if (report.currentCount > 0 && report.unreviewedCount > 0) {
+    proofBox.append(
+      node(
+        'p',
+        report.currentCount +
+          ' surface proof' +
+          (report.currentCount === 1 ? '' : 's') +
+          ' current · ' +
+          report.unreviewedCount +
+          ' unreviewed surface' +
+          (report.unreviewedCount === 1 ? '' : 's') +
+          ' need confirmation.',
+        'art-warning',
+      ),
+    );
+  }
+  if (h.markProofs) {
+    proofBox.append(
+      group(
+        action(
+          'mark-proofs',
+          report.stale.length ? 'Reconfirm proofs' : 'Mark proofs reviewed',
+          () => h.markProofs?.(),
+        ),
+      ),
+    );
+  }
+  host.append(proofBox);
   for (const text of face.warnings) host.append(node('p', text, 'art-warning'));
   for (const o of face.openings)
     host.append(node('p', o.name + ' · ' + (o.verified ? 'Measured cut' : 'Guide only')));

@@ -1594,7 +1594,16 @@ void test('combined Pages build has working handbook navigation, local assets an
           ],
         ],
       ],
-      [docs + 'studio/artwork/', [[artworkDiagram, 'artwork-sheet']]],
+      [
+        docs + 'studio/artwork/',
+        [
+          [artworkDiagram, 'artwork-sheet'],
+          [
+            'Stepped front return artwork development, corner closure hold rules, selective proof invalidation and tiled registration marks',
+            'artwork-seams-proofs',
+          ],
+        ],
+      ],
       [
         docs + 'studio/saving-and-exporting/',
         [

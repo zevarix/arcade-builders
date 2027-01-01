@@ -1,0 +1,173 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 470" role="img" aria-labelledby="art2-title art2-desc">
+  <title id="art2-title">Stepped front return artwork development, corner closure hold rules, selective proof invalidation and tiled registration marks</title>
+  <desc id="art2-desc">Top diagram maps the Twin dock stepped front spine from Return 2 front face through Return 1 underside to Front kick panel with a continuous calibration stripe across confirmed seams and an explicit break where an unmeasured curved wrap is withheld. Bottom diagram shows how editing one return stock or corner radius flags only affected proofs while tiled print pages align via corner registration ticks and reconcile with Budget.</desc>
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --card: #ffffff;
+      --ink: #0f172a;
+      --muted: #475569;
+      --border: #cbd5e1;
+      --accent: #0f766e;
+      --accent-soft: #ccfbf1;
+      --gold: #d97706;
+      --gold-soft: #fef3c7;
+      --warn: #b45309;
+      --warn-bg: #fffbeb;
+      --danger: #be123c;
+      --stripe-a: #f59e0b;
+      --stripe-b: #0f766e;
+      --panel: #e2e8f0;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #0f172a;
+        --card: #1e293b;
+        --ink: #f8fafc;
+        --muted: #cbd5e1;
+        --border: #475569;
+        --accent: #2dd4bf;
+        --accent-soft: #134e4a;
+        --gold: #fbbf24;
+        --gold-soft: #451a03;
+        --warn: #fdba74;
+        --warn-bg: #431407;
+        --danger: #fda4af;
+        --stripe-a: #f59e0b;
+        --stripe-b: #14b8a6;
+        --panel: #334155;
+      }
+    }
+    :root[data-theme="dark"] {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --ink: #f8fafc;
+      --muted: #cbd5e1;
+      --border: #475569;
+      --accent: #2dd4bf;
+      --accent-soft: #134e4a;
+      --gold: #fbbf24;
+      --gold-soft: #451a03;
+      --warn: #fdba74;
+      --warn-bg: #431407;
+      --danger: #fda4af;
+      --stripe-a: #f59e0b;
+      --stripe-b: #14b8a6;
+      --panel: #334155;
+    }
+    text { font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; fill: var(--ink); }
+    .sub { fill: var(--muted); font-size: 11.5px; }
+    .head { font-size: 14px; font-weight: 700; }
+    .lbl { font-size: 12px; font-weight: 600; }
+    .code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 11px; font-weight: 600; }
+  </style>
+
+  <rect width="760" height="470" rx="12" fill="var(--bg)"/>
+
+  <!-- Band 1: Developed stepped front spine & closure hold rules -->
+  <rect x="16" y="16" width="728" height="218" rx="10" fill="var(--card)" stroke="var(--border)" stroke-width="1.25"/>
+  <text x="32" y="40" class="head">1. Stepped front spine &amp; corner closure masks (canonical #731 part IDs)</text>
+  <text x="32" y="57" class="sub">Contiguous planar returns and confirmed closures join flush; unmeasured curved wraps stay withheld.</text>
+
+  <!-- Left panel: Twin dock stepped spine -->
+  <g transform="translate(32 72)">
+    <!-- Left side -->
+    <rect x="0" y="34" width="76" height="114" fill="var(--panel)" stroke="var(--ink)" stroke-width="1.2"/>
+    <rect x="0" y="88" width="76" height="16" fill="var(--stripe-a)" opacity="0.88"/>
+    <rect x="0" y="93" width="76" height="6" fill="var(--stripe-b)"/>
+    <text x="38" y="64" text-anchor="middle" class="lbl">Left side</text>
+    <text x="38" y="79" text-anchor="middle" class="code">left</text>
+
+    <!-- Front spine stacked flush -->
+    <rect x="76" y="0" width="166" height="32" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="1.5"/>
+    <text x="159" y="14" text-anchor="middle" class="lbl">Return 2 · front face</text>
+    <text x="159" y="27" text-anchor="middle" class="code">return-2 (4.00 in)</text>
+
+    <rect x="76" y="32" width="166" height="44" fill="var(--gold-soft)" stroke="var(--gold)" stroke-width="1.5"/>
+    <text x="159" y="49" text-anchor="middle" class="lbl">Return 1 · underside</text>
+    <text x="159" y="64" text-anchor="middle" class="code">return-1 (7.00 in)</text>
+
+    <rect x="76" y="76" width="166" height="72" fill="var(--panel)" stroke="var(--ink)" stroke-width="1.2"/>
+    <rect x="76" y="88" width="166" height="16" fill="var(--stripe-a)" opacity="0.88"/>
+    <rect x="76" y="93" width="166" height="6" fill="var(--stripe-b)"/>
+    <text x="159" y="122" text-anchor="middle" class="lbl">Front · kick panel</text>
+    <text x="159" y="137" text-anchor="middle" class="code">front (26.50 in)</text>
+
+    <!-- Right side -->
+    <rect x="242" y="34" width="76" height="114" fill="var(--panel)" stroke="var(--ink)" stroke-width="1.2"/>
+    <rect x="242" y="88" width="76" height="16" fill="var(--stripe-a)" opacity="0.88"/>
+    <rect x="242" y="93" width="76" height="6" fill="var(--stripe-b)"/>
+    <text x="280" y="64" text-anchor="middle" class="lbl">Right side</text>
+    <text x="280" y="79" text-anchor="middle" class="code">right</text>
+
+    <!-- Flush seam callout lines -->
+    <line x1="76" y1="32" x2="242" y2="32" stroke="var(--accent)" stroke-width="2.2"/>
+    <line x1="76" y1="76" x2="242" y2="76" stroke="var(--accent)" stroke-width="2.2"/>
+    <text x="159" y="159" text-anchor="middle" class="sub">Zero-gap seams match 1:1 print SVG origins</text>
+  </g>
+
+  <!-- Right panel: 3 closure rules -->
+  <g transform="translate(382 72)">
+    <rect x="0" y="0" width="344" height="44" rx="6" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="1.2"/>
+    <text x="12" y="18" class="lbl">Segmented staves · confirmed</text>
+    <text x="12" y="34" class="sub"><tspan class="code">corner-&lt;vk&gt;-seg-1..k</tspan> flat masks at measured width</text>
+
+    <rect x="0" y="52" width="344" height="44" rx="6" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="1.2"/>
+    <text x="12" y="70" class="lbl">Bent wrap · supplied development data</text>
+    <text x="12" y="86" class="sub"><tspan class="code">corner-&lt;vk&gt;-wrap</tspan> from measured length &amp; allowance</text>
+
+    <rect x="0" y="104" width="344" height="48" rx="6" fill="var(--warn-bg)" stroke="var(--warn)" stroke-width="1.4" stroke-dasharray="6 3"/>
+    <text x="12" y="122" class="lbl" fill="var(--warn)">Reference, missing bend data or ambiguous</text>
+    <text x="12" y="138" class="sub">Withheld with reason; excluded from print &amp; Budget</text>
+  </g>
+
+  <!-- Band 2: Proof invalidation & Tiled print reconciliation -->
+  <rect x="16" y="248" width="728" height="206" rx="10" fill="var(--card)" stroke="var(--border)" stroke-width="1.25"/>
+  <text x="32" y="272" class="head">2. Selective proof invalidation, tiled registration &amp; Budget parity</text>
+  <text x="32" y="289" class="sub">Each surface hashes its trim, stock, corner signature and margins; tiled SVGs match Budget.</text>
+
+  <!-- Left box: Proof invalidation -->
+  <g transform="translate(32 304)">
+    <rect x="0" y="0" width="330" height="132" rx="8" fill="var(--bg)" stroke="var(--border)" stroke-width="1"/>
+    <text x="14" y="22" class="lbl">Edit one return stock or corner radius</text>
+
+    <rect x="14" y="34" width="144" height="40" rx="5" fill="var(--warn-bg)" stroke="var(--danger)" stroke-width="1.5" stroke-dasharray="5 3"/>
+    <text x="24" y="51" class="code">return-1</text>
+    <text x="24" y="66" class="sub">Needs realignment</text>
+
+    <rect x="172" y="34" width="144" height="40" rx="5" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="1.2"/>
+    <text x="182" y="51" class="code">front · left · right</text>
+    <text x="182" y="66" class="sub">Proof stays current</text>
+
+    <rect x="14" y="84" width="302" height="36" rx="5" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="1.2"/>
+    <text x="24" y="100" class="code">Player 1 · Player 2 (controller-&lt;slot&gt;)</text>
+    <text x="24" y="114" class="sub">Both detachable stick masks stay intact &amp; current</text>
+  </g>
+
+  <!-- Right box: Tiled registration + Budget -->
+  <g transform="translate(382 304)">
+    <rect x="0" y="0" width="344" height="132" rx="8" fill="var(--bg)" stroke="var(--border)" stroke-width="1"/>
+    <text x="14" y="22" class="lbl">Tiled print proof (tile-001.svg … tile-NNN.svg)</text>
+
+    <!-- Mini tile preview -->
+    <g transform="translate(16 34)">
+      <rect x="0" y="0" width="122" height="82" fill="var(--card)" stroke="var(--border)" stroke-width="1"/>
+      <rect x="12" y="10" width="98" height="58" fill="var(--panel)" stroke="var(--ink)" stroke-width="1"/>
+      <rect x="12" y="30" width="98" height="14" fill="var(--stripe-a)" opacity="0.88"/>
+      <!-- Corner registration ticks -->
+      <path d="M4 10h6 M12 3v5 M112 10h6 M110 3v5 M4 68h6 M12 70v5 M112 68h6 M110 70v5" stroke="var(--ink)" stroke-width="1.3"/>
+      <!-- Overlap tick -->
+      <line x1="94" y1="3" x2="94" y2="8" stroke="var(--accent)" stroke-width="1.5"/>
+      <line x1="94" y1="70" x2="94" y2="75" stroke="var(--accent)" stroke-width="1.5"/>
+      <text x="61" y="79" text-anchor="middle" style="font-size:8.5px;fill:var(--muted)">R1C1 · overlap · 1 in</text>
+    </g>
+
+    <g transform="translate(152 38)">
+      <text x="0" y="14" class="lbl">Shared media engine</text>
+      <text x="0" y="32" class="sub">• Exact R#C# tile order</text>
+      <text x="0" y="48" class="sub">• Corner + overlap ticks</text>
+      <text x="0" y="64" class="sub">• 1:1 scale bar &amp; part ID</text>
+      <text x="0" y="80" class="sub">• Identical Budget count</text>
+    </g>
+  </g>
+</svg>

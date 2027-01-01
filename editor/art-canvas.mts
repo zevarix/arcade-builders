@@ -1,7 +1,8 @@
 import { artPreview } from './art-preview.mjs';
-import type { ArtFace } from './art-masks.mjs';
+import type { ArtFace, ArtSeamLink } from './art-masks.mjs';
 import { bounds, placement, type ArtLayer, type ArtProject } from './art-model.mjs';
 import { previewBody, renderArtwork, layerTransform } from './art-render.mjs';
+import { proofOverlaySvg } from './artwork-proof.mjs';
 import { escapeText } from './plan-document.mjs';
 import { button, element, iconAction, viewSwitcher } from './desktop-dom.mjs';
 import { shown, units } from './dom.mjs';
@@ -11,12 +12,15 @@ type View = 'sheet' | 'face' | '3d';
 export interface ArtFrame {
   project: ArtProject;
   faces: ArtFace[];
+  seams?: readonly ArtSeamLink[];
   selected: string;
   layer: ArtLayer | undefined;
   urls: Map<string, string>;
   proportional: boolean;
   openings: boolean;
   guides: boolean;
+  proofOverlay?: boolean;
+  staleFaces?: ReadonlySet<string>;
 }
 export function sizeLabel(f: ArtFace) {
   return shown(f.width) + ' × ' + shown(f.height) + ' ' + units();
@@ -44,8 +48,17 @@ function sheet(frame: ArtFrame, solo: boolean, render: (face: ArtFace) => string
       !frame.project.artwork.layers.some((l) => !l.hidden && l.faces.includes(face.id))
         ? `<g class="art-tag" pointer-events="none" font-size="${width}" transform="translate(${face.width / 2} ${face.height / 2})"><rect x="${-width * face.name.length * 0.34}" y="${-width * 0.85}" width="${width * face.name.length * 0.68}" height="${width * 1.7}" rx="${width * 0.25}"/><text text-anchor="middle" y="${width * 0.33}">${escapeText(face.name)}</text></g>`
         : '';
+    const proofOverlay = frame.proofOverlay
+      ? proofOverlaySvg(
+          face,
+          frame.project.artwork.print,
+          frame.seams ?? [],
+          frame.staleFaces?.has(face.id) ?? false,
+        )
+      : '';
     return `<g data-face="${face.id}" transform="translate(${face.x} ${face.y})"><title>${escapeText(face.name + ' · ' + sizeLabel(face))}</title>
     ${render(face)}
+    ${proofOverlay}
     <path class="art-trim${active ? ' current' : ''}" vector-effect="non-scaling-stroke" d="${face.path}"/>
     ${editing ? `<rect class="art-selection" transform="${layerTransform(f, face, frame.faces)}" vector-effect="non-scaling-stroke" x="${-w / 2}" y="${-h / 2}" width="${w}" height="${h}" clip-path="none"/>` : ''}
     ${tag}</g>`;

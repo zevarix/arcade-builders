@@ -12,6 +12,8 @@ import {
   type ArtSource,
 } from './art-sources.mjs';
 
+import type { ArtProofMark } from './artwork-proof.mjs';
+
 export interface ArtProject {
   version: 1;
   design: Design;
@@ -27,6 +29,7 @@ export interface ArtDocument {
   layers: ArtLayer[];
   print: PrintSettings;
   imported?: string[];
+  proofs?: Record<string, ArtProofMark>;
 }
 export type LayerKind = 'image' | 'text' | 'color' | 'pattern';
 export interface ArtLayer {
@@ -76,6 +79,29 @@ function key(raw: unknown) {
     throw Error('Invalid artwork ID.');
   return raw;
 }
+const FORBIDDEN_KEYS = new Set(['__proto__', 'constructor', 'prototype']);
+function validateProofs(raw: unknown): Record<string, ArtProofMark> | undefined {
+  if (raw === undefined) return undefined;
+  const obj = record(raw);
+  const entries = Object.entries(obj);
+  if (entries.length > 128) throw Error('Too many artwork proof records.');
+  if (!entries.length) return undefined;
+  const out: Record<string, ArtProofMark> = {};
+  for (const [id, value] of entries) {
+    if (FORBIDDEN_KEYS.has(id) || !/^[a-zA-Z0-9_-]{1,80}$/.test(id))
+      throw Error('Invalid artwork proof face ID.');
+    const mark = record(value);
+    const digest = mark['digest'];
+    if (
+      Object.keys(mark).length !== 1 ||
+      typeof digest !== 'string' ||
+      !/^pf-[0-9a-f]{16}$/.test(digest)
+    )
+      throw Error('Invalid artwork proof digest.');
+    out[id] = { digest };
+  }
+  return out;
+}
 export function validateLayer(raw: unknown): ArtLayer {
   const r = record(raw),
     kind = r['kind'],
@@ -88,7 +114,7 @@ export function validateLayer(raw: unknown): ArtLayer {
   if (
     !Array.isArray(faces) ||
     !faces.length ||
-    faces.length > 24 ||
+    faces.length > 64 ||
     new Set(faces).size !== faces.length
   )
     throw Error('Choose one or more distinct faces.');
@@ -148,10 +174,12 @@ export async function validateProject(raw: unknown): Promise<ArtProject> {
     )
   )
     throw Error('Invalid legacy image list.');
+  const proofs = validateProofs(a['proofs']);
   const artwork: ArtDocument = {
     layers: layers.map(validateLayer),
     print: printSettings(a['print']),
     imported: imported.map((v: unknown) => String(v)),
+    ...(proofs ? { proofs } : {}),
   };
   if (new Set(artwork.layers.map((l) => l.id)).size !== layers.length)
     throw Error('Duplicate layer ID.');

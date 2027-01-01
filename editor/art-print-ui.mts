@@ -140,17 +140,18 @@ function stockMap(ctx: PrintContext, pages: PrintPage[]) {
           String(j + 1),
         ),
       );
-      const name = ctx.faces.find((f) => f.id === p.id)?.name ?? p.id;
-      names.append(
-        node(
-          'li',
-          name +
-            (p.rotated ? ' · 90° clockwise' : '') +
-            (ctx.artwork.print.mode === 'tile'
-              ? ' · Offset ' + measure(p.offsetX) + ', ' + measure(p.offsetY)
-              : ''),
-        ),
-      );
+      const faceObj = ctx.faces.find((f) => f.id === p.id);
+      const name = faceObj?.name ?? p.id;
+      const tileInfo =
+        ctx.artwork.print.mode === 'tile'
+          ? ' · ' +
+            (p.tileRow && p.tileCol ? 'Row ' + p.tileRow + ' Col ' + p.tileCol + ' · ' : '') +
+            'Offset ' +
+            measure(p.offsetX) +
+            ', ' +
+            measure(p.offsetY)
+          : '';
+      names.append(node('li', name + (p.rotated ? ' · 90° clockwise' : '') + tileInfo));
     }
     drawing.replaceChildren(title, diagram, names);
   }

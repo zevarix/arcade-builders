@@ -17,7 +17,8 @@ import {
 } from '../hardware/deck-profiles.mjs';
 import { artArea, artFaces, type ArtFace } from './art-masks.mjs';
 import type { ArtProject } from './art-model.mjs';
-import { printLayout } from './art-print-layout.mjs';
+import { artHeldFaces } from './artwork-develop.mjs';
+import { printStock } from './artwork-tiles.mjs';
 import { inspectShell, type Cabinet } from './cabinet-model.mjs';
 import { panelStockFor } from './corner-model.mjs';
 import { cornerBudgetRows, returnPropagatedSpan } from './corner-plan.mjs';
@@ -780,40 +781,6 @@ function cabinetItems(c: Cabinet, faces: ArtFace[]): CostItem[] {
   return rows;
 }
 
-function printStock(project: ArtProject, faces: ArtFace[], standalone = false): CostItem[] {
-  const { layers, print } = project.artwork;
-  const hasInk = faces.some(
-    ({ id, controller }) =>
-      !!controller?.panelImage ||
-      !!controller?.panelPattern ||
-      !!controller?.decals?.length ||
-      layers.some((l) => !l.hidden && l.opacity > 0 && l.faces.includes(id)),
-  );
-  if (!hasInk) return [];
-  const roll = print.mode === 'roll';
-  const row: CostItem = {
-    id: (standalone ? 'artwork:controller:' : 'artwork:') + (roll ? 'roll' : 'sheets'),
-    name: (roll ? 'Artwork roll' : 'Artwork sheets') + (standalone ? ' · controller' : ''),
-    category: 'artwork',
-    unit: roll ? 'in' : 'sheets',
-    quantity: null,
-    source:
-      (standalone ? 'Standalone controller · ' : 'Cabinet artwork · ') +
-      (roll
-        ? dimension(print.width) + ' in wide'
-        : dimension(print.width) + ' × ' + dimension(print.height) + ' in'),
-  };
-  try {
-    // Match the complete print package, including blank faces in the layout.
-    const { quantities } = printLayout(faces, print);
-    row.quantity = quantities.rollLengthIn ?? quantities.sheetCount;
-    row.hint = `${faces.length} faces including blanks · ${dimension(squareFeet(quantities.purchasedSqIn))} ft². Layout waste and margins already included.`;
-  } catch (error) {
-    row.hint = error instanceof Error ? error.message : 'Check the Artwork print settings.';
-  }
-  return [row];
-}
-
 export function costItems(project: ArtProject, scope: Scope): CostItem[] {
   const cabinet = scope === 'controller' ? undefined : project.cabinet;
   if (scope === 'cabinet' && !cabinet) return [];
@@ -916,6 +883,7 @@ export function costItems(project: ArtProject, scope: Scope): CostItem[] {
     }
   }
   if (project.workshop) markStandReplaced(replaced, project.workshop.items);
+  const held = artHeldFaces(cabinet);
   const rows = [
     ...harness,
     ...measured,
@@ -940,6 +908,7 @@ export function costItems(project: ArtProject, scope: Scope): CostItem[] {
       project,
       scope === 'cabinet' ? faces.filter((f) => !f.controller) : faces,
       !cabinet,
+      held,
     ),
     ...(loose ? printStock(project, artFaces(project.design), true) : []),
   ];

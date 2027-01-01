@@ -7,6 +7,8 @@ import { imagePpi, layerBounds } from './art-fit.mjs';
 import { bounds, type ArtDocument, type ArtLayer } from './art-model.mjs';
 import { printExtent, printLayout, type PrintPage } from './art-print-layout.mjs';
 import type { ArtSource, ArtSources } from './art-sources.mjs';
+import type { ArtHeldFace } from './artwork-develop.mjs';
+import { tileRegistrationSvg } from './artwork-tiles.mjs';
 import { escapeText } from './plan-document.mjs';
 
 export interface PrintJob {
@@ -15,6 +17,7 @@ export interface PrintJob {
   revision: string;
   sources: Pick<ArtSources, 'has' | 'original' | 'preview' | 'blob'>;
   warnings?: string[];
+  held?: ArtHeldFace[];
   // Same local, unmasked layer renderer as the editor. Every repeated
   // rendering in a document needs a distinct namespace for its SVG ids.
   render: (face: ArtFace, urls: Map<string, string>, prefix: string, extra: number) => string;
@@ -97,6 +100,11 @@ export function preflight(job: PrintJob) {
   const layout = printLayout(job.faces, print);
   const warnings = [...(job.warnings ?? [])],
     errors: string[] = [];
+  const heldFaces = job.held ?? [];
+  for (const held of heldFaces) {
+    const note = 'Withheld closure · ' + held.partId + ' · ' + held.reason;
+    if (!warnings.includes(note)) warnings.push(note);
+  }
   let embeddedBytes = 0;
   const panels = job.faces.map((face, index) => {
     const { edges, extra, width, height } = printExtent(face, print);
@@ -148,6 +156,9 @@ export function preflight(job: PrintJob) {
       String(index + 1).padStart(2, '0') + '-' + face.id.toLowerCase().replaceAll('_', '-');
     return {
       id: face.id,
+      partId: face.partId ?? face.id,
+      ...(face.code ? { code: face.code } : {}),
+      development: face.development ?? 'planar',
       name: face.name,
       orientation: face.orientation,
       revision: job.revision,
@@ -165,7 +176,7 @@ export function preflight(job: PrintJob) {
     };
   });
   if (embeddedBytes > printLimit) errors.push(large);
-  return { ...layout, panels, warnings, errors };
+  return { ...layout, panels, heldFaces, warnings, errors };
 }
 
 type Panel = ReturnType<typeof preflight>['panels'][number];
@@ -190,7 +201,7 @@ function label(panel: Panel) {
   return (
     panel.name +
     ' (' +
-    panel.id +
+    panel.partId +
     ') · ' +
     panel.orientation +
     ' · ' +
@@ -286,9 +297,20 @@ function guides(face: ArtFace, panel: Panel) {
   );
 }
 
-function proof(job: PrintJob, panels: Panel[], urls: Map<string, string>) {
+function proof(
+  job: PrintJob,
+  panels: Panel[],
+  heldFaces: readonly ArtHeldFace[],
+  urls: Map<string, string>,
+) {
   const box = bounds(job.faces);
   const scale = Math.min(836 / box.width, 744 / box.height);
+  const rowStep = Math.min(
+    42,
+    Math.max(24, Math.floor(740 / Math.max(1, job.faces.length + (heldFaces.length ? 2 : 0)))),
+  );
+  const titleSize = rowStep >= 34 ? 16 : 13;
+  const subSize = rowStep >= 34 ? 14 : 11;
   const content = [
     '<rect width="1400" height="900" fill="white"/>',
     '<g font-family="Arial, sans-serif" fill="#172237">',
@@ -306,7 +328,7 @@ function proof(job: PrintJob, panels: Panel[], urls: Map<string, string>) {
       .filter((o) => o.verified)
       .map((o) => o.path)
       .join(' ');
-    const row = 122 + index * 42;
+    const row = 122 + index * rowStep;
     content.push(
       '<g transform="translate(' + n(x) + ' ' + n(y) + ') scale(' + n(scale) + ')">',
       '<defs><clipPath id="' +
@@ -336,26 +358,51 @@ function proof(job: PrintJob, panels: Panel[], urls: Map<string, string>) {
         '</text>',
       '<text x="900" y="' +
         row +
-        '" font-size="16" font-weight="bold">' +
+        '" font-size="' +
+        titleSize +
+        '" font-weight="bold">' +
         (index + 1) +
         ' · ' +
         escapeText(face.name) +
-        ' · ' +
+        ' [' +
+        escapeText(panel.partId) +
+        '] · ' +
         n(panel.finishedWidth) +
         ' × ' +
         n(panel.finishedHeight) +
         '</text>',
       '<text x="900" y="' +
-        (row + 17) +
-        '" font-size="14">' +
+        (row + Math.round(rowStep * 0.42)) +
+        '" font-size="' +
+        subSize +
+        '">' +
         escapeText(face.orientation) +
+        '</text>',
+    );
+  }
+  if (heldFaces.length) {
+    const noteY = Math.min(882, 128 + job.faces.length * rowStep + 14);
+    content.push(
+      '<text x="900" y="' +
+        noteY +
+        '" font-size="13" font-weight="bold" fill="#9a3412">Withheld closures (' +
+        heldFaces.length +
+        '): ' +
+        escapeText(heldFaces.map((h) => h.partId).join(', ')) +
         '</text>',
     );
   }
   return svg('Scaled artwork proof', 14, 9, content.join('') + '</g>', 100);
 }
 
-function stockSheet(job: PrintJob, page: PrintPage, urls: Map<string, string>, index: number) {
+function stockSheet(
+  job: PrintJob,
+  page: PrintPage,
+  urls: Map<string, string>,
+  index: number,
+  total: number,
+) {
+  const tile = job.artwork.print.mode === 'tile';
   const pieces = page.pieces.map((place, i) => {
     const face = job.faces.find((f) => f.id === place.id);
     if (!face) throw Error('Print layout changed. Prepare it again.');
@@ -392,7 +439,18 @@ function stockSheet(job: PrintJob, page: PrintPage, urls: Map<string, string>, i
       n(extra) +
       ')">' +
       job.render(face, urls, prefix, extra) +
-      '</g></g>'
+      '</g></g>' +
+      (tile
+        ? tileRegistrationSvg(
+            page,
+            place,
+            face,
+            job.artwork.print.margin,
+            job.artwork.print.gap,
+            index,
+            total,
+          )
+        : '')
     );
   });
   return svg(
@@ -439,7 +497,7 @@ export async function printPackage(job: PrintJob): Promise<Blob> {
     if (!preview) throw Error('Relink missing preview for ' + ref.name + '.');
     urls.set(ref.id, preview);
   }
-  add('proof.svg', proof(job, plan.panels, urls));
+  add('proof.svg', proof(job, plan.panels, plan.heldFaces, urls));
   add('scale-check.svg', check);
   // Only the scaled proof uses the preview cache.
   for (const ref of refs.values()) urls.set(ref.id, await job.sources.original(ref));
@@ -458,7 +516,10 @@ export async function printPackage(job: PrintJob): Promise<Blob> {
   }
   if (!print.panelsOnly)
     for (const [index, page] of plan.pages.entries()) {
-      add(print.mode + '-' + sequence(index) + '.svg', stockSheet(job, page, urls, index));
+      add(
+        print.mode + '-' + sequence(index) + '.svg',
+        stockSheet(job, page, urls, index, plan.pages.length),
+      );
     }
   add(
     'print-plan.json',
@@ -484,7 +545,14 @@ export async function printPackage(job: PrintJob): Promise<Blob> {
         ]),
     ...(print.mode === 'tile'
       ? [
-          'Trim page margins and align overlapping artwork in order from left to right, then top to bottom. Tile offsets and overlap are in print-plan.json.',
+          'Trim page margins along the corner registration ticks and align overlapping artwork in order from left to right, then top to bottom. Tile offsets, grid positions and overlap are in print-plan.json.',
+        ]
+      : []),
+    ...(plan.heldFaces.length
+      ? [
+          '',
+          'Withheld corner closures (excluded from print, cut and media totals):',
+          ...plan.heldFaces.map((h) => h.partId + ' · ' + h.reason),
         ]
       : []),
     '',

@@ -23,6 +23,17 @@ import { boxPoints, edges, frame, margins } from './equipment-geometry.mjs';
 import { previewOffset } from './equipment-model.mjs';
 import { sourceOf } from './dock-model.mjs';
 import { deckArtOpenings } from './machining-deck-plan.mjs';
+import { panelStockFor } from './corner-model.mjs';
+import {
+  artHeldFaces,
+  artSeamLinks,
+  developCabinetSurfaces,
+  type ArtDevelopmentKind,
+  type ArtHeldFace,
+  type ArtSeamLink,
+} from './artwork-develop.mjs';
+
+export type { ArtDevelopmentKind, ArtHeldFace, ArtSeamLink };
 
 interface Pose {
   origin: Point3;
@@ -47,6 +58,9 @@ export interface ArtOpening {
 }
 export interface ArtFace {
   id: string;
+  partId?: string;
+  code?: string;
+  development?: ArtDevelopmentKind;
   name: string;
   orientation: string;
   width: number;
@@ -158,6 +172,8 @@ export function artArea(face: ArtFace) {
 function panel(design: Design, id = 'controller', name = 'Controller panel') {
   const { width, depth, radius, thickness } = design.panel;
   const f = face(id, name, 'Rear at top · player at bottom', width, depth);
+  f.partId = id;
+  f.development = 'controller';
   f.path = rectangle(width, depth, radius);
   f.controller = design;
   f.radius = radius;
@@ -289,6 +305,8 @@ function bezel(c: Cabinet) {
   const { width, height } = cover.size;
   if (width === null || height === null) return;
   const f = face('display', 'Display bezel', 'Front · top edge up', width, height);
+  f.partId = 'display';
+  f.development = 'bezel';
   const pos = frame(display.body),
     outer = edges(cover.size),
     opening = edges(cover.opening);
@@ -337,6 +355,8 @@ function sign(c: Cabinet) {
   const { width, height } = marquee.printed;
   if (width === null || height === null) return;
   const f = face('marquee', 'Marquee insert', 'Front · top edge up', width, height);
+  f.partId = 'marquee';
+  f.development = 'marquee';
   const pos = frame(marquee.body);
   if (pos) f.pose = placed((x, y) => pos(x - width / 2, height / 2 - y, 0));
   else f.warnings.push('Position the marquee bay and set tilt to preview the insert in 3D.');
@@ -396,6 +416,8 @@ function playingSurface(c: Cabinet, orientation: string) {
   const height = bounds?.h ?? player?.depth;
   if (!width || !height) return;
   const f = face('deck', names.deck, orientation, width, height);
+  f.partId = 'deck';
+  f.development = 'planar';
   const stock = custom?.thickness ?? player?.thickness;
   if (stock) f.stock = stock;
   const pose = (origin: Point3, right: Point3, down: Point3) => {
@@ -441,6 +463,8 @@ function shellFaces(c: Cabinet) {
         sideDepth,
         sideHeight,
       );
+      f.partId = id;
+      f.development = 'planar';
       const y = (size?.x ?? 0) + (left ? 0 : sideDepth);
       const z = (size?.y ?? 0) + sideHeight;
       if (side) {
@@ -479,6 +503,13 @@ function shellFaces(c: Cabinet) {
     crown = p(s.crownY, s.crownZ),
     cap = p(s.crownY, height),
     back = p(0, height);
+  const developed = developCabinetSurfaces(c);
+  const trimStation = (from: Station, toward: Station, dist: number): Station => {
+    const len = spanLength(from, toward);
+    if (dist <= 1e-7 || len <= dist + 1e-7) return from;
+    const t = dist / len;
+    return { y: from.y + (toward.y - from.y) * t, z: from.z + (toward.z - from.z) * t };
+  };
   function strip(
     id: Face,
     a: Station | null,
@@ -494,20 +525,36 @@ function shellFaces(c: Cabinet) {
         const end = profile[(i + 1) % profile.length];
         const span = spans[i];
         if (!end || !span) continue;
+        let p0 = span.start;
+        let p1 = span.end;
+        const startCorner = developed.solution.byVertexIndex.get(i);
+        const endCorner = developed.solution.byVertexIndex.get((i + 1) % profile.length);
+        if (startCorner?.status === 'resolved' && startCorner.endAdjustment.extraSetback > 1e-7) {
+          p0 = trimStation(p0, p1, startCorner.endAdjustment.extraSetback);
+          adjusted = true;
+        }
+        if (endCorner?.status === 'resolved' && endCorner.startAdjustment.extraSetback > 1e-7) {
+          p1 = trimStation(p1, p0, endCorner.startAdjustment.extraSetback);
+          adjusted = true;
+        }
         if (same(a, start) && same(b, end)) {
-          a = span.start;
-          b = span.end;
+          a = p0;
+          b = p1;
         } else if (same(b, start) && same(a, end)) {
-          a = span.end;
-          b = span.start;
+          a = p1;
+          b = p0;
         } else continue;
-        adjusted = span.changed;
+        adjusted = adjusted || span.changed;
         break;
       }
     }
     const length = spanLength(a, b);
     if (!length) return;
     const f = face(id, names[id], orientation, inside, length);
+    f.partId = id;
+    f.development = 'planar';
+    const stock = panelStockFor(c, id);
+    if (stock !== null) f.stock = stock;
     if (side && (!spans || adjusted))
       f.warnings.push(
         'Custom side · verify mating ends and corner closure; this mask covers only the planar strip.',
@@ -552,7 +599,7 @@ function shellFaces(c: Cabinet) {
   const front = strip('front', s.returns?.[0] ?? player, floor);
   if (front && s.returns)
     front.warnings.push(
-      'Front artwork ends at the first extra point. Measure the step and controller box faces separately.',
+      'Front kick panel ends at Return 1. Select stepped return faces individually or link layers across seams.',
     );
   if (front) {
     front.name = 'Front · kick panel';
@@ -564,12 +611,14 @@ function shellFaces(c: Cabinet) {
     strip('underside', crown, rake, 'Player edge at top'),
     display,
     playingSurface(c, orientation) ?? strip('deck', rear, player, orientation),
+    ...developed.faces,
     front,
     strip('back', back, zero, 'Rear · top edge up'),
     strip('top', back, cap, orientation),
     strip('base', floor, zero, 'Player edge at top'),
   ].filter((f) => f !== undefined);
   panels.push(...strips);
+  for (const group of developed.closures) panels.push(...group.faces);
   for (const item of c.equipment?.modules ?? []) {
     const box = boxPoints(item.body);
     if (!box) continue;
@@ -578,7 +627,7 @@ function shellFaces(c: Cabinet) {
         f.warnings.push(item.label + ': projected envelope only. No mounting cut specified.');
     }
   }
-  return panels;
+  return { panels, developed };
 }
 
 export function artWarnings(c?: Cabinet): string[] {
@@ -599,27 +648,102 @@ export function artWarnings(c?: Cabinet): string[] {
     warnings.push(
       'Speaker and accessory envelopes do not specify holes. Confirm their openings separately.',
     );
+  for (const held of artHeldFaces(c))
+    warnings.push('Withheld corner mask · ' + held.partId + ' · ' + held.reason);
   return warnings;
 }
 
-export function artFaces(design: Design, cabinet?: Cabinet): ArtFace[] {
+export function artDevelopment(
+  design: Design,
+  cabinet?: Cabinet,
+): { faces: ArtFace[]; held: ArtHeldFace[]; seams: ArtSeamLink[] } {
   if (!cabinet) {
     const f = panel(design);
     f.pose = { origin: { ...zero, z: design.panel.thickness }, right: east, down: south };
-    return [f];
+    return { faces: [f], held: [], seams: [] };
   }
-  const faces = shellFaces(cabinet),
+  const { panels: faces, developed } = shellFaces(cabinet),
     controls = controllers(cabinet);
   const get = (id: string) => faces.find((f) => f.id === id);
   const left = get('left'),
     right = get('right'),
     front = get('front');
-  const column = ['marquee', 'underside', 'display', 'deck'].flatMap((id) => get(id) ?? []);
-  const extra = ['back', 'top', 'base'].flatMap((id) => get(id) ?? []);
+  const usedClosures = new Set<string>();
+  const closuresBetween = (upperPartId: string, lowerPartId: string): ArtFace[] => {
+    const match = developed.closures.find(
+      (g) =>
+        !usedClosures.has(g.cornerId) &&
+        ((g.nextPartId === upperPartId && g.prevPartId === lowerPartId) ||
+          (g.prevPartId === upperPartId && g.nextPartId === lowerPartId)),
+    );
+    if (!match) return [];
+    usedClosures.add(match.cornerId);
+    return match.faces;
+  };
+  const heldBetween = (upperPartId: string, lowerPartId: string): boolean =>
+    developed.held.some(
+      (h) =>
+        (h.nextPartId === upperPartId && h.prevPartId === lowerPartId) ||
+        (h.prevPartId === upperPartId && h.nextPartId === lowerPartId),
+    );
+
+  // Upper column: marquee -> underside -> display -> deck (interleaving any confirmed closures).
+  const column: ArtFace[] = [];
+  const upperOrder = ['marquee', 'underside', 'display', 'deck'] as const;
+  for (let i = 0; i < upperOrder.length; i++) {
+    const id = upperOrder[i];
+    if (!id) continue;
+    const f = get(id);
+    if (f) column.push(f);
+    const nextId = upperOrder[i + 1];
+    if (nextId) column.push(...closuresBetween(id, nextId));
+  }
+
+  // Front stepped spine ordered top-to-bottom: [deck->first closure] -> return-N -> ... -> return-1 -> front.
+  const frontChain: { face: ArtFace; gapAfter: number }[] = [];
   const gap = 1;
-  // Align a vertical front flush with the player edges of both sides.
+  const frontIds = [...developed.faces.map((f) => f.id), ...(front ? [front.id] : [])];
+  if (frontIds.length) {
+    const topFrontId = frontIds[0];
+    if (topFrontId) {
+      for (const cf of closuresBetween('deck', topFrontId))
+        frontChain.push({ face: cf, gapAfter: 0 });
+    }
+    for (let i = 0; i < frontIds.length; i++) {
+      const id = frontIds[i];
+      if (!id) continue;
+      const f = get(id);
+      if (!f) continue;
+      const nextId = frontIds[i + 1];
+      if (!nextId) {
+        frontChain.push({ face: f, gapAfter: 0 });
+      } else {
+        const between = closuresBetween(id, nextId);
+        if (between.length) {
+          frontChain.push({ face: f, gapAfter: 0 });
+          for (const cf of between) frontChain.push({ face: cf, gapAfter: 0 });
+        } else {
+          // Physically contiguous planar returns join flush (0 gap). Held curved
+          // closures insert a clear visual break so graphics never stretch over a gap.
+          frontChain.push({ face: f, gapAfter: heldBetween(id, nextId) ? gap : 0 });
+        }
+      }
+    }
+  }
+
+  const extra = ['back', 'top', 'base'].flatMap((id) => get(id) ?? []);
+  // Any remaining confirmed closures (top/back/base transitions) sit cleanly in the extra column.
+  for (const g of developed.closures) {
+    if (!usedClosures.has(g.cornerId)) {
+      usedClosures.add(g.cornerId);
+      extra.push(...g.faces);
+    }
+  }
+
+  // Align the front kick panel and stepped returns flush with both sides.
   // Wider inserts move to a separate column instead of overlapping the sides.
-  const width = front?.width ?? Math.max(0, ...column.map((f) => f.width));
+  const width =
+    front?.width ?? frontChain[0]?.face.width ?? Math.max(0, ...column.map((f) => f.width));
   const center = column.filter((f) => f.width <= width);
   extra.push(...column.filter((f) => f.width > width));
   let y = 0;
@@ -629,18 +753,27 @@ export function artFaces(design: Design, cabinet?: Cabinet): ArtFace[] {
     f.y = y;
     y += f.height + gap;
   }
-  const start = Math.max(0, y + (front?.height ?? 0) - (left?.height ?? 0));
+  const chainHeight = frontChain.reduce((sum, item) => sum + item.face.height + item.gapAfter, 0);
+  const start = Math.max(0, y + chainHeight - (left?.height ?? 0));
   if (left) left.y = start;
   if (right) {
     right.y = start;
     right.x = x + width;
   }
-  if (front) {
-    front.x = x;
-    front.y = Math.max(y, start + (left?.height ?? 0) - front.height);
+  if (frontChain.length) {
+    const chainTop = Math.max(y, start + (left?.height ?? 0) - chainHeight);
+    let cy = chainTop;
+    for (const item of frontChain) {
+      item.face.x = x + (width - item.face.width) / 2;
+      item.face.y = cy;
+      cy += item.face.height + item.gapAfter;
+    }
   }
+  const chainBottom = frontChain.length
+    ? (frontChain.at(-1)?.face.y ?? 0) + (frontChain.at(-1)?.face.height ?? 0)
+    : 0;
   const edge = x + width + (right?.width ?? 0);
-  let lower = Math.max(y, start + (left?.height ?? 0), (front?.y ?? 0) + (front?.height ?? 0));
+  let lower = Math.max(y, start + (left?.height ?? 0), chainBottom);
   for (const f of controls) {
     f.x = Math.max(0, x + (width - f.width) / 2);
     f.y = lower + (lower ? gap : 0);
@@ -653,5 +786,14 @@ export function artFaces(design: Design, cabinet?: Cabinet): ArtFace[] {
     f.y = shelf;
     shelf += f.height + gap;
   }
-  return [...faces, ...controls];
+  const allFaces = [...faces, ...controls];
+  return {
+    faces: allFaces,
+    held: developed.held,
+    seams: artSeamLinks(allFaces, developed.held),
+  };
+}
+
+export function artFaces(design: Design, cabinet?: Cabinet): ArtFace[] {
+  return artDevelopment(design, cabinet).faces;
 }

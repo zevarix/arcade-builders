@@ -229,6 +229,9 @@ export class ArtSources {
   async original(ref: ArtSource) {
     return imageData(this.blob(ref));
   }
+  forget(ref: ArtSource) {
+    this.assets.delete(ref.id);
+  }
   // Publish a staged import only when every source and all geometry validated.
   adopt(staged: ArtSources, refs?: readonly ArtSource[]) {
     if (refs) {

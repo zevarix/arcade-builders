@@ -51,7 +51,9 @@ import {
   loadArtDraft,
   buildArtArchive,
   stageArtArchive,
+  removeArtOriginal,
 } from './art-archive.mjs';
+import { markProofsReviewed } from './artwork-proof.mjs';
 import { printInspector } from './art-print-ui.mjs';
 import { canonicalJson, readEnclosureJson } from './enclosure-model.mjs';
 
@@ -821,7 +823,40 @@ export async function installArtwork(
           present ? '' : 'art-warning',
         ),
       );
-      if (!present) {
+      if (present) {
+        const remove = action('remove-source-' + ref.id, 'Remove local copy', () =>
+          question(
+            'Remove local copy?',
+            ref.name +
+              ' will be removed from the active session while keeping every layer, transform and controller mask. Saved browser revisions keep their own copy until overwritten; use Relink original… with the exact file to restore it.',
+            'Remove local copy',
+            () => {
+              void task(async () => {
+                state.sources.forget(ref);
+                const cachedUrl = state.urls.get(ref.id);
+                if (cachedUrl) {
+                  URL.revokeObjectURL(cachedUrl);
+                  state.urls.delete(ref.id);
+                }
+                const deletedFromStore = await removeArtOriginal(ref.id).catch(() => false);
+                state.saved = undefined;
+                refresh();
+                message(
+                  deletedFromStore
+                    ? 'Removed local copy of ' +
+                        ref.name +
+                        '. Layers and transforms remain intact; choose Relink original… to restore.'
+                    : 'Removed ' +
+                        ref.name +
+                        ' from the active session (saved browser revisions remain intact). Choose Relink original… to restore.',
+                );
+              });
+            },
+          ),
+        );
+        remove.ariaLabel = 'Remove local copy of ' + ref.name;
+        host.append(remove);
+      } else {
         const relink = action('relink-source-' + ref.id, 'Relink original…', () =>
           chooseFile('relink', ref),
         );
@@ -843,6 +878,13 @@ export async function installArtwork(
     chooseFile,
     confirm: question,
     warning: message,
+    markProofs: () =>
+      guard(() => {
+        const proofs = markProofsReviewed(state.faces, state.art.print, state.project.cabinet);
+        state.change({ ...state.art, proofs });
+        refresh();
+        message('Recorded proof alignment digests for ' + state.faces.length + ' surfaces.');
+      }),
   };
   function renderTab() {
     const host = pane(tab);
@@ -854,12 +896,17 @@ export async function installArtwork(
     if (tab === 'Project') projectPanel(host);
     if (tab === 'Print') {
       const { artwork, design, cabinet } = state.project;
+      const staleNotes = state.proofReport.stale.map(
+        (row) =>
+          row.name + ' (' + row.partId + ') · proof needs realignment after geometry/stock edit.',
+      );
       printInspector(host, {
         selected: state.selected,
         faces: state.faces,
+        held: state.held,
         artwork,
         sources: state.sources,
-        warnings: artWarnings(cabinet),
+        warnings: [...staleNotes, ...artWarnings(cabinet)],
         revision:
           state.saved === state.project
             ? 'Local ' + (revision?.generation ?? 0)

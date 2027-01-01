@@ -12,6 +12,10 @@ export interface PrintPlacement {
   height: number;
   offsetX: number;
   offsetY: number;
+  tileRow?: number;
+  tileCol?: number;
+  tileRows?: number;
+  tileCols?: number;
 }
 export interface PrintPage {
   width: number;
@@ -85,6 +89,10 @@ export function printLayout(faces: ArtFace[], settings: PrintSettings) {
             offsetY,
             width: Math.min(across, best.width - offsetX),
             height: Math.min(down, best.height - offsetY),
+            tileRow: r + 1,
+            tileCol: c + 1,
+            tileRows: best.rows,
+            tileCols: best.cols,
           });
         }
       }
