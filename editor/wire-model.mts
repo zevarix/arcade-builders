@@ -70,12 +70,14 @@ export interface WireTarget {
 export interface WirePanel {
   removalCable?: import('./dock-model.mjs').Slot['cable'];
   removalTravel?: number | null;
+  dormantPrefixes?: string[];
   id: string;
   name: string;
   width: number | null;
   depth: number | null;
   targets: WireTarget[];
 }
+export { isDormantTarget } from './dock-restore.mjs';
 export interface WiringCheck {
   level: 'conflict' | 'unknown' | 'note';
   message: string;

@@ -22,6 +22,7 @@ import { enclosureDraftStore } from './enclosure-storage.mjs';
 import { canonicalJson, enclosureDigest } from './enclosure-model.mjs';
 import { bindSlot, pinEnclosure, sourceOf, dockStore, type Box } from './dock-model.mjs';
 import { mountSource, type Mount } from './mount-model.mjs';
+export { resetMountChecks } from './dock-restore.mjs';
 import { followFront } from './form-points.mjs';
 import { fitMount, matchLedge, type Fit } from './mount-fit.mjs';
 import type { Preview } from './mount-view.mjs';
@@ -190,7 +191,9 @@ function diagnostics(
 
 interface Actions {
   controller: () => Design;
-  commit: (c: Cabinet) => void;
+  project?: () => import('./art-model.mjs').ArtProject | undefined;
+  switchProject?: ((next: import('./art-model.mjs').ArtProject) => void) | undefined;
+  commit: (c: Cabinet, confirmed?: boolean, description?: string) => void;
   task: (fn: () => Promise<void>) => void;
   question: (title: string, body: string, ok: string, fn: () => void) => void;
   say: (message: string, error: boolean) => void;
@@ -266,6 +269,7 @@ export function mountEditor(tab: HTMLElement, bar: HTMLElement, actions: Actions
             rightRail: m.rightRail,
             obstacles: m.obstacles,
             slots: fresh.slots.map((v, j) => (i === j ? v : (m.slots[j] ?? v))),
+            ...(m.configurationPlans ? { configurationPlans: m.configurationPlans } : {}),
           };
           const next = { ...c, mount };
           await cabinetCodec.serialize(next);
@@ -459,6 +463,136 @@ export function mountEditor(tab: HTMLElement, bar: HTMLElement, actions: Actions
       );
       if (!fit)
         tab.append(note('Set rear offset, ledge heights and horizontal run in Shell.', true));
+      if (m.source.kind === 'arcade-builders-dock') {
+        const dock = m.source;
+        const cfgBox = node('div', '', 'configs');
+        const cfgList =
+          dock.schemaVersion === 2 && dock.configurations?.length
+            ? dock.configurations
+            : [{ id: 'default', label: 'Fighting', kind: 'fight' as const, slots: dock.slots }];
+        const activeId =
+          dock.schemaVersion === 2 && dock.activeConfigurationId
+            ? dock.activeConfigurationId
+            : 'default';
+        let chosenCfg = cfgList.find((x) => x.id !== activeId)?.id ?? activeId;
+        const cfgSelect = options(
+          'config-select',
+          'Play configuration',
+          cfgList.map(
+            (cfg) =>
+              [
+                cfg.id,
+                cfg.label + (cfg.id === activeId ? ' (active)' : '') + ' · ' + cfg.slots.length,
+              ] as const,
+          ),
+          chosenCfg,
+          (value) => {
+            chosenCfg = value;
+          },
+        );
+        const addTwinBtn = button(
+          'Add twin-stick set',
+          () => {
+            actions.task(async () => {
+              const { addDockConfiguration } = await import('./dock-config-model.mjs');
+              const { dock: nextDock, configuration } = await addDockConfiguration(dock, {
+                kind: 'twin-stick',
+              });
+              const digest = await enclosureDigest(canonicalJson(nextDock));
+              actions.commit({ ...c, mount: { ...m, source: nextDock, digest } });
+              actions.say(
+                'Added ' +
+                  configuration.label +
+                  ' configuration. Choose Preview & switch to compare fit.',
+                false,
+              );
+            });
+          },
+          'add-twin',
+        );
+        const swapBtn = button(
+          'Preview & switch',
+          () => {
+            if (chosenCfg === activeId) {
+              actions.say('Choose another configuration to preview a swap.', true);
+              return;
+            }
+            actions.task(async () => {
+              const { emptyArtwork } = await import('./art-model.mjs');
+              const { previewConfigurationSwap } = await import('./dock-swap-checks.mjs');
+              const { openSwapPreviewDialog } = await import('./dock-swap-dialog.mjs');
+              const { switchProjectConfiguration } = await import('./dock-restore.mjs');
+              const live = actions.project?.();
+              const proj = live
+                ? { ...live, cabinet: c }
+                : {
+                    version: 1 as const,
+                    design: actions.controller(),
+                    cabinet: c,
+                    artwork: emptyArtwork(),
+                  };
+              const swapPreview = await previewConfigurationSwap(
+                dock,
+                chosenCfg,
+                proj.wiring,
+                c.id,
+              );
+              const applied = await openSwapPreviewDialog({
+                preview: swapPreview,
+                unit: units(),
+                trigger: swapBtn,
+                project: proj,
+                download,
+                onApply: async () => {
+                  const res = await switchProjectConfiguration(proj, chosenCfg);
+                  if (res.ok) {
+                    actions.switchProject?.(res.project);
+                    if (res.project.cabinet)
+                      actions.commit(res.project.cabinet, true, 'Switch dock configuration');
+                  }
+                },
+              });
+              actions.say(
+                applied
+                  ? 'Switched to ' + swapPreview.toLabel + '. Other configurations stayed intact.'
+                  : 'Swap canceled. Active hardware stayed unchanged.',
+                false,
+              );
+            });
+          },
+          'swap-open',
+        );
+        swapBtn.disabled = cfgList.length < 2;
+        const guideBtn = button(
+          'Changeover guide',
+          () => {
+            if (chosenCfg === activeId) {
+              actions.say('Choose another configuration to generate a changeover guide.', true);
+              return;
+            }
+            actions.task(async () => {
+              const { emptyArtwork } = await import('./art-model.mjs');
+              const { changeoverGuideHtml } = await import('./dock-reconcile.mjs');
+              const live = actions.project?.();
+              const proj = live
+                ? { ...live, cabinet: c }
+                : {
+                    version: 1 as const,
+                    design: actions.controller(),
+                    cabinet: c,
+                    artwork: emptyArtwork(),
+                  };
+              const html = await changeoverGuideHtml(proj, activeId, chosenCfg, units());
+              download(html, 'text/html', 'modular-changeover-guide.html');
+              actions.say('Downloaded printable changeover guide.', false);
+            });
+          },
+          'changeover-guide',
+        );
+        guideBtn.disabled = cfgList.length < 2;
+        cfgBox.append(cfgSelect, addTwinBtn, swapBtn, guideBtn);
+        tab.append(cfgBox);
+      }
       if (m.source.kind === 'arcade-builders-dock' && m.source.slots.length > 1)
         tab.append(
           options(

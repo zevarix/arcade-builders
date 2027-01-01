@@ -1719,6 +1719,10 @@ void test('combined Pages build has working handbook navigation, local assets an
             'Two 18 inch cases fit a 38 inch opening. Widening the right copy to 20 inches at the same origin puts it 1.5 inches past the edge.',
             'dock-copy',
           ],
+          [
+            'Conceptual three-row schematic showing Fighting, Move and Fire Twin-stick, and gated Racing wheel and pedal configurations on one shared receiver, eight pre-apply swap clearance and access checks separating blocking conflicts from unknown measurements, and lossless Fight to Twin-stick to Fight changeover with shared-once purchase reconciliation.',
+            'modular-changeover-flow',
+          ],
         ],
       ],
       [

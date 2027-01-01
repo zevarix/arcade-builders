@@ -425,7 +425,7 @@ export async function installArtwork(
       : '';
     return (
       pricing +
-      (state.project.workshop
+      (state.project.workshop || Object.keys(state.project.inactiveWorkshops ?? {}).length
         ? ' Workshop omitted. Select all three private groups in Project Studio to include it.'
         : '')
     );
@@ -885,6 +885,7 @@ export async function installArtwork(
       state.saved.budget === state.project.budget &&
       state.saved.records === state.project.records &&
       state.saved.workshop === state.project.workshop &&
+      state.saved.inactiveWorkshops === state.project.inactiveWorkshops &&
       state.saved.cabinet === state.project.cabinet
     )
       state.saved = state.project;
@@ -1064,12 +1065,36 @@ export async function installArtwork(
       return standalone ? undefined : state?.project.wiring;
     },
     studio,
+    applyProjectSwitch(next: ArtProject) {
+      if (!state || standalone) return;
+      const updated: ArtProject = {
+        ...state.project,
+        ...(next.cabinet ? { cabinet: next.cabinet } : {}),
+        ...(next.workshop ? { workshop: next.workshop } : {}),
+        ...(next.inactiveWorkshops && Object.keys(next.inactiveWorkshops).length
+          ? { inactiveWorkshops: next.inactiveWorkshops }
+          : {}),
+      };
+      if (!next.workshop) delete updated.workshop;
+      if (!next.inactiveWorkshops || !Object.keys(next.inactiveWorkshops).length)
+        delete updated.inactiveWorkshops;
+      state.project = updated;
+      available = next.cabinet;
+      state.faces = artFaces(state.project.design, state.project.cabinet);
+    },
     disappearing(before: Cabinet, next: Cabinet) {
       if (!state || standalone || !state.art.layers.length || before === next) return [];
       const decorated = new Set(state.art.layers.flatMap((l) => l.faces));
       const remaining = new Set(artFaces(state.project.design, next).map((f) => f.id));
+      const dormantDockFaces = new Set(
+        next.mount?.source.kind === 'arcade-builders-dock' && next.mount.source.configurations
+          ? next.mount.source.configurations.flatMap((c) =>
+              c.slots.map((s) => 'controller-' + s.id),
+            )
+          : [],
+      );
       return artFaces(state.project.design, before)
-        .filter((f) => decorated.has(f.id) && !remaining.has(f.id))
+        .filter((f) => decorated.has(f.id) && !remaining.has(f.id) && !dormantDockFaces.has(f.id))
         .map((f) => f.name);
     },
     open,

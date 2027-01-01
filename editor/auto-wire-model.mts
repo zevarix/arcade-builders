@@ -1,5 +1,6 @@
 import {
   gpEncoder,
+  isDormantTarget,
   wiringChecks,
   type Encoder,
   type Link,
@@ -348,7 +349,7 @@ export function proposeWiring(
   };
 
   for (const link of wiring.links) {
-    if (!owners.has(link.target))
+    if (!owners.has(link.target) && !isDormantTarget(link.target, panels))
       pushGlobalHold(
         'missing-evidence',
         link.tag + ' · Control removed. Review the existing lead.',
@@ -436,7 +437,9 @@ export function proposeWiring(
       choices.some(
         (c) => c.board === board.id && isolatedChoice(groups.find((g) => g.id === c.group)),
       ) ||
-      wiring.links.some((l) => l.board === board.id && isolatedLink(l))
+      wiring.links.some(
+        (l) => !isDormantTarget(l.target, panels) && l.board === board.id && isolatedLink(l),
+      )
     ) {
       recordHold('real-conflict', 'Use a separate encoder for each detachable controller.');
       continue;
@@ -446,7 +449,9 @@ export function proposeWiring(
         const other = groups.find((g) => g.id === c.group);
         return other && isolatedChoice(other) && key(defaultPlug(other, groups, c)) === key(plug);
       }) ||
-      wiring.links.some((l) => key(l.plug) === key(plug) && isolatedLink(l))
+      wiring.links.some(
+        (l) => !isDormantTarget(l.target, panels) && key(l.plug) === key(plug) && isolatedLink(l),
+      )
     ) {
       recordHold('real-conflict', 'Use a distinct plug label for each detachable controller.');
       continue;
@@ -496,7 +501,11 @@ export function proposeWiring(
       }
       const free = (pin: Terminal, target: WireTarget) =>
         ![...byTarget.values()].some(
-          (l) => l.board === board.id && l.pin === pin.id && l.target !== target.id,
+          (l) =>
+            !isDormantTarget(l.target, panels) &&
+            l.board === board.id &&
+            l.pin === pin.id &&
+            l.target !== target.id,
         );
       const connections = new Map<WireTarget, string>();
       for (const signal of signals) {

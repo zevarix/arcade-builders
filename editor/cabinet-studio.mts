@@ -61,7 +61,7 @@ import {
   stationNames,
 } from './cabinet-model.mjs';
 import type { Cabinet, Shell, Station, Field } from './cabinet-model.mjs';
-import { mountEditor } from './mount-editor.mjs';
+import { mountEditor, resetMountChecks } from './mount-editor.mjs';
 import { surfaceEditor, seated, placement } from './surface-editor.mjs';
 import type { Face } from './surface-model.mjs';
 import { cabinetView } from './cabinet-view.mjs';
@@ -83,6 +83,7 @@ export async function installCabinet(
   showInWiring: (trace: import('./electronics-project.mjs').Trace) => void,
   project: () => import('./art-model.mjs').ArtProject | undefined,
   leaveWorkshop: (target: 'Budget' | 'Wiring') => void,
+  onProjectSwitch?: (next: import('./art-model.mjs').ArtProject) => void,
 ) {
   await Promise.all(
     [
@@ -599,6 +600,8 @@ export async function installCabinet(
   }
   const mounted = mountEditor(mountTab, guide, {
     controller,
+    project,
+    switchProject: onProjectSwitch,
     commit,
     task,
     say,
@@ -677,7 +680,7 @@ export async function installCabinet(
       next.mount === doc.mount &&
       canonicalJson(next.shell) !== canonicalJson(doc.shell)
     )
-      next = { ...next, mount: { ...doc.mount, support: 'unknown', restraint: 'unknown' } };
+      next = { ...next, mount: resetMountChecks(doc.mount) };
     if (!confirmed && confirmRemoval(next, () => commit(next, true, description))) return;
     if (!timeline.entries.length && doc) timeline.record(doc);
     if (!doc || !sameCabinet(doc, next)) timeline.record(next, description);

@@ -1,0 +1,75 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="608" viewBox="0 0 640 608" role="img" aria-labelledby="title desc" font-family="Arial, Helvetica, sans-serif" fill="#183646" stroke-linecap="round" stroke-linejoin="round">
+  <title id="title">Modular Controls II: multi-configuration dock, pre-apply swap checks, and lossless changeover</title>
+  <desc id="desc">Conceptual three-row schematic. Top row: one shared cabinet receiver holds saved Fighting, Move and Fire Twin-stick, and measured-only Racing wheel and pedal configurations without modifying master cases. Middle row: pre-apply swap preview checks six-face fit, tolerances, locators, latch and release space, connector finger space, outgoing removal and incoming insertion paths, blocking hard conflicts while flagging missing measurements as unknown. Bottom row: switching configurations preserves inactive hardware, artwork, wiring and revision-bound checks across backup and restore while counting shared cabinet purchases once.</desc>
+  <rect width="640" height="608" rx="12" fill="#fbfbf6" stroke="#d5dde2" stroke-width="2"/>
+
+  <!-- Row 1: Shared receiver & saved configurations -->
+  <rect x="20" y="16" width="600" height="176" rx="10" fill="#ffffff" stroke="#c8d6df" stroke-width="2"/>
+  <text x="36" y="42" font-size="17" font-weight="bold">1 · One shared receiver, saved play configurations</text>
+
+  <g font-size="13">
+    <rect x="36" y="56" width="176" height="120" rx="8" fill="#edf6f4" stroke="#07645a" stroke-width="2"/>
+    <text x="48" y="78" font-weight="bold" fill="#07645a">Fighting (2 sticks)</text>
+    <text x="48" y="99" fill="#183646">P1 &amp; P2 portable cases</text>
+    <text x="48" y="118" fill="#183646">Own slot IDs &amp; plugs</text>
+    <text x="48" y="142" font-size="12" fill="#355161">Master cases untouched</text>
+    <text x="48" y="160" font-size="12" fill="#355161">v1 saves stay unchanged</text>
+
+    <rect x="226" y="56" width="184" height="120" rx="8" fill="#edf4f8" stroke="#183646" stroke-width="2"/>
+    <text x="238" y="78" font-weight="bold" fill="#183646">Twin sticks (Move/Fire)</text>
+    <text x="238" y="99" fill="#183646">Distinct Move &amp; Fire pairs</text>
+    <text x="238" y="118" fill="#183646">Unique slot IDs on receiver</text>
+    <text x="238" y="142" font-size="12" fill="#355161">Maps cleanly in #732</text>
+    <text x="238" y="160" font-size="12" fill="#355161">Independent P1 / P2 swap</text>
+
+    <rect x="424" y="56" width="180" height="120" rx="8" fill="#fdf6ec" stroke="#8a4b12" stroke-width="2" stroke-dasharray="6 4"/>
+    <text x="436" y="78" font-weight="bold" fill="#8a4b12">Racing (gated)</text>
+    <text x="436" y="99" fill="#183646">Wheel + pedal bay fit</text>
+    <text x="436" y="118" fill="#183646">Rigid support &amp; restraint</text>
+    <text x="436" y="142" font-size="12" fill="#973712">Deck pitch ≤ 25° measured</text>
+    <text x="436" y="160" font-size="12" fill="#973712">Blocked if unmeasured</text>
+  </g>
+
+  <!-- Row 2: Pre-apply swap preview & conflict detection -->
+  <rect x="20" y="206" width="600" height="184" rx="10" fill="#ffffff" stroke="#c8d6df" stroke-width="2"/>
+  <text x="36" y="232" font-size="17" font-weight="bold">2 · Pre-apply swap preview (8 clearance &amp; access checks)</text>
+
+  <g font-size="13">
+    <rect x="36" y="248" width="272" height="126" rx="8" fill="#edf6f4" stroke="#07645a" stroke-width="2"/>
+    <text x="48" y="270" font-weight="bold" fill="#07645a">Checked before applying</text>
+    <text x="48" y="291" fill="#183646">• 6-face seated fit &amp; tolerances</text>
+    <text x="48" y="310" fill="#183646">• Support, locators, latch &amp; release</text>
+    <text x="48" y="329" fill="#183646">• Connector match &amp; finger space</text>
+    <text x="48" y="348" fill="#183646">• Outgoing unplug &amp; incoming travel</text>
+
+    <rect x="332" y="248" width="272" height="126" rx="8" fill="#fdf0ec" stroke="#973712" stroke-width="2"/>
+    <text x="344" y="270" font-weight="bold" fill="#973712">Blocked vs Unknown (Cancel safe)</text>
+    <text x="344" y="291" fill="#973712" font-weight="bold">• Conflict: too-wide case, blocked</text>
+    <text x="354" y="309" fill="#973712" font-weight="bold">release, or short cable → Apply off</text>
+    <text x="344" y="331" fill="#183646">• Unknown: missing gap/tolerance</text>
+    <text x="354" y="349" fill="#183646">flagged; Cancel leaves build intact</text>
+  </g>
+
+  <!-- Row 3: Lossless changeover restore & purchase reconciliation -->
+  <rect x="20" y="404" width="600" height="188" rx="10" fill="#ffffff" stroke="#c8d6df" stroke-width="2"/>
+  <text x="36" y="430" font-size="17" font-weight="bold">3 · Lossless changeover, backup &amp; shared purchases</text>
+
+  <g font-size="13">
+    <rect x="36" y="446" width="174" height="58" rx="8" fill="#edf4f8" stroke="#183646" stroke-width="2"/>
+    <text x="48" y="468" font-weight="bold" fill="#183646">Fight → Twin → Fight</text>
+    <text x="48" y="488" fill="#355161">Restores IDs &amp; routes</text>
+
+    <rect x="233" y="446" width="174" height="58" rx="8" fill="#edf4f8" stroke="#183646" stroke-width="2"/>
+    <text x="245" y="468" font-weight="bold" fill="#183646">Private ZIP Backup</text>
+    <text x="245" y="488" fill="#355161">Keeps inactive sets</text>
+
+    <rect x="430" y="446" width="174" height="58" rx="8" fill="#edf4f8" stroke="#183646" stroke-width="2"/>
+    <text x="442" y="468" font-weight="bold" fill="#183646">Purchases &amp; Guide</text>
+    <text x="442" y="488" fill="#355161">Shared once + HTML</text>
+
+    <path d="M210 475H231M407 475H428" fill="none" stroke="#07645a" stroke-width="2.5"/>
+    <text x="36" y="532" fill="#183646">• Shared cabinet, receiver, display and stand are counted once across configurations.</text>
+    <text x="36" y="553" fill="#183646">• Changed hardware keeps revision-bound checks stale until physically reviewed.</text>
+    <text x="36" y="576" font-size="12" fill="#526b7a">Conceptual schematic — software checks do not establish load capacity, latch strength or safety.</text>
+  </g>
+</svg>

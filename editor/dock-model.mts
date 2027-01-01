@@ -53,9 +53,32 @@ export interface Receiver {
   gap: Margins;
   between: number | null;
 }
+export type DockConfigurationKind = 'fight' | 'twin-stick' | 'racing' | 'custom';
+export interface RacingMountSpec {
+  wheelWidth: number | null;
+  wheelDepth: number | null;
+  wheelHeight: number | null;
+  wheelClampThickness: number | null;
+  pedalWidth: number | null;
+  pedalDepth: number | null;
+  pedalHeight: number | null;
+  floorBayWidth: number | null;
+  floorBayDepth: number | null;
+  floorBayHeight: number | null;
+  rigidSupport: 'measured' | 'unknown' | 'missing';
+  restraint: 'secured' | 'unknown' | 'missing';
+  pitchDegrees: number | null;
+}
+export interface DockConfiguration {
+  id: string;
+  label: string;
+  kind: DockConfigurationKind;
+  slots: Slot[];
+  racing?: RacingMountSpec;
+}
 export interface Dock {
   kind: 'arcade-builders-dock';
-  schemaVersion: 1;
+  schemaVersion: 1 | 2;
   units: 'in';
   id: string;
   label: string;
@@ -63,6 +86,8 @@ export interface Dock {
   sources: Source[];
   slots: Slot[];
   obstacles: { id: string; label: string; box: Box }[];
+  activeConfigurationId?: string;
+  configurations?: DockConfiguration[];
 }
 export const margins = (n: number | null): Margins => ({
   left: n,
@@ -243,9 +268,65 @@ export async function pinEnclosure(raw: unknown): Promise<Source> {
     );
   return freeze({ digest: await enclosureDigest(canonicalJson(enclosure)), enclosure });
 }
+function racingSpecOf(raw: unknown): RacingMountSpec {
+  const r = record(raw, [
+    'wheelWidth',
+    'wheelDepth',
+    'wheelHeight',
+    'wheelClampThickness',
+    'pedalWidth',
+    'pedalDepth',
+    'pedalHeight',
+    'floorBayWidth',
+    'floorBayDepth',
+    'floorBayHeight',
+    'rigidSupport',
+    'restraint',
+    'pitchDegrees',
+  ]);
+  const pitch = r['pitchDegrees'];
+  return {
+    wheelWidth: optional(r['wheelWidth']),
+    wheelDepth: optional(r['wheelDepth']),
+    wheelHeight: optional(r['wheelHeight']),
+    wheelClampThickness: optional(r['wheelClampThickness']),
+    pedalWidth: optional(r['pedalWidth']),
+    pedalDepth: optional(r['pedalDepth']),
+    pedalHeight: optional(r['pedalHeight']),
+    floorBayWidth: optional(r['floorBayWidth']),
+    floorBayDepth: optional(r['floorBayDepth']),
+    floorBayHeight: optional(r['floorBayHeight']),
+    rigidSupport: choice(r['rigidSupport'], ['measured', 'unknown', 'missing'] as const),
+    restraint: choice(r['restraint'], ['secured', 'unknown', 'missing'] as const),
+    pitchDegrees: pitch === null ? null : number(pitch, -89.9999, 89.9999, 'deck pitch'),
+  };
+}
+const forbiddenConfigIds = new Set(['__proto__', 'constructor', 'prototype']);
+function configurationOf(raw: unknown, receiver: Receiver): DockConfiguration {
+  const keys = ['id', 'label', 'kind', 'slots'];
+  if (raw && typeof raw === 'object' && !Array.isArray(raw) && Object.hasOwn(raw, 'racing'))
+    keys.push('racing');
+  const r = record(raw, keys);
+  const id = text(r['id'], true);
+  if (forbiddenConfigIds.has(id)) throw Error('Choose a different configuration ID.');
+  const kind = choice(r['kind'], ['fight', 'twin-stick', 'racing', 'custom'] as const);
+  const slots = list(r['slots'], 8).map((entry) => slotOf(entry, receiver));
+  return {
+    id,
+    label: text(r['label']),
+    kind,
+    slots,
+    ...(Object.hasOwn(r, 'racing') ? { racing: racingSpecOf(r['racing']) } : {}),
+  };
+}
 export async function validateDock(raw: unknown): Promise<Dock> {
   // Copy all input before awaiting nested digests.
   const copy: unknown = JSON.parse(canonicalJson(raw, MAX_FILE - 1));
+  const version =
+    copy && typeof copy === 'object' && !Array.isArray(copy) && 'schemaVersion' in copy
+      ? (copy as Record<string, unknown>)['schemaVersion']
+      : undefined;
+  const v2 = version === 2;
   const r = record(copy, [
     'id',
     'schemaVersion',
@@ -256,8 +337,13 @@ export async function validateDock(raw: unknown): Promise<Dock> {
     'slots',
     'sources',
     'obstacles',
+    ...(v2 ? ['activeConfigurationId', 'configurations'] : []),
   ]);
-  if (r['kind'] !== 'arcade-builders-dock' || r['schemaVersion'] !== 1 || r['units'] !== 'in')
+  if (
+    r['kind'] !== 'arcade-builders-dock' ||
+    (r['schemaVersion'] !== 1 && r['schemaVersion'] !== 2) ||
+    r['units'] !== 'in'
+  )
     throw Error('Choose a dock JSON file with measurements in inches.');
   const receiver = receiverOf(r['receiver']);
   const slots = list(r['slots'], 8).map((entry) => slotOf(entry, receiver));
@@ -265,15 +351,45 @@ export async function validateDock(raw: unknown): Promise<Dock> {
     const item = record(entry, ['id', 'label', 'box']);
     return { id: text(item['id'], true), label: text(item['label']), box: box(item['box']) };
   });
-  const items = [...slots, ...obstacles];
-  if (
-    new Set(items.map((s) => s.id)).size !== items.length ||
-    new Set(items.map((s) => s.label.toLowerCase())).size !== items.length
-  )
-    throw Error('Each slot and obstruction needs a unique name and ID.');
-  const used = new Set(slots.map((s) => s.digest));
+  let configurations: DockConfiguration[] | undefined;
+  let activeConfigurationId: string | undefined;
+  if (v2) {
+    configurations = list(r['configurations'], 8).map((entry) => configurationOf(entry, receiver));
+    if (!configurations.length) throw Error('Save at least one dock configuration.');
+    if (
+      new Set(configurations.map((c) => c.id)).size !== configurations.length ||
+      new Set(configurations.map((c) => c.label.toLowerCase())).size !== configurations.length
+    )
+      throw Error('Each dock configuration needs a unique name and ID.');
+    activeConfigurationId = text(r['activeConfigurationId'], true);
+    const active = configurations.find((c) => c.id === activeConfigurationId);
+    if (!active) throw Error('Active dock configuration was not found.');
+    if (canonicalJson(slots) !== canonicalJson(active.slots))
+      throw Error('Active dock configuration slots do not match top-level dock slots.');
+    const globalSlotIds = configurations.flatMap((c) => c.slots.map((s) => s.id));
+    const obstacleIds = obstacles.map((o) => o.id);
+    if (
+      new Set([...globalSlotIds, ...obstacleIds]).size !==
+      globalSlotIds.length + obstacleIds.length
+    )
+      throw Error('Each slot and obstruction across all configurations needs a unique ID.');
+    for (const cfg of configurations) {
+      const cfgItems = [...cfg.slots, ...obstacles];
+      if (new Set(cfgItems.map((s) => s.label.toLowerCase())).size !== cfgItems.length)
+        throw Error('Each slot and obstruction in a configuration needs a unique name.');
+    }
+  } else {
+    const items = [...slots, ...obstacles];
+    if (
+      new Set(items.map((s) => s.id)).size !== items.length ||
+      new Set(items.map((s) => s.label.toLowerCase())).size !== items.length
+    )
+      throw Error('Each slot and obstruction needs a unique name and ID.');
+  }
+  const allSlots = configurations ? configurations.flatMap((c) => c.slots) : slots;
+  const used = new Set(allSlots.map((s) => s.digest));
   const sources = await Promise.all(
-    list(r['sources'], 8).map(async (entry) => {
+    list(r['sources'], v2 ? 32 : 8).map(async (entry) => {
       const item = record(entry, ['digest', 'enclosure']);
       const source = await pinEnclosure(item['enclosure']);
       if (source.digest !== item['digest'] || !used.delete(source.digest))
@@ -284,7 +400,7 @@ export async function validateDock(raw: unknown): Promise<Dock> {
   if (used.size) throw Error('A slot has no matching enclosure snapshot.');
   return freeze({
     kind: 'arcade-builders-dock',
-    schemaVersion: 1,
+    schemaVersion: v2 ? 2 : 1,
     units: 'in',
     id: text(r['id'], true),
     label: text(r['label']),
@@ -292,6 +408,9 @@ export async function validateDock(raw: unknown): Promise<Dock> {
     slots,
     sources,
     obstacles,
+    ...(v2 && activeConfigurationId && configurations
+      ? { activeConfigurationId, configurations }
+      : {}),
   });
 }
 export function sourceOf(dock: Dock, slot: Slot) {
@@ -299,14 +418,28 @@ export function sourceOf(dock: Dock, slot: Slot) {
   if (!source) throw Error('Missing enclosure snapshot.');
   return source.enclosure;
 }
-export function prune(dock: Dock): Dock {
+export function syncActiveConfiguration(dock: Dock): Dock {
+  if (dock.schemaVersion !== 2 || !dock.configurations || !dock.activeConfigurationId) return dock;
   return {
     ...dock,
-    sources: dock.sources.filter((s) => dock.slots.some((item) => item.digest === s.digest)),
+    configurations: dock.configurations.map((c) =>
+      c.id === dock.activeConfigurationId ? { ...c, slots: dock.slots } : c,
+    ),
+  };
+}
+export function prune(dock: Dock): Dock {
+  const synced = syncActiveConfiguration(dock);
+  const allSlots = synced.configurations
+    ? synced.configurations.flatMap((c) => c.slots)
+    : synced.slots;
+  return {
+    ...synced,
+    sources: synced.sources.filter((s) => allSlots.some((item) => item.digest === s.digest)),
   };
 }
 export function nextName(dock: Dock, prefix: string) {
-  const names = new Set([...dock.slots, ...dock.obstacles].map((s) => s.label.toLowerCase()));
+  const allSlots = dock.configurations ? dock.configurations.flatMap((c) => c.slots) : dock.slots;
+  const names = new Set([...allSlots, ...dock.obstacles].map((s) => s.label.toLowerCase()));
   let i = 1;
   while (names.has(prefix.toLowerCase() + ' ' + i)) i++;
   return prefix + ' ' + i;

@@ -9,6 +9,7 @@ import { inspectElectronics, references } from './electronics-project.mjs';
 import { ends } from './electronics-usb.mjs';
 import { escapeText, paragraph, section, type Unit } from './plan-document.mjs';
 import { wirePage } from './wire-output.mjs';
+import { dormantDockPrefixes } from './wire-targets.mjs';
 import type { Encoder } from './wire-model.mjs';
 
 type Resolved = Map<string, { group: string; lead: TraceLead }>;
@@ -55,8 +56,11 @@ export function labelPlan(project: ArtProject, unit: Unit): LabelPlan {
     holds: holds.map((message) => ({ group: '', message })),
   };
   const assigned = new Set(groups.flatMap((g) => g.leads.map((l) => l.link)));
+  const dormant = dormantDockPrefixes(project.cabinet);
   const orphanPlugs = new Set(
-    project.wiring?.links.flatMap((l) => (assigned.has(l) ? [] : [key(l.plug)])),
+    project.wiring?.links.flatMap((l) =>
+      assigned.has(l) || dormant.some((p) => l.target.startsWith(p)) ? [] : [key(l.plug)],
+    ),
   );
   const boards = project.wiring?.boards ?? [];
   const encoder = (board: Encoder) => join('E' + (boards.indexOf(board) + 1), board.name);

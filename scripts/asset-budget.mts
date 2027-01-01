@@ -133,6 +133,12 @@ export async function checkAssetBudget(output: string): Promise<void> {
       ),
     )
   ).reduce((sum, bytes) => sum + bytes, 0);
+  const dockConfigs = (await stat(join(output, 'editor/dock-config-model.mjs'))).size;
+  const dockSwap =
+    (await stat(join(output, 'editor/dock-swap-checks.mjs'))).size +
+    (await stat(join(output, 'editor/dock-swap-dialog.mjs'))).size;
+  const dockRestore = (await stat(join(output, 'editor/dock-restore.mjs'))).size;
+  const dockChangeover = (await stat(join(output, 'editor/dock-reconcile.mjs'))).size;
   const serviceEditor =
     (await stat(join(output, 'editor/enclosure-service-editor.mjs'))).size +
     (await stat(join(output, 'editor/enclosure-service-report.mjs'))).size +
@@ -624,6 +630,14 @@ export async function checkAssetBudget(output: string): Promise<void> {
         planLimit: 30 * 1024,
         dockEditorBytes: dockEditor,
         dockEditorLimit: 64 * 1024,
+        dockConfigsBytes: dockConfigs,
+        dockConfigsLimit: 24 * 1024,
+        dockSwapBytes: dockSwap,
+        dockSwapLimit: 24 * 1024,
+        dockRestoreBytes: dockRestore,
+        dockRestoreLimit: 16 * 1024,
+        dockChangeoverBytes: dockChangeover,
+        dockChangeoverLimit: 24 * 1024,
         sharedSceneBytes: sharedScene,
         raisedControlBytes: raisedControls,
         raisedControlLimit: 10 * 1024,
@@ -820,6 +834,13 @@ export async function checkAssetBudget(output: string): Promise<void> {
   assert.ok(libraryWorkflow <= 32 * 1024, 'Lazy local project library exceeds 32 KiB');
   assert.ok(planBytes <= 30 * 1024, 'Lazy assembly plan and preview exceed 30 KiB');
   assert.ok(dockEditor <= 64 * 1024, 'Lazy dock editor and clearance report exceed 64 KiB');
+  assert.ok(dockConfigs <= 24 * 1024, 'Lazy dock configuration model exceeds 24 KiB');
+  assert.ok(dockSwap <= 24 * 1024, 'Lazy dock swap checks and dialog exceed 24 KiB');
+  assert.ok(dockRestore <= 16 * 1024, 'Lazy dock configuration restore exceeds 16 KiB');
+  assert.ok(
+    dockChangeover <= 24 * 1024,
+    'Lazy dock changeover guide and reconciliation exceed 24 KiB',
+  );
   assert.ok(startupModel <= 136 * 1024, 'Default 3D view exceeds 136 KiB');
   assert.ok(raisedControls <= 10 * 1024, 'Control illustrations exceed 10 KiB');
   assert.ok(picking <= 4 * 1024, '3D selection exceeds 4 KiB');

@@ -1,4 +1,12 @@
-import type { Link, WirePanel, Wiring, WiringCheck, WireKind, Terminal } from './wire-model.mjs';
+import {
+  isDormantTarget,
+  type Link,
+  type WirePanel,
+  type Wiring,
+  type WiringCheck,
+  type WireKind,
+  type Terminal,
+} from './wire-model.mjs';
 
 function partId(link: Link) {
   return link.target.slice(0, link.target.lastIndexOf(':'));
@@ -48,6 +56,9 @@ function repeated(values: string[]) {
 }
 
 export function wiringChecks(w: Wiring, panels: WirePanel[]): WiringCheck[] {
+  const active = w.links.filter((l) => !isDormantTarget(l.target, panels));
+  if (active.length !== w.links.length)
+    return wiringChecks({ boards: w.boards, links: active }, panels);
   const result: WiringCheck[] = [];
   const targets = new Map(panels.flatMap((p) => p.targets.map((t) => [t.id, t] as const)));
   const boards = new Map(w.boards.map((b) => [b.id, b]));
