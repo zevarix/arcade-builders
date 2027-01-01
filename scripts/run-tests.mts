@@ -1,5 +1,5 @@
 import { spawnSync } from 'node:child_process';
-import { readdirSync } from 'node:fs';
+import { readdirSync, realpathSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
@@ -30,7 +30,12 @@ export function isTestSuite(value: string): value is TestSuite {
 }
 
 export function isBrowserTestName(name: string): boolean {
-  return name === 'browser.test.mts' || name.endsWith('.browser.test.mts');
+  return (
+    name === 'browser.test.mts' ||
+    name === 'browser.test.ts' ||
+    name.endsWith('.browser.test.mts') ||
+    name.endsWith('.browser.test.ts')
+  );
 }
 
 export function isFuzzTestName(name: string): boolean {
@@ -131,6 +136,12 @@ export function parseArgs(argv: readonly string[]): ParsedArgs {
       i++;
       continue;
     }
+    if (arg.startsWith('--root=')) {
+      const value = arg.slice('--root='.length);
+      if (!value) throw new Error('Expected a directory path after --root=.');
+      rootDir = resolve(value);
+      continue;
+    }
     testArgs.push(arg);
   }
   return { suite: suiteArg, list, rootDir, testArgs };
@@ -154,7 +165,16 @@ export function runSuite(
   return run.status ?? 1;
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
+function isMainEntry(entry: string | undefined): boolean {
+  if (!entry) return false;
+  try {
+    return import.meta.url === pathToFileURL(realpathSync(entry)).href;
+  } catch {
+    return import.meta.url === pathToFileURL(resolve(entry)).href;
+  }
+}
+
+if (isMainEntry(process.argv[1])) {
   try {
     const parsed = parseArgs(process.argv.slice(2));
     if (parsed.list) {

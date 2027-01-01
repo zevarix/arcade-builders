@@ -1,10 +1,16 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import test from 'node:test';
-import { discoverSuite, parseArgs, repoRoot } from './run-tests.mts';
+import {
+  discoverSuite,
+  isBrowserTestName,
+  isUnitTestName,
+  parseArgs,
+  repoRoot,
+} from './run-tests.mts';
 
 const runnerScript = join(repoRoot, 'scripts/run-tests.mts');
 
@@ -186,6 +192,57 @@ void test('missing suites, unknown suites and failing tests propagate non-zero e
     });
     assert.notEqual(failRun.status, 0);
     assert.match(failRun.stdout + failRun.stderr, /expected failure/);
+
+    // --root=<dir> form works and rejects empty value.
+    assert.equal(parseArgs(['unit', `--root=${failDir}`]).rootDir, failDir);
+    assert.throws(() => parseArgs(['unit', '--root=']), /Expected a directory path/);
+    const missingEq = spawnSync(
+      process.execPath,
+      [runnerScript, 'unit', `--root=${emptyDir}`, '--list'],
+      {
+        encoding: 'utf8',
+        env: cleanEnv(),
+      },
+    );
+    assert.notEqual(missingEq.status, 0);
+
+    // .browser.test.ts classifies as browser, never unit.
+    assert.equal(isBrowserTestName('browser.test.ts'), true);
+    assert.equal(isBrowserTestName('extra.browser.test.ts'), true);
+    assert.equal(isUnitTestName('extra.browser.test.ts'), false);
+
+    // Symlinked runner path still executes CLI entrypoint, and symlinked test files/dirs are skipped.
+    try {
+      const linkEntry = join(failDir, 'run-tests-link.mts');
+      symlinkSync(runnerScript, linkEntry);
+      const viaLink = spawnSync(
+        process.execPath,
+        [linkEntry, 'unit', `--root=${failDir}`, '--list'],
+        {
+          encoding: 'utf8',
+          env: cleanEnv(),
+        },
+      );
+      assert.equal(viaLink.status, 0);
+      assert.deepEqual(viaLink.stdout.trim().split(/\r?\n/), [
+        'tests/unit/deliberate-failure.test.mts',
+      ]);
+
+      const symTarget = join(failDir, 'external-dir');
+      writeFixture(
+        symTarget,
+        'symlinked.test.mts',
+        "import test from 'node:test';\nvoid test('s', () => {});\n",
+      );
+      symlinkSync(
+        join(symTarget, 'symlinked.test.mts'),
+        join(failDir, 'tests/unit/symlinked-file.test.mts'),
+      );
+      symlinkSync(symTarget, join(failDir, 'tests/unit/symlinked-dir'));
+      assert.deepEqual(discoverSuite('unit', failDir), ['tests/unit/deliberate-failure.test.mts']);
+    } catch (error) {
+      if (!(error instanceof Error && 'code' in error && error.code === 'EPERM')) throw error;
+    }
   } finally {
     rmSync(emptyDir, { recursive: true, force: true });
     rmSync(failDir, { recursive: true, force: true });
