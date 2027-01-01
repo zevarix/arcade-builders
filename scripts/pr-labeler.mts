@@ -24,7 +24,17 @@ const rules: readonly Rule[] = [
   {
     label: 'area: studio',
     matches: (path) =>
-      root(path, ['app.mts', 'model.mts', 'exports.mts', 'index.html']) ||
+      root(path, [
+        'app.mts',
+        'decal-model.mts',
+        'edit-model.mts',
+        'exports.mts',
+        'group-copy-model.mts',
+        'index.html',
+        'layout-model.mts',
+        'model.mts',
+        'svg-model.mts',
+      ]) ||
       under(path, 'editor') ||
       under(path, 'styles'),
   },
