@@ -1,0 +1,52 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { buildLegend } from './.build/editor/editor/legend-builder.mjs';
+import { legends } from './.build/editor/editor/legend-catalog.mjs';
+import { applyDeckMachining } from './.build/editor/editor/machining-cabinet.mjs';
+import {
+  deckControlKey,
+  machiningFromHardware,
+} from './.build/editor/editor/machining-deck-model.mjs';
+import { cabinetMachining } from './.build/editor/editor/machining-guide.mjs';
+import { checkAccessibility } from './tests/accessibility.mts';
+import { browserEngine } from './tests/browser-engine.mts';
+import { required } from './tests/tooling-helpers.mts';
+
+void test('Printable HTML machining schedules render reconciled control IDs cleanly for rotated deck, specialty wheel and Twin dock with zero axe violations', async () => {
+  const browser = await browserEngine.launch();
+  try {
+    const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 } });
+    const page = await ctx.newPage();
+
+    // 1. Rotated 4P deck with measured + unmeasured controls
+    const tmnt = await buildLegend(required(legends.find((l) => l.id === 'tmnt')));
+    const s0 = required(tmnt.players?.stations[0]);
+    const btn = required(s0.controls.find((q) => q.kind === 'button'));
+    const hw = machiningFromHardware({ catalog: 'button', id: 'seimitsu-ps-14-g' }, 'button');
+    const machined = applyDeckMachining(tmnt, {
+      controls: { [deckControlKey(s0.id, btn.id)]: hw.machining },
+    });
+    const htmlMm = cabinetMachining(machined, 'mm', 'tmnt-rev-0001');
+    await page.setContent(htmlMm);
+    const bodyText = await page.locator('body').innerText();
+    assert.ok(bodyText.includes(btn.id), 'Measured control ID visible in rendered schedule');
+    assert.ok(bodyText.includes('Exported') && bodyText.includes('Withheld'));
+    await checkAccessibility(page, 'Player deck machining schedule mm');
+
+    // 2. Specialty steering wheel schedule keeps visible diameter withheld
+    const wheel = await buildLegend(required(legends.find((l) => l.id === 'solo-wheel')));
+    const wheelHtml = cabinetMachining(wheel, 'in', 'wheel-rev-0001');
+    await page.setContent(wheelHtml);
+    assert.match(await page.locator('body').innerText(), /visible-diameter-not-bore/i);
+
+    // 3. Twin dock schedule reconciles both independent detachable panels cleanly
+    const dock = await buildLegend(required(legends.find((l) => l.id === 'dock')));
+    const dockHtml = cabinetMachining(dock, 'in', 'dock-rev-0001');
+    await page.setContent(dockHtml);
+    assert.equal(await page.locator('article').count(), 2);
+    assert.match(await page.locator('body').innerText(), /DXF & print operation reconciliation/);
+    await checkAccessibility(page, 'Twin dock reconciled machining schedule');
+  } finally {
+    await browser.close();
+  }
+});

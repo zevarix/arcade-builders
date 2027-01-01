@@ -2,7 +2,14 @@ import { normalizeDesign, type Design } from '../model.mjs';
 import type { Cabinet } from './cabinet-model.mjs';
 import { canonicalJson, enclosureDigest } from './enclosure-model.mjs';
 import { escapeText, paragraph, facts, section, table, type Unit } from './plan-document.mjs';
-import { machiningTargets, stationSchedule } from './machining-cabinet.mjs';
+import { machiningTargets } from './machining-cabinet.mjs';
+import {
+  deckReconciliationSummary,
+  reconcileDesignOperations,
+  renderDeckMachiningArticle,
+  renderReconciliationTable,
+  type DeckDxfOptions,
+} from './machining-deck-dxf.mjs';
 import { machiningDrawing } from './machining-drawing.mjs';
 import { machiningMeasure, machiningPlan } from './machining-model.mjs';
 
@@ -76,8 +83,9 @@ function panel(
   references?: ReadonlyMap<string, string>,
 ) {
   const plan = machiningPlan(design, unit, references);
+  const rec = reconcileDesignOperations(design, unit);
   const m = machiningMeasure(unit);
-  const numbers = plan.parts.map((p, i) => String(i + 1) + ' · ' + p.label);
+  const numbers = plan.parts.map((p, i) => String(i + 1) + ' · ' + p.label + ' [' + p.id + ']');
   const operations = plan.parts.flatMap((p, i) =>
     p.operations.map((op) => [numbers[i] ?? p.label, op]),
   );
@@ -100,6 +108,7 @@ function panel(
       ['Width × depth', m(width) + ' × ' + m(depth)],
       ['Full thickness', m(thickness)],
       ['Controls', String(plan.parts.length)],
+      ['DXF reconciliation', rec.exportedCount + ' exported · ' + rec.withheldCount + ' withheld'],
     ]) +
     '<figure>' +
     machiningDrawing(design) +
@@ -120,6 +129,7 @@ function panel(
       ['Location', 'Geometry and operation'],
       [...shared, ...operations],
     ) +
+    renderReconciliationTable(rec, tag + 'DXF & print operation reconciliation') +
     table(
       tag + 'Check before machining',
       ['Location', 'Unresolved or physical check'],
@@ -149,37 +159,22 @@ export async function controllerMachining(
   );
 }
 
-export function cabinetMachining(c: Cabinet, unit: Unit, digest: string, workshop?: string) {
+export function cabinetMachining(
+  c: Cabinet,
+  unit: Unit,
+  digest: string,
+  workshop?: string,
+  options?: DeckDxfOptions,
+) {
   const panels = machiningTargets(c).map((t) => panel(t.design, t.label, unit, t.revision));
-  const m = machiningMeasure(unit);
-  const stations = stationSchedule(c);
-  if (stations.length)
-    panels.push(
-      '<article>' +
-        section('Station measurements') +
-        paragraph(
-          'Layout only · Rotations are included in centers on the shared player deck. Outside diameters are not bore sizes. Measure the actual deck and each mounting stack. A separate controller snapshot does not supply station openings.',
-        ) +
-        stations
-          .map(
-            (s) =>
-              '<div class="record">' +
-              table(
-                s.label,
-                ['Control', 'Center X / Y', 'Outside Ø', 'Actual bore / fixing'],
-                s.controls.map((p) => [
-                  p.label + ' · ' + p.kind,
-                  m(p.x) + ' / ' + m(p.y),
-                  m(p.diameter),
-                  '',
-                ]),
-              ) +
-              '</div>',
-          )
-          .join('') +
-        checklist() +
-        '</article>',
-    );
+  const deck = renderDeckMachiningArticle(
+    c,
+    unit,
+    digest,
+    checklist(c.label + ' · ' + digest.slice(0, 12) + ' · '),
+    options,
+  );
+  if (deck) panels.push(deck);
   if (!panels.length)
     panels.push(
       paragraph(
@@ -192,4 +187,8 @@ export function cabinetMachining(c: Cabinet, unit: Unit, digest: string, worksho
     unit,
     panels.join(''),
   );
+}
+
+export function machiningReconciliationSummary(c: Cabinet, unit: Unit): string | null {
+  return deckReconciliationSummary(c, unit);
 }
