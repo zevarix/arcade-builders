@@ -133,6 +133,39 @@ export interface DeckMachiningTarget {
   pitch: number | null;
 }
 
+export interface DeckPoint {
+  x: number;
+  u: number;
+  angle: number;
+}
+
+const RAD = Math.PI / 180;
+
+export function wrapDeckAngle(deg: number): number {
+  let w = deg;
+  while (w <= -180) w += 360;
+  while (w > 180) w -= 360;
+  return w === 0 ? 0 : w;
+}
+
+// Rigid station-local -> deck transform matching stationFrame(c) (#650).
+export function stationLocalToDeck(
+  station: { readonly x: number | null; readonly up: number | null; readonly angle: number | null },
+  localX: number,
+  localU: number,
+  localAngle = 0,
+): DeckPoint | null {
+  const { x, up, angle } = station;
+  if (x === null || up === null || angle === null) return null;
+  const c = Math.cos(angle * RAD);
+  const s = Math.sin(angle * RAD);
+  return {
+    x: x + c * localX - s * localU,
+    u: up + s * localX + c * localU,
+    angle: wrapDeckAngle(angle + localAngle),
+  };
+}
+
 export function deckControlKey(stationId: string, controlId: string): string {
   return stationId + ':' + controlId;
 }

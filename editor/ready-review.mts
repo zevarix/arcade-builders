@@ -69,7 +69,7 @@ export function reviewWorkshop(c: Cabinet, w: Workshop, unit: Unit, revision?: s
         ? (spec.explanation ?? 'Held')
         : blocked
           ? 'Held · correct joint'
-          : row.key === 'deck' && !row.separate && manifest.deckHold
+          : i === manifest.deckIdx && manifest.deckHold
             ? manifest.deckHold
             : progress(p);
     const thickness = row.thickness ?? (decision === 'Include' && i >= 2 ? w.stock.cross : null);

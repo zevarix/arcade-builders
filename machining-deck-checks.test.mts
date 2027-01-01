@@ -1,12 +1,15 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { hardwareCatalog } from './.build/editor/hardware/catalog.mjs';
 import { defaultDesign } from './.build/editor/model.mjs';
 import { artFaces } from './.build/editor/editor/art-masks.mjs';
+import { assemblyStock } from './.build/editor/editor/assembly-stock.mjs';
+import { catalog as partCatalog } from './.build/editor/editor/build-parts.mjs';
 import { cabinetGeometry, geometryChange } from './.build/editor/editor/cabinet-geometry.mjs';
 import type { Cabinet } from './.build/editor/editor/cabinet-model.mjs';
 import { canonicalJson, enclosureDigest } from './.build/editor/editor/enclosure-model.mjs';
 import { inspectPanel } from './.build/editor/editor/construction-geometry.mjs';
-import { costRevision } from './.build/editor/editor/cost-items.mjs';
+import { costItems, costRevision } from './.build/editor/editor/cost-items.mjs';
 import { exampleFloorStand } from './.build/editor/editor/display-stand-model.mjs';
 import { guide } from './.build/editor/editor/exploded-model.mjs';
 import { buildLegend } from './.build/editor/editor/legend-builder.mjs';
@@ -15,9 +18,11 @@ import { applyDeckMachining, machiningTargets } from './.build/editor/editor/mac
 import {
   deckMachiningConflicts,
   inspectDeckMachining,
+  LEVER_LABELS,
 } from './.build/editor/editor/machining-deck-checks.mjs';
 import {
   deckControlKey,
+  deckMachiningPlan,
   extractDeckMachiningDraft,
   machiningFromHardware,
   type ControlMachining,
@@ -26,14 +31,37 @@ import {
   deckArtOpenings,
   deckAssemblyDetails,
   deckPanelHold,
+  deckWorkshopChecks,
 } from './.build/editor/editor/machining-deck-plan.mjs';
 import { hardwarePlan } from './.build/editor/editor/ready-hardware-plan.mjs';
 import { newWorkshop } from './.build/editor/editor/ready-record.mjs';
 import { reviewWorkshop } from './.build/editor/editor/ready-review.mjs';
 import { samplePlans } from './.build/editor/editor/ready-sample-model.mjs';
 import { template } from './.build/editor/editor/ready-templates-model.mjs';
+import { stationScene } from './.build/editor/editor/station-geometry.mjs';
+import { blankTrim } from './.build/editor/editor/trim-model.mjs';
 import { framingClearances } from './.build/editor/editor/woodworking-clearances.mjs';
 import { required } from './tests/tooling-helpers.mts';
+
+const projectOf = (cabinet: Cabinet) => ({
+  version: 1 as const,
+  design: defaultDesign(),
+  cabinet,
+  artwork: {
+    layers: [],
+    print: {
+      mode: 'roll' as const,
+      width: 24,
+      height: 36,
+      margin: 0.5,
+      gap: 0.5,
+      rotate: true,
+      ppi: 150,
+      panelsOnly: false,
+      faces: {},
+    },
+  },
+});
 
 async function loadPreset(id: string): Promise<Cabinet> {
   return buildLegend(required(legends.find((l) => l.id === id)));
@@ -350,4 +378,371 @@ void test('Propagates verified openings to Artwork, Assembly, Workshop, Template
     costRevBroken,
     'Budget revision must invalidate when deck machining changes',
   );
+});
+
+void test('C1: Rotated stations (tmnt +12 deg, opposed 90 deg) match deckMachiningPlan and stationScene within 1e-9 for all features', async () => {
+  for (const id of ['tmnt', 'opposed'] as const) {
+    const base = await loadPreset(id);
+    const s0 = required(base.players?.stations[0]);
+    const stick = required(s0.controls.find((q) => q.kind === 'stick'));
+    const machined = applyDeckMachining(base, {
+      controls: {
+        [deckControlKey(s0.id, stick.id)]: {
+          hole: 0.945,
+          recess: { diameter: 1.5, depth: 0.25, offsetX: 0, offsetY: 0 },
+          plate: { width: 3.5, depth: 2.2, offsetX: 0.1, offsetY: -0.05, angle: 15 },
+          mounts: {
+            pattern: 'Rotated 2-slot',
+            holes: [
+              {
+                dx: -1.4,
+                dy: 0,
+                diameter: 0.2,
+                kind: 'through',
+                depth: null,
+                slot: { length: 0.45, angle: 90 },
+              },
+              { dx: 1.4, dy: 0, diameter: 0.2, kind: 'blind', depth: 0.3 },
+            ],
+          },
+          underside: { width: 3.6, depth: 2.3, height: 1.2, offsetX: 0, offsetY: 0, angle: 0 },
+        },
+      },
+    });
+    const full = required(deckMachiningPlan(machined, 'in'));
+    const inspected = required(inspectDeckMachining(machined, 'in'));
+    const scene = required(stationScene(machined));
+    const fRow = required(full.controls.find((r) => r.controlId === stick.id));
+    const iRow = required(inspected.controls.find((r) => r.controlId === stick.id));
+    const sc = required(scene.controls.find((item) => item.control.id === stick.id));
+    assert.ok(Math.abs(required(iRow.x) - sc.x) < 1e-9, id + ' hole X matches stationScene');
+    assert.ok(Math.abs(required(iRow.u) - sc.u) < 1e-9, id + ' hole U matches stationScene');
+    assert.ok(
+      Math.abs(required(iRow.recess).x - required(iRow.x)) < 1e-9,
+      id + ' concentric recess X must stay centered on bore',
+    );
+    assert.ok(
+      Math.abs(required(iRow.recess).u - required(iRow.u)) < 1e-9,
+      id + ' concentric recess U must stay centered on bore',
+    );
+    assert.ok(Math.abs(required(iRow.plate).x - required(fRow.plate).x) < 1e-9);
+    assert.ok(Math.abs(required(iRow.plate).u - required(fRow.plate).u) < 1e-9);
+    assert.equal(required(iRow.plate).angle, required(fRow.plate).angle);
+    assert.ok(Math.abs(required(iRow.underside).x - required(fRow.underside).x) < 1e-9);
+    assert.ok(Math.abs(required(iRow.underside).u - required(fRow.underside).u) < 1e-9);
+    for (let k = 0; k < required(fRow.mounts).holes.length; k++) {
+      const fh = required(fRow.mounts?.holes[k]);
+      const ih = required(iRow.mounts?.holes[k]);
+      assert.ok(Math.abs(ih.x - fh.x) < 1e-9, id + ' mount ' + k + ' X parity');
+      assert.ok(Math.abs(ih.u - fh.u) < 1e-9, id + ' mount ' + k + ' U parity');
+      assert.equal(ih.slot?.angle, fh.slot?.angle);
+    }
+  }
+});
+
+void test('C2 & C4: LEVER_LABELS matches catalog 1-for-1, unknown lever stays incomplete, and 3 mm Seimitsu snap-in button works on recessed 0.75 in wood', async () => {
+  const catalogLevers = hardwareCatalog.profiles.filter((p) => p.kind === 'lever');
+  assert.equal(Object.keys(LEVER_LABELS).length, catalogLevers.length);
+  for (const lev of catalogLevers)
+    assert.equal(LEVER_LABELS[lev.id], lev.manufacturer + ' ' + lev.model);
+
+  const ped = await loadPreset('pedestal');
+  const s0 = required(ped.players?.stations[0]);
+  const stick = required(s0.controls.find((q) => q.kind === 'stick'));
+  const btn = required(s0.controls.find((q) => q.kind === 'button'));
+
+  // Unavailable lever reference MUST NOT propagate as verified cut
+  const badLev = applyDeckMachining(ped, {
+    controls: {
+      [deckControlKey(s0.id, stick.id)]: {
+        hardware: { catalog: 'lever', id: 'nonexistent-lever-xyz' },
+        hole: 0.945,
+      },
+    },
+  });
+  const badPlan = required(inspectDeckMachining(badLev, 'in'));
+  assert.equal(
+    required(badPlan.controls.find((r) => r.controlId === stick.id)).state,
+    'incomplete',
+  );
+  assert.equal(deckArtOpenings(badLev).openings.filter((o) => o.verified).length, 0);
+  assert.ok(deckPanelHold(badLev, 'deck')?.includes('incomplete'));
+  assert.equal(template(badLev, 'deck').traces.filter((t) => t.role === 'opening').length, 0);
+  const badSnap = await enclosureDigest(canonicalJson(badLev));
+  const badDeckSamples = samplePlans(badLev, newWorkshop(badLev, badSnap), 'in').filter((sp) =>
+    sp.id.startsWith('D'),
+  );
+  assert.ok(badDeckSamples.length > 0 && badDeckSamples.every((sp) => sp.printable === false));
+
+  // R1: Prototype key ('constructor') MUST NOT bypass unavailable lever rejection
+  const protoLev = applyDeckMachining(ped, {
+    controls: {
+      [deckControlKey(s0.id, stick.id)]: {
+        hardware: { catalog: 'lever', id: 'constructor' },
+        hole: 0.945,
+      },
+    },
+  });
+  const protoPlan = required(inspectDeckMachining(protoLev, 'in'));
+  assert.equal(
+    required(protoPlan.controls.find((r) => r.controlId === stick.id)).state,
+    'incomplete',
+  );
+  assert.equal(required(protoPlan.controls.find((r) => r.controlId === stick.id)).hardware, null);
+  assert.equal(deckArtOpenings(protoLev).openings.filter((o) => o.verified).length, 0);
+  assert.ok(deckPanelHold(protoLev, 'deck')?.includes('incomplete'));
+
+  // Valid lever resolves human label in Assembly, Templates, and Budget (no raw slug leak!)
+  const goodLev = applyDeckMachining(ped, {
+    controls: {
+      [deckControlKey(s0.id, stick.id)]: {
+        hardware: { catalog: 'lever', id: 'sanwa-jlf-tp-8yt' },
+        hole: 0.945,
+      },
+    },
+  });
+  const goodAsm = required(deckAssemblyDetails(goodLev, 'in'));
+  assert.match(required(goodAsm.controls.get(stick.id)), /Sanwa Denshi JLF-TP-8YT/);
+  const budgetRows = costItems(projectOf(goodLev), 'cabinet');
+  const stickBudget = required(budgetRows.find((r) => r.id === 'station:' + stick.id));
+  assert.match(stickBudget.source, /Sanwa Denshi JLF-TP-8YT/);
+  assert.doesNotMatch(stickBudget.source, /sanwa-jlf-tp-8yt/);
+
+  // C4: Seimitsu PS-14-G (1.2-3.0 mm) fails unrecessed on 0.75 in wood, succeeds with 0.65 in recess (2.54 mm web)
+  const snapHw = machiningFromHardware({ catalog: 'button', id: 'seimitsu-ps-14-g' }, 'button');
+  const rawSnap = applyDeckMachining(ped, {
+    controls: { [deckControlKey(s0.id, btn.id)]: snapHw.machining },
+  });
+  assert.ok(
+    deckMachiningConflicts(rawSnap).some(
+      (cf) => cf.controlId === btn.id && cf.kind === 'thickness',
+    ),
+  );
+  const recessedSnap = applyDeckMachining(ped, {
+    controls: {
+      [deckControlKey(s0.id, btn.id)]: {
+        ...snapHw.machining,
+        recess: { diameter: 1.5, depth: 0.65, offsetX: 0, offsetY: 0 },
+      },
+    },
+  });
+  assert.deepEqual(deckMachiningConflicts(recessedSnap), []);
+  const recPlan = required(inspectDeckMachining(recessedSnap, 'in'));
+  const recCtrl = required(recPlan.controls.find((r) => r.controlId === btn.id));
+  assert.equal(recCtrl.state, 'measured');
+  assert.ok(recCtrl.disclosures.some((d) => d.includes('0.125 in')));
+  assert.equal(deckArtOpenings(recessedSnap).openings.filter((o) => o.verified).length, 1);
+});
+
+void test('C3, I1, I2, I4, I5, M2: Shell/return/side-wall 3D checks, deck-level pocket holds, unknown width/depth, removable trim guard, underside vs recess, rounded template loops, and unit-independent revisions', async () => {
+  // C3 + R2: mk2 6.0 in underside squarely over horizontal Front return 1 (u = 9.45) collides specifically with Front return 1; 1.5 in stays clear
+  const mk2 = await loadPreset('mk2');
+  const mk2Ret = structuredClone(mk2);
+  const ms0 = required(mk2Ret.players?.stations[0]);
+  const mBtn = required(ms0.controls.find((q) => q.kind === 'button'));
+  ms0.up = 9.45;
+  ms0.angle = 0;
+  mBtn.up = 0;
+  ms0.controls = [mBtn];
+  const deepMk2 = applyDeckMachining(mk2Ret, {
+    controls: {
+      [deckControlKey(ms0.id, mBtn.id)]: {
+        hole: 1.18,
+        underside: { width: 2, depth: 2, height: 6, offsetX: 0, offsetY: 0, angle: 0 },
+      },
+    },
+  });
+  assert.ok(
+    deckMachiningConflicts(deepMk2).some(
+      (cf) => cf.kind === 'framing' && cf.message.includes('Front return 1'),
+    ),
+    '6.0 in underside at u=9.45 on mk2 must collide specifically with Front return 1',
+  );
+  const shallowMk2 = applyDeckMachining(mk2Ret, {
+    controls: {
+      [deckControlKey(ms0.id, mBtn.id)]: {
+        hole: 1.18,
+        underside: { width: 2, depth: 2, height: 1.5, offsetX: 0, offsetY: 0, angle: 0 },
+      },
+    },
+  });
+  assert.deepEqual(deckMachiningConflicts(shallowMk2), []);
+
+  // C3 + R3: opposed overhanging deck with rotated -90 deg station penetrating Left side wall reports framing collision
+  const opposed = await loadPreset('opposed');
+  const oppWall = structuredClone(opposed);
+  const oppS1 = required(oppWall.players?.stations[1]);
+  assert.equal(oppS1.angle, -90);
+  const oStick = required(oppS1.controls.find((q) => q.kind === 'stick'));
+  // Left side wall spans x in [0, 0.75] (deck left = (24-52)/2 = -14 -> deck x = 14.375 lands at x = 0.375),
+  // and side wall profile ends near y = 21.25. With angle = -90, local width (4 in) runs along Y!
+  oppS1.x = 14.375;
+  oppS1.up = 7.75;
+  oStick.x = 0;
+  oStick.up = 0;
+  const oppBad = applyDeckMachining(oppWall, {
+    controls: {
+      [deckControlKey(oppS1.id, oStick.id)]: {
+        hole: 0.945,
+        underside: { width: 4, depth: 2, height: 2.5, offsetX: 0, offsetY: 0, angle: 0 },
+      },
+    },
+  });
+  assert.ok(
+    deckMachiningConflicts(oppBad).some(
+      (cf) => cf.kind === 'framing' && cf.message.includes('Left side wall'),
+    ),
+    'Rotated -90 deg underside penetrating Left side wall must report framing conflict',
+  );
+
+  // I1: Deck-level pocket conflict with ZERO machined controls still holds Workshop, Materials, Assembly, and Assembly Stock
+  const ped = await loadPreset('pedestal');
+  const badPocketOnly = applyDeckMachining(ped, {
+    controls: {},
+    pockets: [
+      {
+        id: 'pk-bad',
+        label: 'Bad pocket',
+        x: 0.2,
+        y: 0.2,
+        width: 4,
+        height: 3,
+        radius: 0.2,
+        depth: 0.9,
+      },
+    ],
+  });
+  assert.ok(deckPanelHold(badPocketOnly, 'deck')?.includes('conflict'));
+  assert.match(deckWorkshopChecks(badPocketOnly).deckHold ?? '', /Held · deck machining conflict/);
+  const asmPocket = required(deckAssemblyDetails(badPocketOnly, 'in'));
+  assert.match(asmPocket.stockStatus, /Held · deck machining conflict/);
+  assert.ok(asmPocket.checks.length > 0);
+  assert.doesNotMatch(
+    deckMachiningConflicts(badPocketOnly)
+      .map((cf) => cf.message)
+      .join(' '),
+    /pocket pocket/i,
+  );
+  const pkDigest = await enclosureDigest(canonicalJson(badPocketOnly));
+  const pkW = newWorkshop(badPocketOnly, pkDigest);
+  const pkRev = reviewWorkshop(badPocketOnly, pkW, 'in');
+  assert.ok(pkRev.stockIssues.some((m) => m.includes('Player deck')));
+  assert.ok(pkRev.issues.some((m) => m.includes('Player deck')));
+  assert.match(pkRev.gates.construction, /checks or holds/);
+  const stockInfo = required(
+    await assemblyStock(projectOf(badPocketOnly), badPocketOnly, pkDigest, 'in', []),
+  );
+  assert.ok(stockInfo.list.some((r) => r.status.includes('Held · deck machining conflict')));
+
+  // I2: Unknown deck width with machined control stays incomplete & withholds verified cuts
+  const noWidth = structuredClone(ped);
+  required(noWidth.players).width = null;
+  const nwS0 = required(noWidth.players?.stations[0]);
+  const nwBtn = required(nwS0.controls.find((q) => q.kind === 'button'));
+  const nwMach = applyDeckMachining(noWidth, {
+    controls: { [deckControlKey(nwS0.id, nwBtn.id)]: { hole: 1.181 } },
+  });
+  assert.equal(
+    required(inspectDeckMachining(nwMach, 'in')?.controls.find((r) => r.controlId === nwBtn.id))
+      .state,
+    'incomplete',
+  );
+  assert.equal(deckArtOpenings(nwMach).openings.filter((o) => o.verified).length, 0);
+  assert.ok(deckPanelHold(nwMach, 'deck')?.includes('Measure deck width and depth'));
+
+  // I4: Removable deck (bartop) does not falsely inherit cabinet-ledge T-molding groove conflicts
+  const bartop = await loadPreset('bartop');
+  const btTrim = structuredClone(bartop);
+  btTrim.trim = [
+    {
+      ...blankTrim('deck:2'),
+      finish: 'molding',
+      groove: true,
+      width: 0.75,
+      stock: 0.75,
+      slotWidth: 0.0625,
+      slotDepth: 0.3,
+      offset: 0.375,
+    },
+  ];
+  const bs0 = required(btTrim.players?.stations[0]);
+  const bBtn = required(bs0.controls.find((q) => q.kind === 'button'));
+  const btMach = applyDeckMachining(btTrim, {
+    controls: { [deckControlKey(bs0.id, bBtn.id)]: { hole: 1.181 } },
+  });
+  assert.equal(
+    deckMachiningConflicts(btMach).filter((cf) => cf.kind === 'trim').length,
+    0,
+    'Removable bartop top must not trigger ledge T-molding conflicts',
+  );
+
+  // I5 & M2: Underside vs neighbor recess + rounded pocket & slotted mount curved loops + unit-independent catalog revision
+  const ps0 = required(ped.players?.stations[0]);
+  const pBtns = ps0.controls.filter((q) => q.kind === 'button');
+  const pb0 = required(pBtns[0]);
+  const pb1 = required(pBtns[1]);
+  const underRecess = applyDeckMachining(ped, {
+    controls: {
+      [deckControlKey(ps0.id, pb0.id)]: {
+        hole: 1.1,
+        underside: { width: 3.5, depth: 2.0, height: 1.2, offsetX: 0.5, offsetY: 0, angle: 0 },
+      },
+      [deckControlKey(ps0.id, pb1.id)]: {
+        hole: 1.1,
+        recess: { diameter: 1.5, depth: 0.25, offsetX: 0, offsetY: 0 },
+      },
+    },
+  });
+  assert.ok(
+    deckMachiningConflicts(underRecess).some(
+      (cf) => cf.kind === 'underside' && cf.message.includes('recess'),
+    ),
+  );
+
+  const pStick = required(ps0.controls.find((q) => q.kind === 'stick'));
+  const withSlotAndPocket = applyDeckMachining(ped, {
+    controls: {
+      [deckControlKey(ps0.id, pStick.id)]: {
+        hole: 0.945,
+        mounts: {
+          pattern: 'Slotted 2-bolt',
+          holes: [
+            {
+              dx: -1.4,
+              dy: 0,
+              diameter: 0.2,
+              kind: 'through',
+              depth: null,
+              slot: { length: 0.5, angle: 90 },
+            },
+          ],
+        },
+      },
+    },
+    pockets: [
+      {
+        id: 'pk-rnd',
+        label: 'Relief zone',
+        x: 19,
+        y: 2.5,
+        width: 3,
+        height: 2,
+        radius: 0.25,
+        depth: 0.2,
+      },
+    ],
+  });
+  const tpl = template(withSlotAndPocket, 'deck');
+  const slotTrace = required(tpl.traces.find((t) => t.label.includes('Slot 1')));
+  const pocketTrace = required(tpl.traces.find((t) => t.label.includes('Relief zone')));
+  assert.ok(
+    slotTrace.points.length > 4,
+    'Slotted mount template trace has rounded semicircle ends',
+  );
+  assert.ok(pocketTrace.points.length > 4, 'Rounded pocket template trace has curved corners');
+  const catIn = partCatalog(projectOf(withSlotAndPocket), 'in');
+  const catMm = partCatalog(projectOf(withSlotAndPocket), 'mm');
+  const pDeckIn = required(catIn.parts.find((p) => p.code === 'P1'));
+  const pDeckMm = required(catMm.parts.find((p) => p.code === 'P1'));
+  assert.equal(pDeckIn.revision, pDeckMm.revision, 'Deck part revision must be unit-independent');
 });

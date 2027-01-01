@@ -10,7 +10,7 @@ import { newWorkshop, readWorkshop } from './ready-record.mjs';
 import { reviewWorkshop, dimensions } from './ready-review.mjs';
 import { layoutSummary } from './blank-layout.mjs';
 import { node, button } from './legend-elements.mjs';
-import { deckAssemblyDetails } from './machining-deck-plan.mjs';
+import { deckAssemblyDetails, deckRowIndex } from './machining-deck-plan.mjs';
 
 export interface Row {
   group: string;
@@ -50,11 +50,12 @@ export async function assemblyStock(
   const deckInfo = deckAssemblyDetails(c, unit);
   const codes = new Set(parts.map((p) => p.code));
   const valid = (code: string) => (codes.has(code) ? code : '');
+  const deckIdx = deckRowIndex(rows);
   const list: Row[] = labels.map((label, i) => {
     const part = w.parts[i],
       sheet = layout.sheets.findIndex((s) => s.parts.some((p) => p.index === i + 1));
     const panel = i < rows.length;
-    const deckRow = panel && rows[i]?.key === 'deck' && !rows[i]?.separate;
+    const deckRow = panel && i === deckIdx;
     return {
       group: panel ? 'Cabinet' : 'Framing',
       id: label.id,

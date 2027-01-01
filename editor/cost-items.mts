@@ -21,6 +21,7 @@ import { printLayout } from './art-print-layout.mjs';
 import { inspectShell, type Cabinet } from './cabinet-model.mjs';
 import { costFingerprint, type Category, type CostItem, type Scope } from './cost-model.mjs';
 import { sourceOf } from './dock-model.mjs';
+import { deckBudgetMap } from './machining-deck-plan.mjs';
 import { profiles, type BoardPlacement } from './pcb-profile.mjs';
 import { modularMaterials } from './modular-model.mjs';
 import type { MeasuredEnclosure } from './enclosure-measurements.mjs';
@@ -546,6 +547,7 @@ function cabinetItems(c: Cabinet, faces: ArtFace[]): CostItem[] {
   const deck = c.players;
   const { profile, inside } = inspectShell(c.shell);
   if (deck) {
+    const labels = deckBudgetMap(c);
     for (const p of deck.stations)
       for (const q of p.controls) {
         rows.push({
@@ -558,8 +560,7 @@ function cabinetItems(c: Cabinet, faces: ArtFace[]): CostItem[] {
             controlKinds[q.kind],
             q.assignment,
             (q.diameter ?? '?') + ' in',
-            q.machining?.hardware?.id ??
-              (q.machining?.hole ? dimension(q.machining.hole) + ' in bore' : ''),
+            labels.get(q.id) ?? '',
           ]
             .filter(Boolean)
             .join(' · '),

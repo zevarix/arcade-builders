@@ -383,7 +383,7 @@ export async function checkAssetBudget(output: string): Promise<void> {
       'machining-drawing',
     ));
   const deckMachiningModel = await workshopBytes('machining-deck-schema', 'machining-deck-model');
-  const deckMachiningChecks = await workshopBytes('machining-deck-checks');
+  const deckMachiningChecks = await workshopBytes('machining-deck-core', 'machining-deck-checks');
   const deckMachiningPlan = await workshopBytes('machining-deck-plan');
   const qualification =
     (await stat(join(output, 'qualification.css'))).size +

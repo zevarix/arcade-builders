@@ -1,20 +1,15 @@
-import { mountingPath, rectangleCorners, segmentDistance, type Point } from '../model.mjs';
+import { mountingPath, segmentDistance, type Point } from '../model.mjs';
 import type { ArtOpening } from './art-masks.mjs';
 import { cabinetGeometry, customLayer } from './cabinet-geometry.mjs';
 import type { Cabinet } from './cabinet-model.mjs';
 import type { Blank } from './construction-stock.mjs';
-import type { Point3 } from './enclosure-geometry.mjs';
 import {
-  coreDeckPlan,
   ctrlTag,
   deckBlankOffset,
-  deckProjector,
-  DEFAULT_PLATE_T,
-  FLUSH_PROBE,
   inspectDeckMachining,
   mountCapsule,
+  roundedLoop,
   TOL,
-  toRect,
   type Capsule2,
 } from './machining-deck-checks.mjs';
 import type { DeckMachiningPlan } from './machining-deck-model.mjs';
@@ -23,9 +18,30 @@ import { measurements, type Unit } from './plan-document.mjs';
 import type { HardwareGroup, HardwareRow } from './ready-hardware-plan.mjs';
 import type { HardwareRecord } from './ready-hardware.mjs';
 import type { Workshop } from './ready-record.mjs';
-const sameStock = (a: number, b: number) => Math.abs(a - b) <= 0.005;
 import type { SamplePlan } from './ready-sample-model.mjs';
 import type { Face } from './surface-model.mjs';
+
+const sameStock = (a: number, b: number) => Math.abs(a - b) <= 0.005;
+
+export function deckRowIndex(rows: readonly Blank[]): number {
+  const top = rows.findIndex((r) => r.outline === 'top');
+  return top >= 0 ? top : rows.findIndex((r) => r.key === 'deck' && !r.separate);
+}
+
+export function deckBudgetMap(c: Cabinet): ReadonlyMap<string, string> {
+  const out = new Map<string, string>();
+  const plan = inspectDeckMachining(c, 'in');
+  if (!plan) return out;
+  const m = measurements('in').length;
+  for (const ctrl of plan.controls) {
+    if (!ctrl.machining) continue;
+    const tag =
+      ctrl.hardware?.label ??
+      (ctrl.state !== 'measured' || ctrl.hole === null ? '' : m(ctrl.hole) + ' bore');
+    if (tag) out.set(ctrl.controlId, tag);
+  }
+  return out;
+}
 
 export interface DeckTemplateTrace {
   role: 'border' | 'opening' | 'pilot' | 'blind' | 'support' | 'case' | 'room' | 'sweep';
@@ -154,10 +170,11 @@ export function deckAssemblyDetails(c: Cabinet, unit: Unit = 'in') {
   if (!plan) return null;
   const { measured, incomplete, conflict, unmeasured, total } = plan.summary;
   if (unmeasured === total && !plan.pockets.length) return null;
+  const conflicts = Math.max(conflict, plan.conflicts.length);
   const m = measurements(unit).length;
   const parts = [
     measured + '/' + total + ' verified opening' + (measured === 1 ? '' : 's'),
-    ...(conflict ? [conflict + ' conflict' + (conflict === 1 ? '' : 's')] : []),
+    ...(conflicts ? [conflicts + ' conflict' + (conflicts === 1 ? '' : 's')] : []),
     ...(incomplete ? [incomplete + ' incomplete'] : []),
     ...(plan.pockets.length
       ? [plan.pockets.length + ' pocket' + (plan.pockets.length === 1 ? '' : 's')]
@@ -167,12 +184,12 @@ export function deckAssemblyDetails(c: Cabinet, unit: Unit = 'in') {
   const controls = new Map<string, string>();
   const revisions = new Map<string, unknown>();
   const checks: string[] = [];
-  if (conflict)
+  if (conflicts)
     checks.push(
       'Player deck machining · ' +
-        conflict +
+        conflicts +
         ' conflict' +
-        (conflict === 1 ? '' : 's') +
+        (conflicts === 1 ? '' : 's') +
         ' — resolve in Machining before drilling.',
     );
   if (incomplete)
@@ -216,7 +233,7 @@ export function deckAssemblyDetails(c: Cabinet, unit: Unit = 'in') {
       x.message,
     ]),
   ];
-  const stockStatus = conflict
+  const stockStatus = conflicts
     ? 'Held · deck machining conflict'
     : incomplete
       ? 'Held · incomplete deck machining'
@@ -324,6 +341,7 @@ export function deckWorkshopChecks(c: Cabinet): {
   const { measured, incomplete, conflict, unmeasured, total } = plan.summary;
   if (unmeasured === total && !plan.pockets.length)
     return { holds: [], deckHold: undefined, note: '' };
+  const conflicts = Math.max(conflict, plan.conflicts.length);
   const holds: string[] = [];
   for (const cf of plan.conflicts) holds.push('Player deck · ' + cf.message);
   if (incomplete)
@@ -334,7 +352,7 @@ export function deckWorkshopChecks(c: Cabinet): {
         (incomplete === 1 ? '' : 's') +
         ' have incomplete machining dimensions.',
     );
-  const deckHold = conflict
+  const deckHold = conflicts
     ? 'Held · deck machining conflict'
     : incomplete
       ? 'Held · incomplete deck machining'
@@ -344,7 +362,7 @@ export function deckWorkshopChecks(c: Cabinet): {
     '/' +
     total +
     ' verified openings' +
-    (conflict ? ' · ' + conflict + ' conflict' + (conflict === 1 ? '' : 's') : '') +
+    (conflicts ? ' · ' + conflicts + ' conflict' + (conflicts === 1 ? '' : 's') : '') +
     (incomplete ? ' · ' + incomplete + ' incomplete' : '');
   return { holds, deckHold, note };
 }
@@ -353,6 +371,11 @@ export function deckPanelHold(c: Cabinet, panel: Face): string | null {
   if (panel !== 'deck' || c.mount || !c.players) return null;
   const plan = inspectDeckMachining(c, 'in');
   if (!plan) return null;
+  if (
+    (c.players.width === null || c.players.depth === null) &&
+    (plan.summary.unmeasured < plan.summary.total || plan.pockets.length > 0)
+  )
+    return 'Measure deck width and depth before CNC DXF export.';
   if (plan.conflicts.length)
     return (
       'Player deck machining has ' +
@@ -374,85 +397,6 @@ export function deckPanelHold(c: Cabinet, panel: Face): string | null {
   return null;
 }
 
-export function deckFramingZones(c: Cabinet): { label: string; points: Point3[] }[] {
-  if (c.mount || !c.players) return [];
-  const plan = coreDeckPlan(c, 'in');
-  const proj = deckProjector(c);
-  const thickness = c.players.thickness;
-  if (!plan || !proj || thickness === null) return [];
-  const zones: { label: string; points: Point3[] }[] = [];
-  for (const ctrl of plan.controls) {
-    if (!ctrl.machining || ctrl.x === null || ctrl.u === null) continue;
-    const tag = ctrlTag(ctrl);
-    if (ctrl.hole !== null)
-      zones.push({
-        label: tag + ' opening',
-        points: proj.prismFromRect(
-          { x: ctrl.x, y: ctrl.u, width: ctrl.hole, depth: ctrl.hole, angle: ctrl.angle ?? 0 },
-          0,
-          -thickness - FLUSH_PROBE,
-        ).points,
-      });
-    if (ctrl.recess)
-      zones.push({
-        label: tag + ' recess',
-        points: proj.prismFromRect(
-          {
-            x: ctrl.recess.x,
-            y: ctrl.recess.u,
-            width: ctrl.recess.diameter,
-            depth: ctrl.recess.diameter,
-            angle: ctrl.angle ?? 0,
-          },
-          -thickness + Math.min(ctrl.recess.depth, thickness),
-          -thickness - FLUSH_PROBE,
-        ).points,
-      });
-    if (ctrl.plate)
-      zones.push({
-        label: tag + ' mounting plate',
-        points: proj.prismFromRect(
-          toRect(ctrl.plate),
-          -thickness,
-          -thickness - (ctrl.plate.thickness ?? DEFAULT_PLATE_T),
-        ).points,
-      });
-    if (ctrl.underside)
-      zones.push({
-        label: tag + ' underside',
-        points: proj.prismFromRect(
-          toRect(ctrl.underside),
-          -thickness,
-          -(thickness + ctrl.underside.height),
-        ).points,
-      });
-    for (const h of ctrl.mounts?.holes ?? []) {
-      const w = h.slot ? h.slot.length : h.diameter;
-      const a = h.slot ? h.slot.angle : (ctrl.angle ?? 0);
-      const hTop =
-        h.kind === 'blind' && h.depth !== null ? -thickness + Math.min(h.depth, thickness) : 0;
-      zones.push({
-        label: tag + ' mount ' + (h.index + 1),
-        points: proj.prismFromRect(
-          { x: h.x, y: h.u, width: w, depth: h.diameter, angle: a },
-          hTop,
-          -thickness - FLUSH_PROBE,
-        ).points,
-      });
-    }
-  }
-  for (const p of plan.pockets)
-    zones.push({
-      label: p.label + ' pocket',
-      points: proj.prismFromRect(
-        { x: p.x, y: p.y, width: p.width, depth: p.height, angle: 0 },
-        -thickness + Math.min(p.depth, thickness),
-        -thickness - FLUSH_PROBE,
-      ).points,
-    });
-  return zones;
-}
-
 const roundBox = (cx: number, cy: number, d: number): Point[] => {
   const r = d / 2;
   return [
@@ -462,6 +406,22 @@ const roundBox = (cx: number, cy: number, d: number): Point[] => {
     [cx - r, cy + r],
   ];
 };
+
+function capsuleLoop(a: Point, b: Point, radius: number, segs = 6): Point[] {
+  const dx = b[0] - a[0];
+  const dy = b[1] - a[1];
+  const ang = Math.atan2(dy, dx);
+  const pts: Point[] = [];
+  for (let k = 0; k <= segs; k++) {
+    const t = ang - Math.PI / 2 + (Math.PI * k) / segs;
+    pts.push([b[0] + Math.cos(t) * radius, b[1] + Math.sin(t) * radius]);
+  }
+  for (let k = 0; k <= segs; k++) {
+    const t = ang + Math.PI / 2 + (Math.PI * k) / segs;
+    pts.push([a[0] + Math.cos(t) * radius, a[1] + Math.sin(t) * radius]);
+  }
+  return pts;
+}
 
 export function deckTemplate(c: Cabinet, traces: DeckTemplateTrace[], issues: string[]): void {
   if (c.mount || !c.players) return;
@@ -485,13 +445,7 @@ export function deckTemplate(c: Cabinet, traces: DeckTemplateTrace[], issues: st
     traces.push({
       role: 'blind',
       label: 'Deck pocket · ' + p.label,
-      points: rectangleCorners({
-        x: p.x - off.ox,
-        y: p.y - off.oy,
-        width: p.width,
-        depth: p.height,
-        angle: 0,
-      }),
+      points: roundedLoop(p.x - off.ox, p.y - off.oy, p.width, p.height, p.radius),
       depth: p.depth,
     });
   }
@@ -516,18 +470,15 @@ export function deckTemplate(c: Cabinet, traces: DeckTemplateTrace[], issues: st
       for (const h of ctrl.mounts?.holes ?? []) {
         traces.push(
           h.slot
-            ? {
-                role: h.kind === 'blind' ? 'blind' : 'opening',
-                label: tag + ' · Slot ' + (h.index + 1),
-                points: rectangleCorners({
-                  x: h.x - off.ox,
-                  y: h.u - off.oy,
-                  width: h.slot.length,
-                  depth: h.diameter,
-                  angle: h.slot.angle,
-                }),
-                depth: h.depth,
-              }
+            ? (() => {
+                const cap = mountCapsule(h, off.ox, off.oy);
+                return {
+                  role: h.kind === 'blind' ? 'blind' : 'opening',
+                  label: tag + ' · Slot ' + (h.index + 1),
+                  points: capsuleLoop(cap.a, cap.b, cap.radius),
+                  depth: h.depth,
+                };
+              })()
             : {
                 role: h.kind === 'blind' ? 'pilot' : 'opening',
                 label: tag + ' · Mount ' + (h.index + 1),
@@ -567,7 +518,7 @@ export function deckSamplePlans(
   const plan = inspectDeckMachining(c, 'in');
   if (!plan || (plan.summary.unmeasured === plan.summary.total && !plan.pockets.length)) return [];
 
-  const deckIdx = rows.findIndex((r) => r.key === 'deck' && !r.separate);
+  const deckIdx = deckRowIndex(rows);
   const deckPart = deckIdx >= 0 ? w.parts[deckIdx] : undefined;
   const stock = deckPart?.material.trim() ? deckPart.material : 'Player deck';
   const thickness = c.players.thickness ?? deckPart?.thickness ?? rows[deckIdx]?.thickness ?? null;

@@ -90,16 +90,28 @@ void test('Deck machining conflict holds Artwork, Joinery and Workshop, and fixi
     await page.locator('#art-face').selectOption('deck');
     assert.equal(await page.locator('#art-page .art-cutout').count(), 1);
 
-    // 3. Assembly Studio shows #709 stand T1 alongside player deck machining status
+    // 3. Assembly Studio shows #709 stand T1 alongside player deck machining conflict check
     await studioChoice(page, 'Cabinet');
     await page.locator('#cab-tab-cab-shape').click();
     await page.press('#cab-assembly', 'Enter');
     const assembly = page.locator('#assembly-guide');
     await assembly.locator('#assembly-view [data-piece="T1"]').first().waitFor();
+    await assembly.locator('#assembly-tab-stock').click();
+    assert.match(await assembly.innerText(), /Held · deck machining conflict/);
     await page.keyboard.press('Escape');
     await assembly.waitFor({ state: 'detached' });
 
-    // 4. Workshop Ready shows deck machining conflict in Pre-cut review
+    // 4. Budget Studio shows human hardware label (no raw il-a0201 slug)
+    await studioChoice(page, 'Budget');
+    await page.locator('#cost-scope').selectOption('cabinet');
+    await page.locator('#cost-stage [data-item="station:' + clearBtn.id + '"]').click();
+    const budgetText = await page.locator('#cost-panels').innerText();
+    assert.match(budgetText, /Industrias Lorenzo/);
+    assert.doesNotMatch(budgetText, /il-a0201/);
+    await studioChoice(page, 'Cabinet');
+    await page.locator('#cab-tab-cab-shape').click();
+
+    // 5. Workshop Ready shows deck machining conflict in Pre-cut review
     await page.locator('#cab-ready').click();
     const ready = page.locator('#ready-dialog[open]');
     await ready.waitFor();
@@ -110,7 +122,7 @@ void test('Deck machining conflict holds Artwork, Joinery and Workshop, and fixi
     await page.locator('#ready-close').click();
     await ready.waitFor({ state: 'hidden' });
 
-    // 5. Fix conflict -> import fixed cabinet -> Artwork, Joinery, and Workshop all clear!
+    // 6. Fix conflict -> import fixed cabinet -> Artwork, Joinery, and Workshop all clear!
     await importCabinet(page, fixed, false);
 
     await page.locator('#cab-tab-cab-shape').click();
@@ -136,4 +148,21 @@ void test('Deck machining conflict holds Artwork, Joinery and Workshop, and fixi
     await page.locator('#art-face').selectOption('deck');
     assert.equal(await page.locator('#art-page .art-cutout').count(), 2);
     await checkAccessibility(page, 'Deck machining downstream Artwork Studio');
+  }));
+
+void test('Detachable Twin dock stays isolated and narrow mobile Workshop Ready shows zero overflow', () =>
+  inStudio('phone', async (page) => {
+    const dock = await buildLegend(required(legends.find((l) => l.id === 'dock')));
+    await importCabinet(page, dock, true);
+    await page.locator('#cab-tab-cab-shape').tap();
+    await page.locator('#cab-ready').tap();
+    const ready = page.locator('#ready-dialog[open]');
+    await ready.waitFor();
+    assert.doesNotMatch(await ready.innerText(), /Player deck ·/);
+    const overflow = await page.evaluate(
+      () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+    );
+    assert.ok(overflow <= 1, 'Narrow mobile Workshop Ready must not overflow horizontally');
+    await page.locator('#ready-close').tap();
+    await ready.waitFor({ state: 'hidden' });
   }));

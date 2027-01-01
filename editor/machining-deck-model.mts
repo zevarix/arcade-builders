@@ -9,8 +9,10 @@ import { canonicalJson } from './enclosure-model.mjs';
 import {
   deckControlKey,
   expectedHardwareCatalog,
+  stationLocalToDeck,
   validateControlMachining,
   validateDeckPockets,
+  wrapDeckAngle as wrapAngle,
   type ControlHardwareCatalog,
   type ControlHardwareRef,
   type ControlMachining,
@@ -26,6 +28,7 @@ import {
   type DeckMachiningDraft,
   type DeckMachiningTarget,
   type DeckPocket,
+  type DeckPoint,
 } from './machining-deck-schema.mjs';
 import { machiningMeasure } from './machining-model.mjs';
 import type { Unit } from './plan-document.mjs';
@@ -35,10 +38,15 @@ import {
   validatePlayers,
   type ControlKind,
   type PlayerLayout,
-  type PlayerStation,
 } from './station-model.mjs';
 
-export { deckControlKey, expectedHardwareCatalog, validateControlMachining, validateDeckPockets };
+export {
+  deckControlKey,
+  expectedHardwareCatalog,
+  stationLocalToDeck,
+  validateControlMachining,
+  validateDeckPockets,
+};
 export { isEmptyControlMachining } from './machining-deck-schema.mjs';
 export type {
   ControlHardwareCatalog,
@@ -56,10 +64,10 @@ export type {
   DeckMachiningDraft,
   DeckMachiningTarget,
   DeckPocket,
+  DeckPoint,
 };
 
 const MM = 25.4;
-const RAD = Math.PI / 180;
 const EPS = 1e-9;
 const TOL = 1e-7;
 const ROUNDING_IN = 0.000050001;
@@ -111,12 +119,6 @@ export interface ResolvedControlHardware {
   deckOption?: DeckOption;
   unresolved: string[];
   disclosures: string[];
-}
-
-export interface DeckPoint {
-  x: number;
-  u: number;
-  angle: number;
 }
 
 export interface DeckMachiningPlanOptions {
@@ -211,32 +213,8 @@ export interface DeckMachiningPlan {
 
 const deckId = (o: DeckOption) => o.profile.id + '/' + o.id;
 const rnd = (v: number, d = 2) => Number(v.toFixed(d));
-const wrapAngle = (deg: number) => {
-  let w = deg;
-  while (w <= -180) w += 360;
-  while (w > 180) w -= 360;
-  return w === 0 ? 0 : w;
-};
 const ownControl = (controls: Record<string, ControlMachining | undefined>, key: string) =>
   own(controls, key) ? controls[key] : undefined;
-
-// Rigid station-local -> deck transform matching stationFrame(c) (#650).
-export function stationLocalToDeck(
-  station: Pick<PlayerStation, 'x' | 'up' | 'angle'>,
-  localX: number,
-  localU: number,
-  localAngle = 0,
-): DeckPoint | null {
-  const { x, up, angle } = station;
-  if (x === null || up === null || angle === null) return null;
-  const c = Math.cos(angle * RAD);
-  const s = Math.sin(angle * RAD);
-  return {
-    x: x + c * localX - s * localU,
-    u: up + s * localX + c * localU,
-    angle: wrapAngle(angle + localAngle),
-  };
-}
 
 function makeResolved(
   ref: ControlHardwareRef,
@@ -694,6 +672,10 @@ export function deckMachiningPlan(
           }
         } else if (m.hole === null) unresolved.push(OPEN + ' diameter required.');
         if (m.hole === null) blocking = true;
+        if (l.width === null || l.depth === null) {
+          unresolved.push('Deck width and depth required.');
+          blocking = true;
+        }
         if (
           (mr || coveringPocket || mm?.holes.some((h) => h.kind === 'blind')) &&
           l.thickness === null
