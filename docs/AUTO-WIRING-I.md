@@ -1,6 +1,6 @@
 # Auto Wiring I · cabinet preset audit
 
-51 presets, 1414 proposed wires and 86 review messages across 20 presets. All projects reopen without changing their assignments. Repeating the same choices adds and updates zero wires.
+51 presets, 1444 proposed wires and 80 review messages across 18 presets. All projects reopen without changing their assignments. Repeating the same choices adds and updates zero wires.
 
 The software test assigns a separate Pico map to each cabinet group and opts into common returns. Groups include cabinet switches and unsupported interfaces. These choices exercise the planner and do not recommend buying one encoder per group. The separate loose controller stays out of the cabinet totals.
 
@@ -12,7 +12,7 @@ The three detachable presets each exercise both slots, with 12 signals and nine 
 | ---------------- | -----: | ------: | ------: | ----: |
 | Midnight fighter |      4 |      12 |       6 |    10 |
 | Rolling 32       |      4 |      24 |      18 |     0 |
-| Arena duo        |      4 |       4 |       4 |     4 |
+| Arena duo        |      4 |      20 |       8 |     0 |
 | Triple apex      |      5 |       5 |       5 |     6 |
 | Maze runner      |      3 |       7 |       4 |     0 |
 | Sewer squad      |      6 |      30 |      18 |     0 |
@@ -36,7 +36,7 @@ The three detachable presets each exercise both slots, with 12 signals and nine 
 | Fairway          |      3 |       5 |       5 |     1 |
 | Garden mini      |      3 |       5 |       5 |     1 |
 | Vector dial      |      3 |       5 |       5 |     1 |
-| Signal storm     |      3 |       3 |       3 |     2 |
+| Signal storm     |      3 |      11 |       5 |     0 |
 | Circuit pair     |      4 |       4 |       4 |     4 |
 | Dust rally       |      5 |       5 |       5 |     9 |
 | Solo racer       |      1 |       1 |       1 |     3 |

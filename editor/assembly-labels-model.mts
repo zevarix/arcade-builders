@@ -19,6 +19,7 @@ interface LabelGroup {
 }
 export interface LabelPair {
   group: string;
+  linkId?: string;
   kind: 'signal' | 'return' | 'plug' | 'panel' | 'cable';
   title: string;
   a: string;
@@ -125,6 +126,7 @@ export function labelPlan(project: ArtProject, unit: Unit): LabelPlan {
       const connector = d ? d.blade + ' to ' + d.socket + ' · Adapter ' + d.adapter : '';
       plan.pairs.push({
         group,
+        linkId: link.id,
         kind: target.kind === 'ground' ? 'return' : 'signal',
         title: link.tag,
         a: contact(g, l, unit),

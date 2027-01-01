@@ -1,4 +1,5 @@
 import type { MeasurementUnits } from '../model.mjs';
+import type { ArtProject } from './art-model.mjs';
 import { $, errorMessage, loadStyles, readout, showDialog } from './dom.mjs';
 import { decimalInput, labeledField, readDecimal } from './desktop-dom.mjs';
 import { button, node } from './legend-elements.mjs';
@@ -20,13 +21,16 @@ import {
   type WireChoice,
   type WireGroup,
 } from './auto-wire-model.mjs';
+import { wireHoldCategoryLabels } from './auto-wire-catalog.mjs';
 import { estimateHarness } from './auto-wire-estimates.mjs';
+import { panelBoundaryPreview } from './auto-wire-harness.mjs';
 
 interface Actions {
   wiring: Wiring;
   panels: WirePanel[];
   panelId: string;
   unit: MeasurementUnits;
+  project?: ArtProject;
   save: (w: Wiring) => void;
 }
 type Estimate = NonNullable<Link['estimate']>;
@@ -203,7 +207,15 @@ function draft({ wiring, panels }: Actions, selections: Selection[]) {
   // A held or unsupported group must never leave an empty board behind.
   const created = newBoards.filter((b) => links.some((l) => l.board === b.id));
   const next = validateWiring({ links, boards: [...wiring.boards, ...created] });
-  return { next, added, updated, created, holds: proposal.holds };
+  return {
+    next,
+    added,
+    updated,
+    created,
+    holds: proposal.holds,
+    details: proposal.details,
+    selections,
+  };
 }
 
 function review(title: string, entries: string[], open = false) {
@@ -216,7 +228,7 @@ function review(title: string, entries: string[], open = false) {
   return details;
 }
 function renderPreview(root: HTMLElement, actions: Actions, result: ReturnType<typeof draft>) {
-  const { next, added, updated, created, holds } = result;
+  const { next, added, updated, created, holds, details, selections } = result;
   const { wiring, panels, unit } = actions;
   const rows = wireSchedule(next, panels, unit);
   const original = new Map(wireSchedule(wiring, panels, unit).map((r) => [r.link.id, r]));
@@ -270,9 +282,85 @@ function renderPreview(root: HTMLElement, actions: Actions, result: ReturnType<t
       estimated++;
     }
   }
-  const held = review('Needs manual review', holds, true);
+  const heldEntries = details.length
+    ? details.map((d) => {
+        const count = [
+          d.wireCount ? d.wireCount + (d.wireCount === 1 ? ' wire' : ' wires') : '',
+          d.externalCount
+            ? d.externalCount + (d.externalCount === 1 ? ' external' : ' externals')
+            : '',
+        ]
+          .filter(Boolean)
+          .join(', ');
+        return (
+          '[' +
+          wireHoldCategoryLabels[d.category] +
+          (count ? ' · ' + count : '') +
+          '] ' +
+          d.message +
+          ' Next: ' +
+          d.nextStep
+        );
+      })
+    : holds;
+  const held = review('Needs manual review', heldEntries, true);
   held.id = 'auto-wire-holds';
   held.className = 'aw-alert';
+  const replacementEntries: string[] = [];
+  for (const sel of selections) {
+    const priorBoards = [
+      ...new Set(
+        wiring.links
+          .filter((l) => sel.targets.has(l.target))
+          .map((l) => l.board)
+          .filter(Boolean),
+      ),
+    ];
+    for (const oldId of priorBoards) {
+      if (oldId === sel.choice.board) continue;
+      const oldBoard = wiring.boards.find((b) => b.id === oldId)?.name ?? oldId;
+      const newBoard =
+        next.boards.find((b) => b.id === sel.choice.board)?.name ??
+        sel.pico?.name ??
+        sel.choice.board;
+      const fromOld = new Set(
+        wiring.links.filter((l) => sel.targets.has(l.target) && l.board === oldId).map((l) => l.id),
+      );
+      const moved = next.links.filter(
+        (l) => fromOld.has(l.id) && l.board === sel.choice.board && updated.has(l.id),
+      ).length;
+      const keptLocked = wiring.links.filter(
+        (l) => sel.targets.has(l.target) && l.board === oldId && isLocked(l),
+      ).length;
+      const untouchedSiblings = wiring.links.filter(
+        (l) => !sel.targets.has(l.target) && !updated.has(l.id),
+      ).length;
+      replacementEntries.push(
+        oldBoard +
+          ' → ' +
+          newBoard +
+          ' · ' +
+          moved +
+          ' remapped · ' +
+          keptLocked +
+          (keptLocked === 1 ? ' locked lead' : ' locked leads') +
+          ' preserved for manual review' +
+          (untouchedSiblings
+            ? ' · ' +
+              untouchedSiblings +
+              (untouchedSiblings === 1 ? ' sibling lead untouched' : ' sibling leads untouched')
+            : '') +
+          ' · Live firmware is never modified.',
+      );
+    }
+  }
+  const replacement = review('Encoder replacement impact', replacementEntries, true);
+  replacement.id = 'auto-wire-replacement';
+  const boundaryEntries = panels
+    .map((panel) => panelBoundaryPreview(panel, panels, next, unit, actions.project))
+    .filter((entry): entry is string => Boolean(entry));
+  const boundaries = review('Detachable harness boundaries', boundaryEntries);
+  boundaries.id = 'auto-wire-boundaries';
   const locked = rows
     .filter((r) => isLocked(r.link))
     .map((r) => r.link.tag + ' · ' + r.panel + ' · ' + (r.source ? r.control : 'Removed control'));
@@ -303,6 +391,8 @@ function renderPreview(root: HTMLElement, actions: Actions, result: ReturnType<t
     );
   root.append(
     held,
+    replacement,
+    boundaries,
     review('Project conflicts', conflicts),
     review('Locked across project', locked),
     changed,

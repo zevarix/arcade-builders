@@ -1327,6 +1327,11 @@ void test('combined Pages build has working handbook navigation, local assets an
           'same encoder',
           'Printed wire numbers',
           '16 directional signals',
+          'Move Up',
+          'Fire Up',
+          'Unsupported interface',
+          'Detachable harness boundaries',
+          'Encoder replacement impact',
           'Print cuts and labels',
           'Paired labels',
           'Unresolved',
@@ -1527,6 +1532,10 @@ void test('combined Pages build has working handbook navigation, local assets an
         wiringRoute,
         [
           [lengthImage, 'auto-wire-length'],
+          [
+            'Conceptual three-row schematic showing Move and Fire stick mappings to distinct GP2040-CE inputs alongside unsupported specialty interface holds, independent Player 1 and Player 2 detachable harness boundaries separating Incomplete from Mismatched states, and wire-ID reconciliation across 3D traces, labels, cut list and Budget.',
+            'auto-wire-harness-boundaries',
+          ],
           [
             'The player edge stays below the controls. A signal crosses the dashed return without a dot, while two ground leads meet at a dot.',
             'wiring-bench',

@@ -8,7 +8,7 @@ The three docks have 6 detachable sticks with 72 signals and 54 returns. Each pa
 | ---------------- | -----: | -------: | --------------: | --------------: | ---------: | ----------------: |
 | Midnight fighter |      4 |       38 |              12 |               6 |         20 |                 0 |
 | Rolling 32       |      4 |       42 |              24 |              18 |          0 |                 0 |
-| Arena duo        |      4 |       28 |               4 |               4 |         20 |                 0 |
+| Arena duo        |      4 |       28 |              20 |               8 |          0 |                 0 |
 | Triple apex      |      5 |       19 |               5 |               5 |          9 |                 0 |
 | Maze runner      |      3 |       11 |               7 |               4 |          0 |                 0 |
 | Sewer squad      |      6 |       48 |              30 |              18 |          0 |                 0 |
@@ -32,7 +32,7 @@ The three docks have 6 detachable sticks with 72 signals and 54 returns. Each pa
 | Fairway          |      3 |       12 |               5 |               5 |          2 |                 0 |
 | Garden mini      |      3 |       12 |               5 |               5 |          2 |                 0 |
 | Vector dial      |      3 |       12 |               5 |               5 |          2 |                 0 |
-| Signal storm     |      3 |       16 |               3 |               3 |         10 |                 0 |
+| Signal storm     |      3 |       16 |              11 |               5 |          0 |                 0 |
 | Circuit pair     |      4 |       14 |               4 |               4 |          6 |                 0 |
 | Dust rally       |      5 |       25 |               5 |               5 |         15 |                 0 |
 | Solo racer       |      1 |        7 |               1 |               1 |          5 |                 0 |

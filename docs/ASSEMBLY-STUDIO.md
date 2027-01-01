@@ -2,7 +2,7 @@
 
 Across 51 presets, the assembly guide contains 357 steps and 2017 parts and references. Each printable guide carries its cabinet revision. Part revisions remain stable across inches and millimeters. Each linked stock row points to a catalog part. With no workshop saved, the example layout leaves the current purchasing list unchanged.
 
-Tools and materials cover every assembly step and 191 service steps. All 462 fastener groups match a part. The checks follow the existing Budget rows and compare an empty harness with the proposed wiring applied to an in-memory project. The latter produces 1414 signal and return label pairs. Every projected dock return chain contains nine located contacts on its own stick.
+Tools and materials cover every assembly step and 191 service steps. All 462 fastener groups match a part. The checks follow the existing Budget rows and compare an empty harness with the proposed wiring applied to an in-memory project. The latter produces 1444 signal and return label pairs. Every projected dock return chain contains nine located contacts on its own stick.
 
 The three docks have 6 independent controller cases. Their previews contain 72 signals and 54 ground connections. Each return chain ends on its own board. Each top and each set of five case pieces points to its corresponding panel or body. Each dock also lists one receiver and two support lines.
 
@@ -12,7 +12,7 @@ Proposals are examples. Unassigned contacts need review in Wiring. The USB ledge
 | ---------------- | ----: | ----: | ---------: | ----------: | -------------: | ------------------: | ---------------: |
 | Midnight fighter |     7 |    43 |         26 |          26 |             18 |                  20 |                0 |
 | Rolling 32       |     7 |    49 |         26 |          26 |             42 |                   0 |                0 |
-| Arena duo        |     7 |    35 |         26 |          26 |              8 |                  20 |                0 |
+| Arena duo        |     7 |    35 |         26 |          26 |             28 |                   0 |                0 |
 | Triple apex      |     7 |    39 |         27 |          27 |             10 |                   9 |                0 |
 | Maze runner      |     7 |    31 |         26 |          26 |             11 |                   0 |                0 |
 | Sewer squad      |     7 |    46 |         27 |          27 |             48 |                   0 |                0 |
@@ -36,7 +36,7 @@ Proposals are examples. Unassigned contacts need review in Wiring. The USB ledge
 | Fairway          |     7 |    33 |         26 |          26 |             10 |                   2 |                0 |
 | Garden mini      |     7 |    33 |         26 |          26 |             10 |                   2 |                0 |
 | Vector dial      |     7 |    33 |         26 |          26 |             10 |                   2 |                0 |
-| Signal storm     |     7 |    32 |         26 |          26 |              6 |                  10 |                0 |
+| Signal storm     |     7 |    32 |         26 |          26 |             16 |                   0 |                0 |
 | Circuit pair     |     7 |    35 |         26 |          26 |              8 |                   6 |                0 |
 | Dust rally       |     7 |    42 |         27 |          27 |             10 |                  15 |                0 |
 | Solo racer       |     7 |    28 |         22 |          22 |              2 |                   5 |                0 |

@@ -1,0 +1,75 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="600" viewBox="0 0 640 600" role="img" aria-labelledby="title desc" font-family="Arial, Helvetica, sans-serif" fill="#183646" stroke-linecap="round" stroke-linejoin="round">
+  <title id="title">Auto Wiring II: twin-stick mapping, detachable harness boundaries, and wire-ID reconciliation</title>
+  <desc id="desc">Conceptual three-row schematic. Top row: Move stick maps to GP2 through GP5 and Fire stick maps to B4, B1, B2 and B3 on GP11, GP6, GP7 and GP10 while specialty wheels, pedals, trackballs and spinners stay held as unsupported interfaces. Middle row: Player 1 and Player 2 detachable sticks keep separate encoders, mating plugs, disconnect points and service slack checked against removal travel. Bottom row: canonical wire IDs reconcile saved wiring, 3D traces, printed labels, cut list and Budget while leaving live firmware untouched.</desc>
+  <rect width="640" height="600" rx="12" fill="#fbfbf6" stroke="#d5dde2" stroke-width="2"/>
+
+  <!-- Row 1: Twin-stick & specialty interface rules -->
+  <rect x="20" y="16" width="600" height="174" rx="10" fill="#ffffff" stroke="#c8d6df" stroke-width="2"/>
+  <text x="36" y="42" font-size="17.5" font-weight="bold">1 · Distinct twin-stick directions &amp; specialty interface holds</text>
+
+  <g font-size="13.5">
+    <rect x="36" y="56" width="174" height="118" rx="8" fill="#edf6f4" stroke="#07645a" stroke-width="2"/>
+    <text x="48" y="78" font-weight="bold" fill="#07645a">Move stick (D-pad)</text>
+    <text x="48" y="100" fill="#183646">Up · GP2 · Down · GP3</text>
+    <text x="48" y="120" fill="#183646">Right · GP4 · Left · GP5</text>
+    <text x="48" y="144" font-size="12.5" fill="#355161">Keeps #385 target IDs</text>
+    <text x="48" y="162" font-size="12.5" fill="#355161">Reserved pins untouched</text>
+
+    <rect x="224" y="56" width="186" height="118" rx="8" fill="#edf4f8" stroke="#183646" stroke-width="2"/>
+    <text x="236" y="78" font-weight="bold" fill="#183646">Fire stick (face diamond)</text>
+    <text x="236" y="100" font-size="12" fill="#183646">Up B4(GP11) · Down B1(GP6)</text>
+    <text x="236" y="120" font-size="12" fill="#183646">Right B2(GP7) · Left B3(GP10)</text>
+    <text x="236" y="144" font-size="12.5" fill="#355161">Or exact custom pin label</text>
+    <text x="236" y="162" font-size="12.5" fill="#355161">Clashes stay Real conflict</text>
+
+    <rect x="424" y="56" width="180" height="118" rx="8" fill="#fdf0ec" stroke="#973712" stroke-width="2" stroke-dasharray="6 4"/>
+    <text x="436" y="78" font-weight="bold" fill="#973712">Unsupported interface</text>
+    <text x="436" y="100" fill="#183646">Wheel · Pedal (analog)</text>
+    <text x="436" y="120" fill="#183646">Spinner · Trackball</text>
+    <text x="436" y="144" font-size="12.5" fill="#973712">Held with USB/quadrature</text>
+    <text x="436" y="162" font-size="12.5" fill="#973712">interface requirement</text>
+  </g>
+
+  <!-- Row 2: Detachable harness boundaries -->
+  <rect x="20" y="204" width="600" height="182" rx="10" fill="#ffffff" stroke="#c8d6df" stroke-width="2"/>
+  <text x="36" y="230" font-size="17.5" font-weight="bold">2 · Independent detachable harness boundaries (P1 / P2)</text>
+
+  <g font-size="13.5">
+    <rect x="36" y="246" width="272" height="124" rx="8" fill="#edf6f4" stroke="#07645a" stroke-width="2"/>
+    <text x="48" y="268" font-weight="bold" fill="#07645a">Player 1 · Stick 1 (P1-J1)</text>
+    <text x="48" y="290" fill="#183646">Own encoder, ground chain &amp; USB path</text>
+    <text x="48" y="310" fill="#183646">Mating plug &amp; disconnect documented</text>
+    <text x="48" y="330" fill="#183646">Measured slack ≥ removal travel</text>
+    <text x="48" y="354" font-size="12.5" font-weight="bold" fill="#07645a">Byte-identical if Player 2 is removed</text>
+
+    <rect x="332" y="246" width="272" height="124" rx="8" fill="#fdf6ec" stroke="#8a4b12" stroke-width="2"/>
+    <text x="344" y="268" font-weight="bold" fill="#8a4b12">Incomplete vs Mismatched</text>
+    <text x="344" y="290" fill="#183646">• Incomplete: unmeasured run/slack or</text>
+    <text x="354" y="308" fill="#183646">unrecorded mating half (never guessed)</text>
+    <text x="344" y="330" fill="#973712" font-weight="bold">• Mismatched: wrong tab/socket, short</text>
+    <text x="354" y="348" fill="#973712" font-weight="bold">slack, absent cable or shared plug</text>
+  </g>
+
+  <!-- Row 3: Wire-ID reconciliation & live firmware boundary -->
+  <rect x="20" y="400" width="600" height="184" rx="10" fill="#ffffff" stroke="#c8d6df" stroke-width="2"/>
+  <text x="36" y="426" font-size="17.5" font-weight="bold">3 · Wire-ID reconciliation across studio &amp; shop outputs</text>
+
+  <g font-size="13.5">
+    <rect x="36" y="442" width="174" height="58" rx="8" fill="#edf4f8" stroke="#183646" stroke-width="2"/>
+    <text x="48" y="464" font-weight="bold" fill="#183646">Saved Wiring</text>
+    <text x="48" y="484" fill="#355161">Canonical wire ID &amp; locks</text>
+
+    <rect x="233" y="442" width="174" height="58" rx="8" fill="#edf4f8" stroke="#183646" stroke-width="2"/>
+    <text x="245" y="464" font-weight="bold" fill="#183646">3D Traces &amp; Labels</text>
+    <text x="245" y="484" fill="#355161">Same ID, tag &amp; length</text>
+
+    <rect x="430" y="442" width="174" height="58" rx="8" fill="#edf4f8" stroke="#183646" stroke-width="2"/>
+    <text x="442" y="464" font-weight="bold" fill="#183646">Cut List &amp; Budget</text>
+    <text x="442" y="484" fill="#355161">Exact ends &amp; cut rows</text>
+
+    <path d="M210 471H231M407 471H428" fill="none" stroke="#07645a" stroke-width="2.5"/>
+    <text x="36" y="528" fill="#183646">• Replacing an encoder previews remapped vs locked leads without writing live firmware.</text>
+    <text x="36" y="550" fill="#183646">• Repeating identical Auto-wire inputs produces zero added or updated wires.</text>
+    <text x="36" y="572" font-size="12.5" fill="#526b7a">Conceptual schematic — verify actual pinouts, gauges and connections on physical hardware.</text>
+  </g>
+</svg>
