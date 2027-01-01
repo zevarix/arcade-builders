@@ -387,6 +387,12 @@ export function controllerHardware(
   const panels = wirePanels(project).sort(
     (a, b) => Number(a.id === 'controller') - Number(b.id === 'controller'),
   );
+  const catalog = button('Browse encoders & harnesses', () => {
+    void import('./catalog-browser.mjs').then(({ openCatalogBrowser }) =>
+      openCatalogBrowser({ category: 'encoder', trigger: catalog }),
+    );
+  });
+  catalog.id = 'ch-catalog';
   root.replaceChildren(
     node('h2', '', 'Controller hardware'),
     node(
@@ -394,6 +400,7 @@ export function controllerHardware(
       '',
       'Link only the boards you can identify. Edit the USB path in Electronics. Check actual pin order, connector fit and service travel before installation.',
     ),
+    catalog,
     grid,
     orphan,
     switches(root, cursor, panels, w, save, project, unit),

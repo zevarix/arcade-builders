@@ -95,6 +95,15 @@ export function initializeMenus(
       { ...tool('Rulers & center guides', 'guides'), planar: true },
       tool('Planning clearances…', 'clearance'),
       tool('Planning notices', 'notices'),
+      {
+        label: 'Hardware catalog…',
+        hint: 'Parts & suppliers',
+        run: () => {
+          void import('./catalog-browser.mjs').then(({ openCatalogBrowser }) =>
+            openCatalogBrowser({ trigger: element('menu-View') }),
+          );
+        },
+      },
       null,
       zoom('Zoom in', 'zoom-in', 'in'),
       zoom('Zoom out', 'zoom-out', 'out'),
@@ -132,16 +141,32 @@ export function initializeMenus(
     element('menus').append(anchor);
     bind(anchor, () => {
       const items = activeMenus()?.[label] ?? commands;
-      return label === 'File'
-        ? [
-            ...items,
-            {
-              label: 'Project Studio…',
-              hint: 'Full build ZIP',
-              run: () => switchWorkspace('Project Studio'),
+      if (label === 'File') {
+        return [
+          ...items,
+          {
+            label: 'Project Studio…',
+            hint: 'Full build ZIP',
+            run: () => switchWorkspace('Project Studio'),
+          },
+        ];
+      }
+      if (label === 'View' && !items.some((item) => item?.label === 'Hardware catalog…')) {
+        return [
+          ...items,
+          null,
+          {
+            label: 'Hardware catalog…',
+            hint: 'Parts & suppliers',
+            run: () => {
+              void import('./catalog-browser.mjs').then(({ openCatalogBrowser }) =>
+                openCatalogBrowser({ trigger: anchor }),
+              );
             },
-          ]
-        : items;
+          },
+        ];
+      }
+      return items;
     });
   }
   // Forward through the live toolbar so shortcut availability follows the editor,

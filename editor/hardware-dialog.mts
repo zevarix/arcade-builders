@@ -58,7 +58,71 @@ export function initializeHardwareDialog({
         $('hardware-feedback').textContent = 'Unable to load the sample worksheet. Try again.';
       });
   };
-  $('hardware-feedback').before(compare);
+  const canonicalNote = document.createElement('p');
+  canonicalNote.id = 'hardware-canonical-id';
+  canonicalNote.className = 'group-hint';
+  canonicalNote.hidden = true;
+  $('hardware-context').after(canonicalNote);
+  let canonicalToken = 0;
+  function showCanonicalId(rawId: string | undefined): void {
+    const token = ++canonicalToken;
+    const key = rawId?.trim() ?? '';
+    if (!key) {
+      canonicalNote.hidden = true;
+      canonicalNote.textContent = '';
+      return;
+    }
+    canonicalNote.hidden = false;
+    canonicalNote.textContent = 'Canonical ID: ' + key;
+    void import('./catalog-browser.mjs')
+      .then(({ canonicalCatalogIdentity }) => {
+        if (token !== canonicalToken) return;
+        const id = canonicalCatalogIdentity(key);
+        canonicalNote.textContent =
+          'Canonical ID: ' + (id.status === 'unknown' ? id.displayLabel : id.canonicalId);
+      })
+      .catch(() => undefined);
+  }
+  const catalogBtn = document.createElement('button');
+  catalogBtn.type = 'button';
+  catalogBtn.id = 'hardware-browse-catalog';
+  catalogBtn.textContent = 'Browse supplier catalog…';
+  catalogBtn.onclick = () => {
+    const current = draft?.source.parts.find((p) => p.id === draft?.partId);
+    const initialProfileId =
+      select.value ||
+      (current?.deckReference
+        ? current.deckReference.profileId + '/' + current.deckReference.optionId
+        : current?.hardwareProfileId);
+    void import('./catalog-browser.mjs')
+      .then(({ openCatalogBrowser }) =>
+        safe(() => {
+          void openCatalogBrowser({
+            getDesign,
+            getPart,
+            commit,
+            safe,
+            initialProfileId,
+            kind: current?.kind,
+            trigger: catalogBtn,
+            onSelectProfile: (id) => {
+              if (Array.from(select.options).some((option) => option.value === id)) {
+                select.value = id;
+                measured.value = '';
+                preview();
+              }
+            },
+            onApplied: () => {
+              if (dialog.open) dialog.close('catalog');
+            },
+          });
+        }),
+      )
+      .catch(() => {
+        $('hardware-feedback').textContent = 'Unable to load the hardware catalog. Try again.';
+      });
+  };
+  $('hardware-feedback').before(compare, catalogBtn);
   // Range-only evidence cannot supply a unique drill size. Let the builder
   // provide a measurement in the source units as part of the same preview.
   const measured = document.createElement('input');
@@ -137,6 +201,12 @@ export function initializeHardwareDialog({
     field.hidden = !profile?.holeRangeMm;
     samples.hidden = !readSample || !select.value;
     const current = draft?.source.parts.find((p) => p.id === draft?.partId);
+    showCanonicalId(
+      select.value ||
+        (current?.deckReference
+          ? current.deckReference.profileId + '/' + current.deckReference.optionId
+          : current?.hardwareProfileId),
+    );
     if (draft && current && isDeckControl(current.kind)) {
       const option = deckOptions(current.kind).find((o) => optionKey(o) === select.value);
       if (option) previewDeck(draft.source, current, option);
@@ -312,6 +382,7 @@ export function initializeHardwareDialog({
     }),
   );
   dialog.addEventListener('close', () => {
+    canonicalToken += 1;
     draft = null;
     candidate = null;
     dialog.returnValue = '';

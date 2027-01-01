@@ -181,7 +181,50 @@ function diagnostics(
           slot.cable,
       ),
     );
+  const profileIds = [
+    ...new Set(
+      item.e.source.design.parts.flatMap((p) =>
+        p.deckReference
+          ? [p.deckReference.profileId + '/' + p.deckReference.optionId]
+          : p.hardwareProfileId
+            ? [p.hardwareProfileId]
+            : [],
+      ),
+    ),
+  ];
+  if (profileIds.length) {
+    const idNote = note('Catalog parts · ' + profileIds.join(', '));
+    idNote.id = 'mount-catalog-ids';
+    group.append(idNote);
+    void import('./catalog-browser.mjs')
+      .then(({ canonicalCatalogIdentity }) => {
+        if (!idNote.isConnected) return;
+        const labels = [
+          ...new Set(
+            profileIds.map((raw) => {
+              const id = canonicalCatalogIdentity(raw);
+              return id.status === 'unknown' ? id.displayLabel : id.canonicalId;
+            }),
+          ),
+        ];
+        idNote.textContent = 'Catalog parts · ' + labels.join(', ');
+      })
+      .catch(() => undefined);
+  }
+  const inspectCatalog = button(
+    'Inspect parts in catalog',
+    () => {
+      void import('./catalog-browser.mjs').then(({ openCatalogBrowser }) =>
+        openCatalogBrowser({
+          ...(profileIds[0] ? { profileId: profileIds[0] } : { category: 'button' }),
+          trigger: inspectCatalog,
+        }),
+      );
+    },
+    'inspect-catalog',
+  );
   group.append(
+    inspectCatalog,
     note(
       'Conservative bounds can overlap before contact. Raised dimensions use available references; other dimensions are illustrative. Heights are excluded from fit checks. Check real grip travel, plugs, latch, support and cable slack on a prototype.',
     ),
