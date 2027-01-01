@@ -247,8 +247,33 @@ void test('Manual unlinked measurements, incomplete entries, and visible-diamete
 });
 
 void test('Single-player edit preserves sibling stations, custom top outline, pitch, floor stand, artwork, and supports undo/redo/reopen', async () => {
-  // Custom top outline on rotated 4P deck (tmnt)
   const baseTmnt = await preset('tmnt');
+  // Custom top geometry.thickness (0.5 in) overrides players.thickness (0.75 in) for depth checks
+  const thinTop = geometryChange(structuredClone(baseTmnt), {
+    ...required(cabinetGeometry(baseTmnt)),
+    thickness: 0.5,
+    custom: ['top'],
+  });
+  const ts0 = required(thinTop.players?.stations[0]);
+  const tb0 = required(ts0.controls.find((q) => q.kind === 'button'));
+  const thinPlan = required(
+    deckMachiningPlan(thinTop, 'in', {
+      draft: {
+        controls: {
+          [deckControlKey(ts0.id, tb0.id)]: {
+            hole: 1.18,
+            recess: { diameter: 1.5, depth: 0.6, offsetX: 0, offsetY: 0 },
+          },
+        },
+      },
+    }),
+  );
+  assert.equal(thinPlan.target.thickness, 0.5);
+  const thinRow = required(thinPlan.controls.find((r) => r.controlId === tb0.id));
+  assert.equal(thinRow.state, 'conflict');
+  assert.equal(thinRow.localThickness, null);
+  assert.ok(thinRow.conflicts.some((cf) => cf.kind === 'thickness'));
+
   const baseGeo = required(cabinetGeometry(baseTmnt));
   const customTop = baseGeo.top.map((pt, idx) =>
     idx === 2 || idx === 3 ? { ...pt, x: pt.x * 1.08, y: pt.y + 1.25 } : pt,

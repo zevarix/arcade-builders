@@ -1,5 +1,7 @@
+import { outlineCore } from '../model.mjs';
 import { customLayer } from './cabinet-geometry.mjs';
 import type { Cabinet } from './cabinet-model.mjs';
+import { showConfirmation } from './confirmation.mjs';
 import { $, errorMessage, loadStyles, readout, setDialogBusy, showDialog } from './dom.mjs';
 import { button, node } from './legend-elements.mjs';
 import {
@@ -23,10 +25,12 @@ import {
 import { validateControlMachining, validateDeckPockets } from './machining-deck-schema.mjs';
 import { renderSectionSvg, renderTopSvg } from './machining-deck-drawing.mjs';
 import { machiningMeasure } from './machining-model.mjs';
+import { panelMargin } from './outline-clearance.mjs';
 import type { Unit } from './plan-document.mjs';
 
 export interface DeckMachiningHooks {
   conflicts?: (c: Cabinet) => DeckConflict[];
+  fullChecks?: boolean;
   exportDxf?: (c: Cabinet, unit: Unit) => void | Promise<void>;
   printSchedule?: (c: Cabinet, unit: Unit) => void | Promise<void>;
 }
@@ -133,10 +137,11 @@ export async function openDeckMachining(
   let selectedKey = allControls[0]?.key ?? '';
   let preview: PreviewStage | null = null;
   let mountIdx = 'new';
-  let pocketId = 'new';
+  let pocketId = '';
   let busy = false;
   let result: Cabinet | undefined;
   const errors = new Map<string, string>();
+  const seenDisclosures = new Set<string>();
   const unitFields: UnitField[] = [];
 
   const scale = () => (unit === 'mm' ? MM : 1);
@@ -205,7 +210,7 @@ export async function openDeckMachining(
   }
 
   function evaluate(previewControl?: { key: string; machining: ControlMachining | undefined }) {
-    let conflicts: DeckConflict[] | undefined;
+    const conflicts: DeckConflict[] = [];
     if (hooks?.conflicts) {
       try {
         const eff: DeckMachiningDraft = previewControl
@@ -214,17 +219,38 @@ export async function openDeckMachining(
               ...(Object.hasOwn(draft, 'pockets') ? { pockets: draft.pockets } : {}),
             }
           : draft;
-        conflicts = hooks.conflicts(applyDeckMachiningDraft(cabinet, eff));
+        conflicts.push(...hooks.conflicts(applyDeckMachiningDraft(cabinet, eff)));
       } catch {
-        conflicts = undefined;
+        // Keep base plan evaluation available if hook fails on transient state.
+      }
+    }
+    const l = cabinet.players;
+    if (l && l.width !== null && l.depth !== null) {
+      const edgeKind = !cabinet.mount && customLayer(cabinet, 'top') ? 'outline' : 'edge';
+      const w = l.width;
+      const d = l.depth;
+      for (const p of pockets()) {
+        const outside = outlineCore(p).some(
+          ([x, u]) => panelMargin(cabinet, w, d, x, u, p.radius * 2) <= 1e-7,
+        );
+        if (outside && !conflicts.some((cf) => cf.pocketId === p.id && cf.kind === edgeKind))
+          conflicts.push({
+            kind: edgeKind,
+            pocketId: p.id,
+            message: p.label + ' touches or extends beyond the deck ' + edgeKind + '.',
+          });
       }
     }
     const plan = deckMachiningPlan(cabinet, unit, {
       draft,
       ...(previewControl ? { previewControl } : {}),
-      ...(conflicts ? { conflicts } : {}),
+      ...(conflicts.length ? { conflicts } : {}),
     });
     if (!plan) throw Error('Player deck plan unavailable.');
+    if (!hooks?.fullChecks)
+      plan.warnings.push(
+        'Visible station and deck-edge pocket checks only: bore-to-bore, mount, plate, recess and 3D underside/framing clearances are not checked here.',
+      );
     return plan;
   }
 
@@ -391,9 +417,8 @@ export async function openDeckMachining(
     ['slot', 'Slot'],
   ]);
   const clearMErr = () => {
-    const had = errors.has('mounts');
     setErr('mounts', mounts.err, null);
-    if (had) render();
+    render();
   };
   const mDia = numField('dm-mount-dia', 'Diameter / slot width', clearMErr);
   const mDep = numField('dm-mount-depth', 'Depth from underside', clearMErr);
@@ -413,10 +438,17 @@ export async function openDeckMachining(
     mAng.holder,
   );
   const mSave = byId(button('Add fastener', saveMount), 'dm-mount-save');
+  const mDiscard = byId(
+    button('Discard inputs', () => {
+      loadMounts();
+      render();
+    }),
+    'dm-mount-discard',
+  );
   const mRem = byId(button('Remove fastener', removeMount), 'dm-mount-remove');
   const mClr = byId(button('Clear all mounts', clearMounts), 'dm-mounts-clear');
   const mBtns = node('div', 'mc-row');
-  mBtns.append(mSave, mRem, mClr);
+  mBtns.append(mSave, mDiscard, mRem, mClr);
   mounts.sec.append(
     fieldWrap('Pattern label', mPat),
     fieldWrap('Fastener', mSel),
@@ -463,10 +495,10 @@ export async function openDeckMachining(
   kLab.maxLength = 80;
   kLab.placeholder = 'e.g. Player 1 relief pocket';
   const clearPErr = () => {
-    const had = errors.has('pockets');
     setErr('pockets', pock.err, null);
-    if (had) render();
+    render();
   };
+  kLab.addEventListener('input', clearPErr);
   const kX = numField('dm-pocket-x', 'Center X', clearPErr);
   const kY = numField('dm-pocket-y', 'Center U (from rear)', clearPErr);
   const kW = numField('dm-pocket-w', 'Width', clearPErr);
@@ -476,9 +508,16 @@ export async function openDeckMachining(
   const kGrid = node('div', 'mc-grid');
   kGrid.append(kX.holder, kY.holder, kW.holder, kH.holder, kR.holder, kD.holder);
   const kSave = byId(button('Add pocket', savePocket), 'dm-pocket-save');
+  const kDiscard = byId(
+    button('Discard inputs', () => {
+      loadPockets();
+      render();
+    }),
+    'dm-pocket-discard',
+  );
   const kRem = byId(button('Remove pocket', removePocket), 'dm-pocket-remove');
   const kBtns = node('div', 'mc-row');
-  kBtns.append(kSave, kRem);
+  kBtns.append(kSave, kDiscard, kRem);
   pock.sec.append(
     fieldWrap('Pocket', kSel),
     fieldWrap('Pocket label', kLab),
@@ -557,9 +596,7 @@ export async function openDeckMachining(
     'dm-reset',
   );
   const cancelBtn = byId(
-    button('Cancel', () => {
-      if (!busy) dialog.close();
-    }),
+    button('Cancel', () => requestClose()),
     'dm-cancel',
   );
   const applyBtn = byId(
@@ -841,10 +878,10 @@ export async function openDeckMachining(
     const list = pockets();
     kSel.replaceChildren();
     for (const [i, p] of list.entries()) kSel.add(new Option(i + 1 + ' · ' + p.label, p.id));
-    kSel.add(new Option('New deck pocket', 'new'));
-    if (pocketId !== 'new' && !list.some((p) => p.id === pocketId)) pocketId = 'new';
+    kSel.add(new Option('New deck pocket', ''));
+    if (pocketId !== '' && !list.some((p) => p.id === pocketId)) pocketId = '';
     kSel.value = pocketId;
-    const active = list.find((p) => p.id === pocketId);
+    const active = pocketId === '' ? undefined : list.find((p) => p.id === pocketId);
     const l = cabinet.players;
     kLab.value = active?.label ?? '';
     kX.set(active?.x ?? (l?.width ? l.width / 2 : null));
@@ -875,7 +912,7 @@ export async function openDeckMachining(
       return;
     }
     const list = pockets();
-    const cur = list.find((p) => p.id === pocketId);
+    const cur = pocketId === '' ? undefined : list.find((p) => p.id === pocketId);
     const id = cur?.id ?? 'pocket-' + crypto.randomUUID().slice(0, 8);
     const item: DeckPocket = {
       id,
@@ -901,11 +938,50 @@ export async function openDeckMachining(
   }
 
   function removePocket() {
-    if (pocketId === 'new') return;
+    if (pocketId === '') return;
     draft.pockets = pockets().filter((p) => p.id !== pocketId);
-    pocketId = 'new';
+    pocketId = '';
     loadPockets();
     render();
+  }
+
+  const differs = (pairs: readonly (readonly [UnitField, number | null])[]) =>
+    pairs.some(([f, v]) => {
+      if (f.bad()) return true;
+      const r = f.raw();
+      return !(r === v || (r !== null && v !== null && Math.abs(r - v) <= 1e-9));
+    });
+
+  function hasPendingMount(): boolean {
+    const h = mountIdx === 'new' ? undefined : (getM()?.mounts?.holes ?? [])[Number(mountIdx)];
+    if (mKind.value !== (h?.kind ?? 'through') || mShape.value !== (h?.slot ? 'slot' : 'round'))
+      return true;
+    return differs([
+      [mDia, h?.diameter ?? null],
+      [mDx, h?.dx ?? 0],
+      [mDy, h?.dy ?? 0],
+      ...(mKind.value === 'blind' ? ([[mDep, h?.depth ?? null]] as const) : []),
+      ...(mShape.value === 'slot'
+        ? ([
+            [mLen, h?.slot?.length ?? null],
+            [mAng, h?.slot?.angle ?? 0],
+          ] as const)
+        : []),
+    ]);
+  }
+
+  function hasPendingPocket(): boolean {
+    const active = pocketId === '' ? undefined : pockets().find((p) => p.id === pocketId);
+    const l = cabinet.players;
+    if (kLab.value.trim() !== (active?.label ?? '')) return true;
+    return differs([
+      [kX, active?.x ?? (l?.width ? l.width / 2 : null)],
+      [kY, active?.y ?? (l?.depth ? l.depth / 2 : null)],
+      [kW, active?.width ?? null],
+      [kH, active?.height ?? null],
+      [kR, active?.radius ?? 0],
+      [kD, active?.depth ?? null],
+    ]);
   }
 
   function loadControl() {
@@ -1039,6 +1115,8 @@ export async function openDeckMachining(
     const staged = preview;
     preview = null;
     if (staged.mode === 'manual' && !staged.machining) {
+      setM(undefined);
+      loadControl();
       hole.sec.open = true;
       render();
       holeField.input.focus();
@@ -1052,6 +1130,12 @@ export async function openDeckMachining(
 
   function selectControl(key: string) {
     if (key === selectedKey) return;
+    if (errors.size > 0 || hasPendingMount() || hasPendingPocket()) {
+      controlSelect.value = selectedKey;
+      status.classList.add('mc-alert');
+      status.textContent = 'Fix or discard invalid or unsaved fields before switching controls.';
+      return;
+    }
     selectedKey = key;
     preview = null;
     loadControl();
@@ -1297,15 +1381,41 @@ export async function openDeckMachining(
     const prevOpen = new Map<string, boolean>();
     for (const d of reviewWrap.querySelectorAll<HTMLDetailsElement>('details[id]'))
       if (!d.hidden) prevOpen.set(d.id, d.open);
-    const reviewItem = (id: string, title: string, items: readonly string[], defOpen = false) =>
-      detailsList(id, title, items, prevOpen.get(id) ?? defOpen);
+    const activeDisc = activeRow?.disclosures ?? [];
+    let newLimitDisc = false;
+    for (const msg of activeDisc) {
+      const tag = selectedKey + ':' + msg;
+      if (!seenDisclosures.has(tag)) {
+        seenDisclosures.add(tag);
+        if (/thickness|range|recess|exceed|ceiling|minimum/i.test(msg)) newLimitDisc = true;
+      }
+    }
+    const reviewItem = (
+      id: string,
+      title: string,
+      items: readonly string[],
+      defOpen = false,
+      forceOpen = false,
+    ) => detailsList(id, title, items, forceOpen ? true : (prevOpen.get(id) ?? defOpen));
     reviewWrap.replaceChildren(
       reviewItem('dm-conflicts', 'Conflicts', conflictMsgs, true),
       reviewItem('dm-unresolved', 'Unresolved fields', activeRow?.unresolved ?? [], true),
-      reviewItem('dm-disclosures', 'Catalog disclosures & limits', activeRow?.disclosures ?? []),
+      reviewItem(
+        'dm-disclosures',
+        'Catalog disclosures & limits',
+        activeDisc,
+        activeDisc.some((d) => /thickness|range|recess|exceed|ceiling|minimum/i.test(d)),
+        newLimitDisc,
+      ),
       reviewItem('dm-operations', 'Resolved operations', activeRow?.operations ?? [], true),
       reviewItem('dm-warnings', 'Deck checks & reminders', activePlan.warnings),
     );
+
+    const pendingM = hasPendingMount();
+    const pendingP = hasPendingPocket();
+    const pendingSub = pendingM || pendingP;
+    mDiscard.hidden = !pendingM;
+    kDiscard.hidden = !pendingP;
 
     let dirty = false;
     let draftErr: string | null = null;
@@ -1317,31 +1427,66 @@ export async function openDeckMachining(
       }
     }
     const err = errors.values().next().value ?? draftErr;
-    resetBtn.disabled = !dirty && !errors.size && !preview;
-    applyBtn.disabled = !dirty || Boolean(err) || preview !== null;
-    if (dxfBtn) dxfBtn.disabled = Boolean(err);
-    if (schedBtn) schedBtn.disabled = Boolean(err);
-    status.classList.toggle('mc-alert', Boolean(err ?? basePlan.conflicts.length));
+    resetBtn.disabled = !dirty && !errors.size && !preview && !pendingSub;
+    applyBtn.disabled = !dirty || Boolean(err) || preview !== null || pendingSub;
+    if (dxfBtn) dxfBtn.disabled = Boolean(err) || pendingSub;
+    if (schedBtn) schedBtn.disabled = Boolean(err) || pendingSub;
+    status.classList.toggle('mc-alert', Boolean(err ?? basePlan.conflicts.length) || pendingSub);
     status.textContent =
       err ??
-      (preview
-        ? 'Previewing "' +
-          preview.label +
-          '" without changing your draft. Click "' +
-          useHwBtn.textContent +
-          '" to keep it.'
-        : basePlan.conflicts.length
-          ? basePlan.conflicts.length +
-            (basePlan.conflicts.length === 1 ? ' conflict' : ' conflicts') +
-            ' on this deck. Review Conflicts before cutting.' +
-            (dirty ? ' Apply saves your draft for correction.' : '')
-          : dirty
-            ? 'Draft updated (' +
-              basePlan.summary.measured +
-              '/' +
-              basePlan.summary.total +
-              ' measured). Apply to update this cabinet, or Cancel to leave it unchanged.'
-            : 'Planning only · Visible diameters never set bores. Assign variants or enter measured values per control.');
+      (pendingSub
+        ? 'Save or discard pending ' +
+          (pendingM && pendingP ? 'fastener and pocket' : pendingM ? 'fastener' : 'pocket') +
+          ' inputs before applying.'
+        : preview
+          ? 'Previewing "' +
+            preview.label +
+            '" without changing your draft. Click "' +
+            useHwBtn.textContent +
+            '" to keep it.'
+          : basePlan.conflicts.length
+            ? basePlan.conflicts.length +
+              (basePlan.conflicts.length === 1 ? ' conflict' : ' conflicts') +
+              ' on this deck. Review Conflicts before cutting.' +
+              (dirty ? ' Apply saves your draft for correction.' : '')
+            : dirty
+              ? 'Draft updated (' +
+                basePlan.summary.measured +
+                '/' +
+                basePlan.summary.total +
+                ' measured). Apply to update this cabinet, or Cancel to leave it unchanged.'
+              : 'Planning only · Visible diameters never set bores. Assign variants or enter measured values per control.');
+  }
+
+  function hasUnsavedWork(): boolean {
+    if (errors.size > 0 || preview !== null || hasPendingMount() || hasPendingPocket()) return true;
+    try {
+      return applyDeckMachiningDraft(cabinet, draft) !== cabinet;
+    } catch {
+      return true;
+    }
+  }
+
+  function requestClose() {
+    if (busy) return;
+    if (!hasUnsavedWork()) {
+      dialog.close();
+      return;
+    }
+    const ask = node('dialog', 'cab-dialog');
+    ask.setAttribute('aria-label', 'Discard player deck machining draft');
+    ask.append(
+      node('h1', '', 'Discard player deck machining draft?'),
+      node('p', '', 'Unsaved machining changes have not been applied to ' + cabinet.label + '.'),
+    );
+    $('workspace').append(ask);
+    showConfirmation(ask, {
+      confirmId: 'dm-discard',
+      cancelId: 'dm-keep',
+      label: 'Discard draft',
+      apply: () => dialog.close(),
+      fallback: () => cancelBtn,
+    });
   }
 
   async function withBusy(fn: () => Promise<void>) {
@@ -1390,6 +1535,12 @@ export async function openDeckMachining(
   });
   hwSelect.addEventListener('change', () => stageChoice(hwSelect.value));
   mSel.addEventListener('change', () => {
+    if (hasPendingMount()) {
+      mSel.value = mountIdx;
+      status.classList.add('mc-alert');
+      status.textContent = 'Save or discard pending fastener inputs before switching fasteners.';
+      return;
+    }
     mountIdx = mSel.value;
     loadMounts();
     render();
@@ -1411,12 +1562,19 @@ export async function openDeckMachining(
     }));
   });
   kSel.addEventListener('change', () => {
+    if (hasPendingPocket()) {
+      kSel.value = pocketId;
+      status.classList.add('mc-alert');
+      status.textContent = 'Save or discard pending pocket inputs before switching pockets.';
+      return;
+    }
     pocketId = kSel.value;
     loadPockets();
     render();
   });
   dialog.oncancel = (e) => {
-    if (busy) e.preventDefault();
+    e.preventDefault();
+    requestClose();
   };
 
   loadControl();

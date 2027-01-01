@@ -13,7 +13,7 @@ import { deckControlKey, deckMachiningPlan } from './.build/editor/editor/machin
 import { stationScene } from './.build/editor/editor/station-geometry.mjs';
 import { serve } from './scripts/serve.mts';
 import { checkAccessibility } from './tests/accessibility.mts';
-import { browserEngine } from './tests/browser-engine.mts';
+import { browserEngine, touchContext } from './tests/browser-engine.mts';
 import { exportCabinet, inStudio, openGallery } from './tests/legend-browser.mts';
 import { required } from './tests/tooling-helpers.mts';
 import { menu, resizeBeforeMenu, studioChoice } from './tests/workspace.mts';
@@ -106,8 +106,10 @@ void test('Rotated 4-player deck supports non-mutating variant preview, single-p
     );
     assert.equal(await dlg.locator('#dm-apply').isDisabled(), true);
 
-    // Cancel via Escape leaves cabinet byte-for-byte unchanged
+    // Cancel via Escape while a preview is active prompts before discarding, leaving cabinet byte-for-byte unchanged
     await page.keyboard.press('Escape');
+    await page.locator('#dm-discard').waitFor();
+    await page.locator('#dm-discard').click();
     await dlg.waitFor({ state: 'detached' });
     await page.keyboard.press('Escape');
     await page.locator('#mc-dialog').waitFor({ state: 'detached' });
@@ -397,9 +399,7 @@ void test('Narrow mobile touch (390x844 and 320px) opens player deck machining w
   const browser = await browserEngine.launch();
   try {
     const context = await browser.newContext({
-      viewport: { width: 390, height: 844 },
-      hasTouch: true,
-      isMobile: true,
+      ...touchContext,
       colorScheme: 'dark',
       reducedMotion: 'reduce',
       acceptDownloads: true,
@@ -513,11 +513,15 @@ void test('Desktop 2-column layout, active preview apply guard, pocket & cross-f
     assert.equal(await dlg.locator('#dm-hole-err').isVisible(), true);
     assert.equal(await dlg.locator('#dm-apply').isDisabled(), true);
 
+    // Switching controls while an inline error is active is blocked (no silent revert)
+    await dlg.locator('#dm-control').selectOption(deckControlKey(p1.id, b2.id));
+    assert.equal(await dlg.locator('#dm-control').inputValue(), deckControlKey(p1.id, b1.id));
+
     await dlg.locator('#dm-recess-remove').click();
     assert.equal(await dlg.locator('#dm-hole-err').isVisible(), false);
     assert.equal(await dlg.locator('#dm-apply').isDisabled(), false);
 
-    // 4. Pocket error disables Apply; clearing input immediately re-enables Apply
+    // 4. Pocket validation error clears on edit; pending unsaved pocket keeps Apply disabled until discarded or saved
     await dlg.locator('#dm-sec-pockets > summary').click();
     await dlg.locator('#dm-pocket-save').click();
     assert.equal(await dlg.locator('#dm-pocket-err').isVisible(), true);
@@ -525,7 +529,18 @@ void test('Desktop 2-column layout, active preview apply guard, pocket & cross-f
 
     await dlg.locator('#dm-pocket-w').fill('3');
     assert.equal(await dlg.locator('#dm-pocket-err').isVisible(), false);
+    assert.equal(await dlg.locator('#dm-apply').isDisabled(), true);
+    await dlg.locator('#dm-pocket-discard').click();
     assert.equal(await dlg.locator('#dm-apply').isDisabled(), false);
+
+    // Off-deck pocket flags outline/edge conflict immediately in preview
+    await dlg.locator('#dm-pocket-x').fill('100');
+    await dlg.locator('#dm-pocket-w').fill('3');
+    await dlg.locator('#dm-pocket-h').fill('2');
+    await dlg.locator('#dm-pocket-depth').fill('0.2');
+    await dlg.locator('#dm-pocket-save').click();
+    assert.match(await dlg.locator('#dm-conflicts').innerText(), /touches or extends beyond/i);
+    await dlg.locator('#dm-pocket-remove').click();
 
     // 5. Active unapplied variant preview on sibling control disables Apply until resolved
     await dlg.locator('#dm-control').selectOption(deckControlKey(p1.id, b2.id));
@@ -536,8 +551,15 @@ void test('Desktop 2-column layout, active preview apply guard, pocket & cross-f
     await dlg.locator('#dm-discard-preview').click();
     assert.equal(await dlg.locator('#dm-apply').isDisabled(), false);
 
-    // Cancel after draft edits leaves cabinet untouched
+    // 6. Dirty Cancel asks Keep vs Discard before closing; Keep preserves draft, Discard closes cleanly
     await dlg.locator('#dm-cancel').click();
+    await page.locator('#dm-keep').waitFor();
+    await page.locator('#dm-keep').click();
+    assert.equal(await dlg.isVisible(), true);
+
+    await dlg.locator('#dm-cancel').click();
+    await page.locator('#dm-discard').waitFor();
+    await page.locator('#dm-discard').click();
     await dlg.waitFor({ state: 'detached' });
     await page.keyboard.press('Escape');
     await page.locator('#mc-dialog').waitFor({ state: 'detached' });

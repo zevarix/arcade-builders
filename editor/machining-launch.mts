@@ -16,6 +16,7 @@ import {
   type MachiningTarget,
 } from './machining-cabinet.mjs';
 import { cabinetMachining, controllerMachining } from './machining-guide.mjs';
+import { stationChecks } from './station-geometry.mjs';
 
 function printer(name: string, file = name) {
   return async (d: Design, preview: boolean, unit: Unit, refs: ReadonlyMap<string, string>) => {
@@ -132,6 +133,17 @@ export async function cabinetPanels(
           if (next === c) return;
           commit(next, false, 'Machining · Player deck');
           if (read() === c) throw Error('Could not apply player deck machining.');
+        },
+        hooks: {
+          conflicts(draftCab) {
+            return stationChecks(draftCab)
+              .filter((item) => item.level === 'conflict')
+              .map((item) => ({
+                kind: /edge|margin|outline/i.test(item.message) ? 'edge' : 'neighbor',
+                ...(item.id ? { controlId: item.id } : {}),
+                message: item.message,
+              }));
+          },
         },
       });
       if (changed) dialog.close();
