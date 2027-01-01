@@ -68,7 +68,7 @@
   grid-template-columns: minmax(0, 4fr) minmax(0, 5fr);
   gap: 1.45rem;
 }
-.dm-work {
+#deck-machining-dialog .dm-work {
   grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
   gap: 1.35rem;
 }
@@ -78,7 +78,7 @@
   padding-bottom: 0.9rem;
   margin-bottom: 1rem;
 }
-.dm-pick {
+#deck-machining-dialog .dm-pick {
   grid-template-columns: minmax(0, 1fr) 5.5rem;
   border-bottom: 1px solid var(--line);
   padding-bottom: 0.8rem;
@@ -198,7 +198,7 @@
   background: var(--red-soft);
   border-color: var(--red);
 }
-.dm-list {
+#deck-machining-dialog .dm-list {
   max-height: 15rem;
   overflow-y: auto;
   padding-bottom: 0.35rem;
@@ -227,7 +227,7 @@
   font-size: 1.04rem;
   margin: 0;
 }
-.dm-facts {
+#deck-machining-dialog .dm-facts {
   gap: 0.25rem;
   font-size: 0.9rem;
 }
@@ -258,7 +258,7 @@
   }
 }
 @media (max-width: 860px) {
-  .dm-work {
+  #deck-machining-dialog .dm-work {
     grid-template-columns: minmax(0, 1fr);
     gap: 1rem;
   }
@@ -290,7 +290,7 @@
   #machining-dialog .mc-pick {
     grid-template-columns: minmax(0, 1fr) 4.5rem;
   }
-  .dm-pick {
+  #deck-machining-dialog .dm-pick {
     grid-template-columns: minmax(0, 1fr) 4.75rem;
   }
   #machining-dialog .mc-pick label:first-child:nth-last-child(3),

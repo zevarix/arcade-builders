@@ -454,3 +454,83 @@ void test('Narrow mobile touch (390x844 and 320px) opens player deck machining w
     server.close();
   }
 });
+
+void test('Desktop 2-column layout, active preview apply guard, pocket & cross-field error recovery, and keyboard control-list focus retention', () =>
+  inStudio('desktop', async (page) => {
+    await loadPreset(page, 'pedestal');
+    const before = await exportCabinet(page);
+    const p1 = required(before.players?.stations[0]);
+    const b1 = required(p1.controls.find((q) => q.kind === 'button'));
+    const b2 = required(p1.controls.filter((q) => q.kind === 'button')[1]);
+
+    await page.locator('#cab-machining').click();
+    await page.locator('#mc-dialog').waitFor();
+    await page.locator('#mc-deck-edit').click();
+    const dlg = page.locator('#deck-machining-dialog');
+    await dlg.waitFor();
+
+    // 1. Desktop 2-column side-by-side workspace (.dm-stage strictly right of .dm-inputs)
+    const inputsBox = required(await dlg.locator('.dm-inputs').boundingBox());
+    const stageBox = required(await dlg.locator('.dm-stage').boundingBox());
+    assert.ok(
+      stageBox.x >= inputsBox.x + inputsBox.width - 2,
+      'Desktop .dm-stage must render side-by-side to the right of .dm-inputs',
+    );
+    assert.ok(
+      Math.abs(stageBox.y - inputsBox.y) < 40,
+      'Desktop .dm-stage must align at the top of .dm-work',
+    );
+
+    // 2. Keyboard Enter inside #dm-control-list preserves focus on the selected .dm-ctrl-btn
+    const targetBtn = dlg.locator(
+      '#dm-control-list .dm-ctrl-btn[data-key="' + deckControlKey(p1.id, b1.id) + '"]',
+    );
+    await targetBtn.focus();
+    await page.keyboard.press('Enter');
+    const focusedKey = await page.evaluate(() => {
+      const a = document.activeElement;
+      return a instanceof HTMLElement ? (a.dataset['key'] ?? '') : '';
+    });
+    assert.equal(focusedKey, deckControlKey(p1.id, b1.id));
+
+    // 3. Cross-field hole <-> recess validation recovers cleanly when recess is removed
+    await dlg.locator('#dm-hole').fill('1');
+    await dlg.locator('#dm-sec-recess > summary').click();
+    await dlg.locator('#dm-recess-dia').fill('1.5');
+    await dlg.locator('#dm-recess-depth').fill('0.2');
+    assert.equal(await dlg.locator('#dm-apply').isDisabled(), false);
+
+    await dlg.locator('#dm-hole').fill('1.6');
+    assert.equal(await dlg.locator('#dm-hole-err').isVisible(), true);
+    assert.equal(await dlg.locator('#dm-apply').isDisabled(), true);
+
+    await dlg.locator('#dm-recess-remove').click();
+    assert.equal(await dlg.locator('#dm-hole-err').isVisible(), false);
+    assert.equal(await dlg.locator('#dm-apply').isDisabled(), false);
+
+    // 4. Pocket error disables Apply; clearing input immediately re-enables Apply
+    await dlg.locator('#dm-sec-pockets > summary').click();
+    await dlg.locator('#dm-pocket-save').click();
+    assert.equal(await dlg.locator('#dm-pocket-err').isVisible(), true);
+    assert.equal(await dlg.locator('#dm-apply').isDisabled(), true);
+
+    await dlg.locator('#dm-pocket-w').fill('3');
+    assert.equal(await dlg.locator('#dm-pocket-err').isVisible(), false);
+    assert.equal(await dlg.locator('#dm-apply').isDisabled(), false);
+
+    // 5. Active unapplied variant preview on sibling control disables Apply until resolved
+    await dlg.locator('#dm-control').selectOption(deckControlKey(p1.id, b2.id));
+    await dlg.locator('#dm-hardware').selectOption('button:seimitsu-ps-14-g');
+    await dlg.locator('#dm-preview-panel').waitFor();
+    assert.equal(await dlg.locator('#dm-apply').isDisabled(), true);
+
+    await dlg.locator('#dm-discard-preview').click();
+    assert.equal(await dlg.locator('#dm-apply').isDisabled(), false);
+
+    // Cancel after draft edits leaves cabinet untouched
+    await dlg.locator('#dm-cancel').click();
+    await dlg.waitFor({ state: 'detached' });
+    await page.keyboard.press('Escape');
+    await page.locator('#mc-dialog').waitFor({ state: 'detached' });
+    assert.deepEqual(await exportCabinet(page), before);
+  }));

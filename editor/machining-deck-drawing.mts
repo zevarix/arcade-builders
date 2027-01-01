@@ -46,8 +46,21 @@ export function renderTopSvg(
     grow(p.x - p.width / 2, p.y - p.height / 2, p.x + p.width / 2, p.y + p.height / 2);
   for (const r of plan.controls) {
     if (r.x !== null && r.u !== null) {
-      const rad = Math.max(r.visibleDiameter ?? 0, r.hole ?? 0, r.recess?.diameter ?? 0) / 2;
+      const rad = Math.max(r.visibleDiameter ?? 0, r.hole ?? 0) / 2;
       grow(r.x - rad, r.u - rad, r.x + rad, r.u + rad);
+    }
+    if (r.recess) {
+      const rr = r.recess.diameter / 2;
+      grow(r.recess.x - rr, r.recess.u - rr, r.recess.x + rr, r.recess.u + rr);
+    }
+    for (const box of [r.plate, r.underside]) {
+      if (!box) continue;
+      const rad = Math.hypot(box.width, box.depth) / 2;
+      grow(box.x - rad, box.u - rad, box.x + rad, box.u + rad);
+    }
+    for (const h of r.mounts?.holes ?? []) {
+      const rad = (h.slot ? h.slot.length : h.diameter) / 2;
+      grow(h.x - rad, h.u - rad, h.x + rad, h.u + rad);
     }
   }
   if (!has || maxX <= minX || maxY <= minY) {
@@ -389,10 +402,9 @@ export function renderSectionSvg(
       row.plate.thickness != null && stock && stock > 0
         ? Math.max(6, Math.min(18, (row.plate.thickness / stock) * stockH))
         : 8;
-    const py =
-      cutDepth !== null && stock && stock > 0
-        ? botY - Math.min(stockH, (cutDepth / stock) * stockH)
-        : botY;
+    const cutRatio =
+      cutDepth !== null ? (stock && stock > 0 ? Math.min(1, cutDepth / stock) : 0.45) : 0;
+    const py = cutDepth !== null ? botY - Math.max(8, stockH * cutRatio) : botY;
     svg.append(
       el('rect', {
         x: midX - 120,

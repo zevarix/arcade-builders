@@ -390,7 +390,11 @@ export async function openDeckMachining(
     ['round', 'Round hole'],
     ['slot', 'Slot'],
   ]);
-  const clearMErr = () => setErr('mounts', mounts.err, null);
+  const clearMErr = () => {
+    const had = errors.has('mounts');
+    setErr('mounts', mounts.err, null);
+    if (had) render();
+  };
   const mDia = numField('dm-mount-dia', 'Diameter / slot width', clearMErr);
   const mDep = numField('dm-mount-depth', 'Depth from underside', clearMErr);
   const mDx = numField('dm-mount-dx', 'X offset', clearMErr);
@@ -458,7 +462,11 @@ export async function openDeckMachining(
   kLab.type = 'text';
   kLab.maxLength = 80;
   kLab.placeholder = 'e.g. Player 1 relief pocket';
-  const clearPErr = () => setErr('pockets', pock.err, null);
+  const clearPErr = () => {
+    const had = errors.has('pockets');
+    setErr('pockets', pock.err, null);
+    if (had) render();
+  };
   const kX = numField('dm-pocket-x', 'Center X', clearPErr);
   const kY = numField('dm-pocket-y', 'Center U (from rear)', clearPErr);
   const kW = numField('dm-pocket-w', 'Width', clearPErr);
@@ -580,29 +588,37 @@ export async function openDeckMachining(
     if (!info) return;
     const prev = getM();
     const base: ControlMachining = prev ? structuredClone(prev) : { hole: null };
+    let ok = false;
     try {
       const validated = validateControlMachining(mutate(base), info.control.kind);
       setErr(key, errEl, null);
       preview = null;
       setM(validated);
       hwSelect.value = choiceOf(validated);
+      ok = true;
     } catch (e) {
       setErr(key, errEl, errorMessage(e));
     }
     render();
+    return ok;
   }
 
-  function commitHole() {
+  function commitHole(recheck = true) {
     if (holeField.bad()) {
       setErr('hole', hole.err, 'Enter a valid opening diameter.');
       render();
       return;
     }
     const v = holeField.raw();
-    updateControl('hole', hole.err, (b) => ({ ...b, hole: v }));
+    if (
+      updateControl('hole', hole.err, (b) => ({ ...b, hole: v })) &&
+      recheck &&
+      errors.has('recess')
+    )
+      commitRecess(false);
   }
 
-  function commitRecess() {
+  function commitRecess(recheck = true) {
     if ([rDia, rDep, rX, rY].some((f) => f.bad())) {
       setErr('recess', recess.err, 'Check blind recess numbers.');
       render();
@@ -611,11 +627,16 @@ export async function openDeckMachining(
     const d = rDia.raw(),
       dep = rDep.raw();
     if (d === null && dep === null) {
-      updateControl('recess', recess.err, (b) => {
-        const c = { ...b };
-        delete c.recess;
-        return c;
-      });
+      if (
+        updateControl('recess', recess.err, (b) => {
+          const c = { ...b };
+          delete c.recess;
+          return c;
+        }) &&
+        recheck &&
+        errors.has('hole')
+      )
+        commitHole(false);
       return;
     }
     if (d === null || dep === null) {
@@ -623,10 +644,15 @@ export async function openDeckMachining(
       render();
       return;
     }
-    updateControl('recess', recess.err, (b) => ({
-      ...b,
-      recess: { diameter: d, depth: dep, offsetX: rX.raw() ?? 0, offsetY: rY.raw() ?? 0 },
-    }));
+    if (
+      updateControl('recess', recess.err, (b) => ({
+        ...b,
+        recess: { diameter: d, depth: dep, offsetX: rX.raw() ?? 0, offsetY: rY.raw() ?? 0 },
+      })) &&
+      recheck &&
+      errors.has('hole')
+    )
+      commitHole(false);
   }
 
   function commitPlate() {
@@ -786,15 +812,18 @@ export async function openDeckMachining(
     const idx = Number(mountIdx);
     if (mountIdx === 'new' || !list[idx]) return;
     const next = list.filter((_, i) => i !== idx);
-    updateControl('mounts', mounts.err, (b) => {
-      const c = { ...b };
-      if (next.length) c.mounts = { pattern: mPat.value.trim(), holes: next };
-      else delete c.mounts;
-      return c;
-    });
-    mountIdx = 'new';
-    loadMounts();
-    render();
+    if (
+      updateControl('mounts', mounts.err, (b) => {
+        const c = { ...b };
+        if (next.length) c.mounts = { pattern: mPat.value.trim(), holes: next };
+        else delete c.mounts;
+        return c;
+      })
+    ) {
+      mountIdx = 'new';
+      loadMounts();
+      render();
+    }
   }
 
   function clearMounts() {
@@ -999,6 +1028,7 @@ export async function openDeckMachining(
         };
       } catch {
         preview = null;
+        hwSelect.value = choiceOf(cur);
       }
     }
     render();
@@ -1009,6 +1039,7 @@ export async function openDeckMachining(
     const staged = preview;
     preview = null;
     if (staged.mode === 'manual' && !staged.machining) {
+      hole.sec.open = true;
       render();
       holeField.input.focus();
       return;
@@ -1117,6 +1148,8 @@ export async function openDeckMachining(
       badge('unmeasured', 'Unmeasured: ' + basePlan.summary.unmeasured),
     );
 
+    const listFocused = controlList.contains(document.activeElement);
+    const listScroll = controlList.scrollTop;
     controlSelect.replaceChildren();
     controlList.replaceChildren();
     const byStation = new Map<string, DeckMachiningControlPlan[]>();
@@ -1164,6 +1197,15 @@ export async function openDeckMachining(
       controlList.append(card);
     }
     controlSelect.value = selectedKey;
+    controlList.scrollTop = listScroll;
+    if (listFocused) {
+      for (const b of controlList.querySelectorAll<HTMLButtonElement>('.dm-ctrl-btn')) {
+        if (b.dataset['key'] === selectedKey) {
+          b.focus({ preventScroll: true });
+          break;
+        }
+      }
+    }
     listSummary.textContent = 'Stations & controls · ' + basePlan.controls.length;
 
     const baseRow = basePlan.controls.find((r) => r.key === selectedKey);
@@ -1252,12 +1294,17 @@ export async function openDeckMachining(
         .filter((cf) => !activeRow?.conflicts.includes(cf))
         .map((cf) => 'Deck · ' + cf.message),
     ];
+    const prevOpen = new Map<string, boolean>();
+    for (const d of reviewWrap.querySelectorAll<HTMLDetailsElement>('details[id]'))
+      prevOpen.set(d.id, d.open);
+    const reviewItem = (id: string, title: string, items: readonly string[], defOpen = false) =>
+      detailsList(id, title, items, prevOpen.get(id) ?? defOpen);
     reviewWrap.replaceChildren(
-      detailsList('dm-conflicts', 'Conflicts', conflictMsgs, true),
-      detailsList('dm-unresolved', 'Unresolved fields', activeRow?.unresolved ?? [], true),
-      detailsList('dm-disclosures', 'Catalog disclosures & limits', activeRow?.disclosures ?? []),
-      detailsList('dm-operations', 'Resolved operations', activeRow?.operations ?? [], true),
-      detailsList('dm-warnings', 'Deck checks & reminders', activePlan.warnings),
+      reviewItem('dm-conflicts', 'Conflicts', conflictMsgs, true),
+      reviewItem('dm-unresolved', 'Unresolved fields', activeRow?.unresolved ?? [], true),
+      reviewItem('dm-disclosures', 'Catalog disclosures & limits', activeRow?.disclosures ?? []),
+      reviewItem('dm-operations', 'Resolved operations', activeRow?.operations ?? [], true),
+      reviewItem('dm-warnings', 'Deck checks & reminders', activePlan.warnings),
     );
 
     let dirty = false;
@@ -1271,7 +1318,7 @@ export async function openDeckMachining(
     }
     const err = errors.values().next().value ?? draftErr;
     resetBtn.disabled = !dirty && !errors.size && !preview;
-    applyBtn.disabled = !dirty || Boolean(err);
+    applyBtn.disabled = !dirty || Boolean(err) || preview !== null;
     if (dxfBtn) dxfBtn.disabled = Boolean(err);
     if (schedBtn) schedBtn.disabled = Boolean(err);
     status.classList.toggle('mc-alert', Boolean(err ?? basePlan.conflicts.length));
@@ -1299,16 +1346,21 @@ export async function openDeckMachining(
 
   async function withBusy(fn: () => Promise<void>) {
     if (busy || errors.size > 0) return;
+    const prevFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     busy = body.inert = footBtns.inert = true;
     setDialogBusy(dialog, true);
+    let failed = false;
     try {
       await fn();
     } catch (e) {
+      failed = true;
       status.textContent = errorMessage(e);
       status.classList.add('mc-alert');
     } finally {
       busy = body.inert = footBtns.inert = false;
       setDialogBusy(dialog, false);
+      if (!failed && dialog.open) render();
+      if (dialog.open && prevFocus?.isConnected) prevFocus.focus({ preventScroll: true });
     }
   }
 
@@ -1340,6 +1392,7 @@ export async function openDeckMachining(
   mSel.addEventListener('change', () => {
     mountIdx = mSel.value;
     loadMounts();
+    render();
   });
   mKind.addEventListener('change', () => {
     toggleMountFields();
@@ -1349,7 +1402,7 @@ export async function openDeckMachining(
     toggleMountFields();
     clearMErr();
   });
-  mPat.addEventListener('change', () => {
+  mPat.addEventListener('input', () => {
     const cur = getM()?.mounts;
     if (!cur?.holes.length) return;
     updateControl('mounts', mounts.err, (b) => ({
@@ -1360,6 +1413,7 @@ export async function openDeckMachining(
   kSel.addEventListener('change', () => {
     pocketId = kSel.value;
     loadPockets();
+    render();
   });
   dialog.oncancel = (e) => {
     if (busy) e.preventDefault();
