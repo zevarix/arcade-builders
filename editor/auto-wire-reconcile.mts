@@ -7,7 +7,13 @@ import { firmwareAction, guideReview } from './controller-project.mjs';
 import { costItems, costRevision } from './cost-items.mjs';
 import type { Unit } from './plan-document.mjs';
 import { harnessPlan } from './wire-harness.mjs';
-import { wireLength, type Link, type WirePanel, type Wiring } from './wire-model.mjs';
+import {
+  isDormantTarget,
+  wireLength,
+  type Link,
+  type WirePanel,
+  type Wiring,
+} from './wire-model.mjs';
 import { wirePanels } from './wire-targets.mjs';
 
 export interface ReconciledWireRow {
@@ -113,8 +119,9 @@ export function reconcileWiringById(project: ArtProject, unit: Unit = 'in'): Wir
 
   const globalMismatches: string[] = [];
   const rows: ReconciledWireRow[] = [];
+  const activeLinks = wiring.links.filter((l) => !isDormantTarget(l.target, panels));
 
-  for (const link of wiring.links) {
+  for (const link of activeLinks) {
     const rowMismatches: string[] = [];
     const savedLength = wireLength(link);
     const pair = pairById.get(link.id);
@@ -177,7 +184,7 @@ export function reconcileWiringById(project: ArtProject, unit: Unit = 'in'): Wir
   // Match cost-items.mts:836-841 wire scoping exactly (including loose controller vs cabinet replacement).
   const c = project.cabinet;
   const looseController = !c || (!c.source && !c.mount && !c.players);
-  const scopedLinks = wiring.links.filter((l) =>
+  const scopedLinks = activeLinks.filter((l) =>
     scope === 'controller'
       ? l.target.startsWith('controller:')
       : looseController || !l.target.startsWith('controller:'),
@@ -228,7 +235,7 @@ export function reconcileWiringById(project: ArtProject, unit: Unit = 'in'): Wir
   return {
     costRevision: rev,
     wiringRevision: wireRev,
-    wireCount: wiring.links.length,
+    wireCount: activeLinks.length,
     terminationEnds: typeof endsRow?.quantity === 'number' ? endsRow.quantity : 0,
     wireFeet: typeof wireRow?.quantity === 'number' ? wireRow.quantity : null,
     rows,

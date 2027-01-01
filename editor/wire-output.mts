@@ -7,6 +7,7 @@ import {
   type Unit,
 } from './plan-document.mjs';
 import {
+  isDormantTarget,
   wireLength,
   wiringChecks,
   type WirePanel,
@@ -25,14 +26,15 @@ const boardName = (w: Wiring, id: string) => {
   return b ? 'E' + (i + 1) + ' · ' + missing(b.name) : id ? 'Missing encoder' : unknown;
 };
 export function wireSchedule(w: Wiring, panels: WirePanel[], unit: Unit) {
+  const links = w.links.filter((l) => !isDormantTarget(l.target, panels));
   const targets = new Map(
     panels.flatMap((p) => p.targets.map((t) => [t.id, { panel: p, target: t }] as const)),
   );
-  const wires = new Map(w.links.map((l, i) => [l.id, { link: l, no: i + 1 }]));
+  const wires = new Map(links.map((l, i) => [l.id, { link: l, no: i + 1 }]));
   const convert = (n: number | null) =>
     n === null ? unknown : String(Number((unit === 'mm' ? n * 25.4 : n).toPrecision(10)));
   const label = (t: WireTarget) => t.name + ' / ' + t.label;
-  return w.links.map((link, i) => {
+  return links.map((link, i) => {
     const source = targets.get(link.target);
     const board = w.boards.find((b) => b.id === link.board);
     const terminal = board?.terminals.find((pin) => pin.id === link.pin);

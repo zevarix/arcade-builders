@@ -833,7 +833,15 @@ export function costItems(project: ArtProject, scope: Scope): CostItem[] {
   const assigned = new Set<Station>();
   const referenced = new Set<string>();
   const w = project.wiring;
+  const src = cabinet?.mount?.source;
+  const dormant =
+    cabinet && src?.kind === 'arcade-builders-dock' && src.schemaVersion === 2
+      ? (src.configurations ?? [])
+          .filter((cfg) => cfg.id !== src.activeConfigurationId)
+          .flatMap((cfg) => cfg.slots.map((s) => ['dock', cabinet.id, src.id, s.id, ''].join(':')))
+      : [];
   const leads = w?.links.filter(({ target }) => {
+    if (dormant.some((p) => target.startsWith(p))) return false;
     if (target.startsWith('controller:')) return !cabinet || loose;
     return (
       !!cabinet &&

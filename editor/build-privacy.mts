@@ -78,19 +78,36 @@ async function clearMountChecks(mount: Mount, shell: Shell) {
     );
     source.sources = [...new Map(pins.map((pin) => [pin.digest, pin])).values()];
     source.receiver.loss = margins(null);
-    for (const slot of source.slots) {
+    const sanitizeSlot = (slot: (typeof source.slots)[number]) => {
       const digest = revisions.get(slot.digest);
       if (!digest) throw Error('No matching enclosure for the selected slot.');
       slot.digest = digest;
       slot.growth = margins(null);
       slot.support = slot.locator = null;
       slot.retained = 'unknown';
+    };
+    for (const slot of source.slots) sanitizeSlot(slot);
+    if (source.schemaVersion === 2 && source.configurations) {
+      for (const cfg of source.configurations) {
+        if (cfg.id === source.activeConfigurationId) cfg.slots = source.slots;
+        else for (const slot of cfg.slots) sanitizeSlot(slot);
+        if (cfg.racing) {
+          cfg.racing.rigidSupport = 'unknown';
+          cfg.racing.restraint = 'unknown';
+        }
+      }
     }
   } else clearMeasurements(source);
   const fresh = await mountSource(source, shell);
   mount.source = fresh.source;
   mount.digest = fresh.digest;
   mount.support = mount.restraint = 'unknown';
+  if (mount.configurationPlans) {
+    for (const plan of Object.values(mount.configurationPlans)) {
+      plan.support = 'unknown';
+      plan.restraint = 'unknown';
+    }
+  }
 }
 
 // Keep the build geometry, original images, artwork, routing and component names.
@@ -98,7 +115,10 @@ async function clearMountChecks(mount: Mount, shell: Shell) {
 export async function sharedProject(input: ArtProject, options: Privacy) {
   const p = structuredClone(input);
   // Stock specifications may contain suppliers, notes and physical observations.
-  if (!options.measurements || !options.costs || !options.notes) delete p.workshop;
+  if (!options.measurements || !options.costs || !options.notes) {
+    delete p.workshop;
+    delete p.inactiveWorkshops;
+  }
   if (p.records) p.records = shareRecords(p.records, options);
   if (p.budget) {
     if (!options.costs) {

@@ -17,6 +17,7 @@ export interface ArtProject {
   design: Design;
   cabinet?: Cabinet;
   workshop?: import('./ready-storage.mjs').WorkshopLink;
+  inactiveWorkshops?: Record<string, import('./ready-storage.mjs').WorkshopLink>;
   artwork: ArtDocument;
   budget?: Budget;
   records?: BuildRecords;
@@ -171,6 +172,25 @@ export async function validateProject(raw: unknown): Promise<ArtProject> {
     const link = await linkWorkshop(project.cabinet, r['workshop']);
     if (!link) throw Error('Workshop record unavailable.');
     project.workshop = link;
+  }
+  if (r['inactiveWorkshops'] !== undefined) {
+    const rawInactive = r['inactiveWorkshops'];
+    const cab = project.cabinet;
+    const mountSource = cab?.mount?.source;
+    if (
+      !cab ||
+      mountSource?.kind !== 'arcade-builders-dock' ||
+      mountSource.schemaVersion !== 2 ||
+      !mountSource.configurations ||
+      !rawInactive ||
+      typeof rawInactive !== 'object' ||
+      Array.isArray(rawInactive)
+    )
+      throw Error('Inactive workshops require a multi-configuration dock cabinet.');
+    const inactiveRecord = record(rawInactive);
+    if (Object.keys(inactiveRecord).length > 8) throw Error('Too many inactive workshop records.');
+    const { validateInactiveWorkshops } = await import('./dock-restore.mjs');
+    project.inactiveWorkshops = await validateInactiveWorkshops(cab, inactiveRecord);
   }
   distinctSources([
     ...references(project),

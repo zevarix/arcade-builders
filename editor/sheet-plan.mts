@@ -460,7 +460,13 @@ function inspection(digest: string, c: Cabinet) {
 export async function cabinetSnapshot(c: Cabinet) {
   const json = await cabinetCodec.serialize(c);
   const doc = await cabinetCodec.parse(json);
-  const digest = await enclosureDigest(json.trimEnd());
+  let hashed = json;
+  if (doc.mount?.configurationPlans) {
+    const cleanMount = { ...doc.mount };
+    delete cleanMount.configurationPlans;
+    hashed = await cabinetCodec.serialize({ ...doc, mount: cleanMount });
+  }
+  const digest = await enclosureDigest(hashed.trimEnd());
   return { json, doc, digest };
 }
 

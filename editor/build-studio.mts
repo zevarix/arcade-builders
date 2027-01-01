@@ -76,7 +76,7 @@ export function buildStudio(actions: Actions) {
     exportScope.textContent = excluded.length
       ? 'Shareable copy · Excludes ' + excluded.join(' · ') + '.'
       : 'Full project backup · Includes all three private groups.';
-    if (actions.current().workshop)
+    if (actions.current().workshop || Object.keys(actions.current().inactiveWorkshops ?? {}).length)
       exportScope.textContent += excluded.length
         ? ' Workshop omitted. Select all three groups to keep the private workshop.'
         : ' Includes the matching Workshop Ready record.';

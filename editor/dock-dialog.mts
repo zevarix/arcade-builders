@@ -13,6 +13,7 @@ import {
   prune,
   serializeDock,
   sourceOf,
+  syncActiveConfiguration,
   validateDock,
 } from './dock-model.mjs';
 import type { Dock, Source } from './dock-model.mjs';
@@ -84,7 +85,6 @@ export async function openDockDialog(download: Download, getDesign: () => Design
   }
   guide.append(title, steps);
   content.append(guide);
-  const sources = section(content, 'Controller enclosures');
   const actions = (parent: HTMLElement) => {
     const row = document.createElement('div');
     row.className = 'actions layout-dialog-actions';
@@ -100,6 +100,88 @@ export async function openDockDialog(download: Download, getDesign: () => Design
     parent.append(label);
     return field;
   }
+  const configs = section(content, 'Play configurations');
+  note(
+    configs,
+    'Save multiple play arrangements (fighting, Move/Fire twin sticks, or gated wheel & pedal setups) against this same receiver without altering master cases.',
+  );
+  const configPicker = selector(configs, 'config', 'Configuration');
+  const configActions = actions(configs);
+  const swapConfig = button(
+    configActions,
+    'swap-preview',
+    'Preview swap',
+    () =>
+      void run(async () => {
+        const targetId = configPicker.value;
+        const { activeConfiguration } = await import('./dock-config-model.mjs');
+        const { previewConfigurationSwap } = await import('./dock-swap-checks.mjs');
+        const { openSwapPreviewDialog } = await import('./dock-swap-dialog.mjs');
+        if (targetId === activeConfiguration(doc).id) {
+          message('Choose another saved configuration to preview a swap.');
+          return;
+        }
+        const previewSwap = await previewConfigurationSwap(doc, targetId);
+        const applied = await openSwapPreviewDialog({
+          preview: previewSwap,
+          unit,
+          trigger: swapConfig,
+          onApply: () => {
+            remember(previewSwap.candidateDock, previewSwap.candidateDock.slots[0]?.id ?? '');
+          },
+        });
+        message(
+          applied
+            ? 'Switched to ' + previewSwap.toLabel + '. Other configurations stayed intact.'
+            : 'Swap canceled. Active hardware and sibling sticks stayed unchanged.',
+        );
+      }),
+  );
+  const addTwin = button(
+    configActions,
+    'add-twin',
+    'Add twin-stick config',
+    () =>
+      void run(async () => {
+        const { addDockConfiguration } = await import('./dock-config-model.mjs');
+        const { dock: next, configuration } = await addDockConfiguration(doc, {
+          kind: 'twin-stick',
+        });
+        remember(next, selected);
+        configPicker.value = configuration.id;
+        message(
+          'Saved ' +
+            configuration.label +
+            ' alongside the active setup. Master cases stayed unchanged. Choose Preview swap to test fit before switching.',
+        );
+      }),
+  );
+  const addFight = button(
+    configActions,
+    'add-fight',
+    'Add fight config',
+    () =>
+      void run(async () => {
+        const { addDockConfiguration } = await import('./dock-config-model.mjs');
+        const { dock: next, configuration } = await addDockConfiguration(doc, { kind: 'fight' });
+        remember(next, selected);
+        configPicker.value = configuration.id;
+        message('Saved ' + configuration.label + '. Choose Preview swap to switch.');
+      }),
+  );
+  const removeConfig = button(
+    configActions,
+    'remove-config',
+    'Remove config',
+    () =>
+      void run(async () => {
+        const { removeConfiguration } = await import('./dock-config-model.mjs');
+        const next = await removeConfiguration(doc, configPicker.value);
+        remember(next, next.slots[0]?.id ?? '');
+        message('Removed configuration from preview. Undo restores it.');
+      }),
+  );
+  const sources = section(content, 'Controller enclosures');
   const action = selector(sources, 'source-action', 'Placement');
   action.add(new Option('Add a stick', 'add'));
   action.add(new Option('Replace selected enclosure', 'replace'));
@@ -189,7 +271,10 @@ export async function openDockDialog(download: Download, getDesign: () => Design
           growth: slot.growth,
           at: slot.at,
         };
-        remember(await validateDock({ ...doc, slots: [...doc.slots, copy] }), copy.id);
+        remember(
+          await validateDock(syncActiveConfiguration({ ...doc, slots: [...doc.slots, copy] })),
+          copy.id,
+        );
         message('Same enclosure at the same origin. Set its new position and removal path.');
       }),
   );
@@ -372,7 +457,14 @@ export async function openDockDialog(download: Download, getDesign: () => Design
   }
   function sync() {
     content.inert = busy;
-    sources.disabled = files.disabled = busy || pending;
+    configs.disabled = sources.disabled = files.disabled = busy || pending;
+    const cfgList =
+      doc.schemaVersion === 2 && doc.configurations?.length
+        ? doc.configurations
+        : [{ id: 'default', label: 'Fighting', kind: 'fight' as const, slots: doc.slots }];
+    const hasSlots = doc.slots.length > 0;
+    addTwin.disabled = addFight.disabled = !hasSlots || cfgList.length >= 8;
+    swapConfig.disabled = removeConfig.disabled = cfgList.length < 2;
     picker.disabled = edit.disabled = duplicate.disabled = remove.disabled = !selected;
     action.disabled = !selected;
     undo.disabled = busy || pending || !past.length;
@@ -402,6 +494,19 @@ export async function openDockDialog(download: Download, getDesign: () => Design
     }
   }
   function render() {
+    const previousCfg = configPicker.value;
+    configPicker.replaceChildren();
+    const cfgList =
+      doc.schemaVersion === 2 && doc.configurations?.length
+        ? doc.configurations
+        : [{ id: 'default', label: 'Fighting', kind: 'fight' as const, slots: doc.slots }];
+    const activeCfgId =
+      doc.schemaVersion === 2 && doc.activeConfigurationId ? doc.activeConfigurationId : 'default';
+    for (const cfg of cfgList) {
+      const mark = cfg.id === activeCfgId ? ' (active)' : '';
+      configPicker.add(new Option(cfg.label + mark + ' · ' + cfg.slots.length + ' slots', cfg.id));
+    }
+    configPicker.value = cfgList.some((c) => c.id === previousCfg) ? previousCfg : activeCfgId;
     picker.replaceChildren();
     action.value = 'add';
     for (const [i, s] of doc.slots.entries()) picker.add(new Option(i + 1 + ' · ' + s.label, s.id));

@@ -1,4 +1,4 @@
-import { accessKeys, faces, margins, sourceOf } from './dock-model.mjs';
+import { accessKeys, faces, margins, sourceOf, syncActiveConfiguration } from './dock-model.mjs';
 import type { Dock, Box, Contact, Slot } from './dock-model.mjs';
 import { choice } from './enclosure-input.mjs';
 
@@ -401,7 +401,7 @@ export function createDockFields(unit: 'in' | 'mm', changed: () => void) {
     render,
     read() {
       for (const collectField of collect) collectField();
-      return draft;
+      return syncActiveConfiguration(draft);
     },
   };
 }

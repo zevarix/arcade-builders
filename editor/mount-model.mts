@@ -12,6 +12,11 @@ export interface StationPlan {
   lift: 'source' | 'vertical' | 'normal';
   distance: number | null;
 }
+export interface MountConfigurationPlan {
+  slots: StationPlan[];
+  support: 'unknown' | 'measured' | 'missing';
+  restraint: 'unknown' | 'secured' | 'missing';
+}
 export interface Mount {
   source: MountedSource;
   digest: string;
@@ -23,6 +28,7 @@ export interface Mount {
   restraint: 'unknown' | 'secured' | 'missing';
   slots: StationPlan[];
   obstacles: { label: string; box: Box }[];
+  configurationPlans?: Record<string, MountConfigurationPlan>;
 }
 async function revision(raw: unknown) {
   const source =
@@ -74,8 +80,18 @@ function position(r: Record<string, unknown>) {
   return { x: coordinate(r['x']), y: coordinate(r['y']), z: coordinate(r['z']) };
 }
 const rail = (v: unknown) => (v === null ? null : number(v, 0, 1000, 'intrusion'));
+function readStationPlans(raw: unknown): StationPlan[] {
+  return list(raw, 8).map((entry) => {
+    const p = record(entry, ['service', 'lift', 'distance']);
+    return {
+      service: choice(p['service'], ['installed', 'removed', 'unknown']),
+      lift: choice(p['lift'], ['source', 'vertical', 'normal']),
+      distance: p['distance'] === null ? null : span(p['distance']),
+    };
+  });
+}
 export async function validateMount(raw: unknown): Promise<Mount> {
-  const r = record(raw, [
+  const keys = [
     'source',
     'digest',
     'at',
@@ -86,17 +102,18 @@ export async function validateMount(raw: unknown): Promise<Mount> {
     'restraint',
     'slots',
     'obstacles',
-  ]);
+  ];
+  if (
+    raw &&
+    typeof raw === 'object' &&
+    !Array.isArray(raw) &&
+    Object.hasOwn(raw, 'configurationPlans')
+  )
+    keys.push('configurationPlans');
+  const r = record(raw, keys);
   const { source, digest } = await revision(r['source']);
   if (digest !== r['digest']) throw Error('Mounted revision mismatch.');
-  const slots = list(r['slots'], 8).map((entry) => {
-    const p = record(entry, ['service', 'lift', 'distance']);
-    return {
-      service: choice(p['service'], ['installed', 'removed', 'unknown']),
-      lift: choice(p['lift'], ['source', 'vertical', 'normal']),
-      distance: p['distance'] === null ? null : span(p['distance']),
-    };
-  });
+  const slots = readStationPlans(r['slots']);
   if (
     source.kind === 'arcade-builders-dock'
       ? slots.length !== source.slots.length
@@ -106,6 +123,36 @@ export async function validateMount(raw: unknown): Promise<Mount> {
         slots[0].distance !== null
   )
     throw Error('Check the mounted stations.');
+  let configurationPlans: Record<string, MountConfigurationPlan> | undefined;
+  if (Object.hasOwn(r, 'configurationPlans')) {
+    if (
+      source.kind !== 'arcade-builders-dock' ||
+      source.schemaVersion !== 2 ||
+      !source.configurations
+    )
+      throw Error('Configuration mount plans require a multi-configuration dock.');
+    const rawPlans = r['configurationPlans'];
+    if (!rawPlans || typeof rawPlans !== 'object' || Array.isArray(rawPlans))
+      throw Error('Invalid configuration mount plans.');
+    const entries = Object.entries(rawPlans);
+    if (entries.length > 8) throw Error('Too many configuration mount plans.');
+    configurationPlans = {};
+    for (const [cfgId, value] of entries) {
+      if (cfgId === '__proto__' || cfgId === 'constructor' || cfgId === 'prototype')
+        throw Error('Mount plan references an invalid dock configuration.');
+      const cfg = source.configurations.find((c) => c.id === cfgId);
+      if (!cfg) throw Error('Mount plan references an unknown dock configuration.');
+      const plan = record(value, ['slots', 'support', 'restraint']);
+      const planSlots = readStationPlans(plan['slots']);
+      if (planSlots.length !== cfg.slots.length)
+        throw Error('Configuration mount plan station count mismatch.');
+      configurationPlans[cfgId] = {
+        slots: planSlots,
+        support: choice(plan['support'], ['unknown', 'measured', 'missing']),
+        restraint: choice(plan['restraint'], ['unknown', 'secured', 'missing']),
+      };
+    }
+  }
   const obstacles = list(r['obstacles'], 16).map((entry) => {
     const o = record(entry, ['label', 'box']),
       label = o['label'];
@@ -133,5 +180,6 @@ export async function validateMount(raw: unknown): Promise<Mount> {
     restraint: choice(r['restraint'], ['unknown', 'secured', 'missing']),
     slots,
     obstacles,
+    ...(configurationPlans ? { configurationPlans } : {}),
   };
 }

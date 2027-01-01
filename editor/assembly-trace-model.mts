@@ -4,6 +4,7 @@ import { inAssembly, mountedPieces } from './exploded-model.mjs';
 import { cabinetPanels } from './wire-targets.mjs';
 import {
   gpEncoder,
+  isDormantTarget,
   wiringChecks,
   type Encoder,
   type Link,
@@ -142,11 +143,12 @@ export function traceModel(
   const reference = gpEncoder();
   // All cabinet target namespaces put the cabinet ID second. A removed
   // slot still belongs to this cabinet and must suppress synthetic leads.
+  const activeLinks = (current?.links ?? []).filter((l) => !isDormantTarget(l.target, panels));
   const saved = !assembly
-    ? (current?.links ?? [])
-    : (current?.links.filter(
+    ? activeLinks
+    : activeLinks.filter(
         (l) => !l.target.startsWith('controller:') && l.target.split(':')[1] === c?.id,
-      ) ?? []);
+      );
   const example = !assembly || saved.length ? undefined : previewFor(raw, reference);
   const wiring = example?.wiring ?? { boards: current?.boards ?? [], links: saved };
   const preview = !!example?.added.length;
@@ -157,7 +159,7 @@ export function traceModel(
   const byTarget = new Map<string, Link[]>();
   const picos = new Set(wiring.boards.filter((b) => picoMap(b, reference)));
   const checks = wiringChecks(wiring, panels);
-  const conflict = terminalClaims(example?.wiring.links ?? current?.links ?? []);
+  const conflict = terminalClaims(example?.wiring.links ?? activeLinks);
   const codes = c
     ? assemblyPanelCodes(c, raw)
     : raw.map((g) => ({

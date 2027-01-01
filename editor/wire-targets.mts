@@ -2,6 +2,7 @@ import type { Design } from '../model.mjs';
 import type { ArtProject } from './art-model.mjs';
 import { inspectShell, type Cabinet } from './cabinet-model.mjs';
 import { sourceOf } from './dock-model.mjs';
+import { dormantDockPrefixes } from './dock-restore.mjs';
 import { accessoryFaces, type Accessory } from './accessory-model.mjs';
 import { accessoryGeometry } from './accessory-geometry.mjs';
 import type { WirePanel, WireTarget } from './wire-model.mjs';
@@ -244,11 +245,13 @@ export function wirePanels(project: ArtProject): WirePanel[] {
     ...(project.cabinet ? cabinetPanels(project.cabinet) : []),
   ];
 }
+export { dormantDockPrefixes };
 export function cabinetPanels(c: Cabinet): WirePanel[] {
   const panels: WirePanel[] = [];
   if (c.players) panels.push(playerPanel(c, c.players));
   const source = c.mount?.source;
   if (source?.kind === 'arcade-builders-dock') {
+    const dormant = dormantDockPrefixes(c);
     for (const slot of source.slots) {
       const enclosure = sourceOf(source, slot);
       const panel = controller(
@@ -258,6 +261,7 @@ export function cabinetPanels(c: Cabinet): WirePanel[] {
       );
       panel.removalCable = slot.cable;
       panel.removalTravel = slot.path?.distance ?? null;
+      if (dormant.length) panel.dormantPrefixes = dormant;
       panels.push(panel);
     }
   } else if (source)

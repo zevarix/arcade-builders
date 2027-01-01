@@ -7,6 +7,7 @@ import {
 import type { Slot } from './dock-model.mjs';
 import { measurements, type Unit } from './plan-document.mjs';
 import {
+  isDormantTarget,
   wiringChecks,
   type Link,
   type Terminal,
@@ -143,7 +144,12 @@ function inspectPanelBoundary(
     mismatch.push('Multiple encoders assigned to one detachable controller.');
   } else if (
     board &&
-    wiring.links.some((l) => l.board === board.id && ownerOfLink(l) !== panel.id)
+    wiring.links.some(
+      (l) =>
+        !isDormantTarget(l.target, allPanels) &&
+        l.board === board.id &&
+        ownerOfLink(l) !== panel.id,
+    )
   ) {
     mismatch.push('Encoder is shared with another panel or controller.');
   }
@@ -156,7 +162,10 @@ function inspectPanelBoundary(
   } else if (
     plugLabels[0] &&
     wiring.links.some(
-      (l) => norm(l.plug) === norm(plugLabels[0] ?? '') && ownerOfLink(l) !== panel.id,
+      (l) =>
+        !isDormantTarget(l.target, allPanels) &&
+        norm(l.plug) === norm(plugLabels[0] ?? '') &&
+        ownerOfLink(l) !== panel.id,
     )
   ) {
     mismatch.push('Plug label ' + plugLabels[0] + ' is shared with another controller.');
