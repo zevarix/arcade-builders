@@ -1,35 +1,35 @@
-#workspace #machining-dialog {
-  width: min(72rem, calc(100% - 20px));
-  height: min(55rem, calc(100% - 20px));
+#workspace .mc-dialog {
+  width: min(74rem, calc(100% - 20px));
+  height: min(56rem, calc(100% - 20px));
   font-variant-numeric: tabular-nums;
   overflow-wrap: anywhere;
 }
-#machining-dialog .dialog-body {
+.mc-dialog .dialog-body {
   flex: 1 1 auto;
   scroll-padding-block: 0.65rem;
 }
-#machining-dialog p {
+.mc-dialog p {
   margin: 0;
 }
-#machining-dialog :is(button, input, select, summary) {
+#workspace .mc-dialog :is(button, input, select, summary) {
   min-height: 36px;
   height: auto;
   min-width: 0;
 }
-#machining-dialog :is(select, input) {
+#workspace .mc-dialog :is(select, input) {
   width: 100%;
   text-overflow: ellipsis;
   font-size: 1rem;
 }
-#machining-dialog button {
+.mc-dialog button {
   white-space: normal;
 }
-#machining-dialog .mc-target {
+.mc-dialog .mc-target {
   font-size: 1.08rem;
   font-weight: 650;
-  margin-bottom: 0.5rem;
+  margin-bottom: 0.35rem;
 }
-#machining-dialog .mc-field {
+.mc-dialog .mc-field {
   display: grid;
   gap: 0.24rem;
   grid-template-columns: minmax(0, 1fr);
@@ -37,9 +37,30 @@
   font-size: 0.92rem;
   align-content: end;
 }
-#machining-dialog :is(.mc-work, .mc-pick, .mc-grid, .mc-stage, .mc-inputs, .mc-feature, .mc-spec) {
+.mc-dialog
+  :is(
+    .mc-work,
+    .mc-pick,
+    .mc-grid,
+    .mc-stage,
+    .mc-inputs,
+    .mc-feature,
+    .mc-spec,
+    .dm-head,
+    .dm-work,
+    .dm-pick,
+    .dm-inputs,
+    .dm-stage,
+    .dm-ctrl-head,
+    .dm-facts,
+    .dm-hw-card,
+    .dm-preview-panel,
+    .dm-preview-diff,
+    .dm-list,
+    .dm-station-group
+  ) {
   display: grid;
-  gap: 0.75rem;
+  gap: 0.65rem;
   grid-template-columns: minmax(0, 1fr);
   align-content: start;
 }
@@ -47,16 +68,26 @@
   grid-template-columns: minmax(0, 4fr) minmax(0, 5fr);
   gap: 1.45rem;
 }
+#deck-machining-dialog .dm-work {
+  grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
+  gap: 1.35rem;
+}
 #machining-dialog .mc-pick {
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 5rem;
   border-bottom: 1px solid var(--line);
   padding-bottom: 0.9rem;
   margin-bottom: 1rem;
 }
+#deck-machining-dialog .dm-pick {
+  grid-template-columns: minmax(0, 1fr) 5.5rem;
+  border-bottom: 1px solid var(--line);
+  padding-bottom: 0.8rem;
+  margin: 0.65rem 0 0.9rem;
+}
 #machining-dialog .mc-pick label:first-child:nth-last-child(2) {
   grid-column: 1/-2;
 }
-#machining-dialog .mc-grid {
+.mc-dialog .mc-grid {
   grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 #machining-dialog .mc-summary {
@@ -70,52 +101,51 @@
 #machining-dialog :is(.mc-summary strong:first-child, .mc-spec strong) {
   font-size: 1.04rem;
 }
-#machining-dialog .mc-row {
+.mc-dialog .mc-row {
   display: flex;
   align-items: stretch;
   flex-wrap: wrap;
   gap: 0.5rem;
 }
-#machining-dialog .mc-plan svg,
-#machining-dialog .mc-section svg {
+.mc-dialog :is(.mc-plan, .mc-section) svg {
   display: block;
   width: 100%;
-  max-height: 32vh;
+  max-height: 34vh;
   border-radius: 6px;
   background: #f8fafc;
 }
-#machining-dialog .mc-section svg {
+.mc-dialog .mc-section svg {
   margin-block: 0.45rem;
 }
-#machining-dialog :is(.mc-spec, .mc-section) {
-  padding: 0.85rem;
+.mc-dialog :is(.mc-spec, .mc-section, .dm-ctrl-head, .dm-hw-card) {
+  padding: 0.8rem;
   border-radius: 8px;
   background: var(--panel);
 }
-#machining-dialog summary {
+.mc-dialog summary {
   cursor: pointer;
-  padding: 0.6rem 0;
+  padding: 0.55rem 0;
   font-weight: 600;
 }
-#machining-dialog .mc-details {
+.mc-dialog .mc-details {
   border-top: 1px solid var(--line);
 }
-#machining-dialog .mc-details ul {
+.mc-dialog .mc-details ul {
   margin: 0 0 0.7rem;
   padding-inline-start: 1.2rem;
 }
-#machining-dialog li + li {
-  margin-top: 0.4rem;
+.mc-dialog li + li {
+  margin-top: 0.35rem;
 }
-#machining-dialog .mc-foot {
+.mc-dialog .mc-foot {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
   gap: 0.65rem;
   border-top: 1px solid var(--line);
-  padding: 0.8rem 1.3rem;
+  padding: 0.8rem 1.25rem;
 }
-#machining-dialog .mc-status {
+.mc-dialog .mc-status {
   color: var(--ink-2);
   overflow: auto;
   max-height: 12dvh;
@@ -127,18 +157,109 @@
   align-items: center;
   gap: 0.5rem;
 }
-#machining-dialog .mc-alert {
+.mc-dialog .mc-alert {
   background: var(--amber-bg);
   border-left: 3px solid var(--amber-line);
   padding: 0.35rem 0.6rem;
   color: var(--ink);
 }
+.dm-counts,
+.dm-ctrl-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.38rem;
+}
+.dm-ctrl-row {
+  justify-content: space-between;
+}
+.dm-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.14rem 0.5rem;
+  border-radius: 999px;
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--ink);
+  background: var(--panel);
+  border: 1px solid var(--line-2);
+  white-space: nowrap;
+}
+.dm-state-measured {
+  background: var(--green-bg);
+  border-color: var(--green);
+}
+.dm-state-incomplete {
+  background: var(--amber-bg);
+  border-color: var(--amber-line);
+}
+.dm-state-conflict {
+  background: var(--red-soft);
+  border-color: var(--red);
+}
+#deck-machining-dialog .dm-list {
+  max-height: 15rem;
+  overflow-y: auto;
+  padding-bottom: 0.35rem;
+  gap: 0.5rem;
+}
+.dm-station-title {
+  font-size: 0.84rem;
+  font-weight: 650;
+  color: var(--ink-2);
+}
+.dm-ctrl-btn {
+  width: 100%;
+  display: grid;
+  gap: 0.18rem;
+  text-align: left;
+  padding: 0.45rem 0.6rem;
+  border-radius: 6px;
+  border: 1px solid var(--line);
+  background: var(--card);
+}
+.dm-ctrl-btn[aria-pressed='true'] {
+  border-color: var(--ink);
+  box-shadow: inset 3px 0 0 var(--ink);
+}
+.dm-ctrl-head h2 {
+  font-size: 1.04rem;
+  margin: 0;
+}
+#deck-machining-dialog .dm-facts {
+  gap: 0.25rem;
+  font-size: 0.9rem;
+}
+.dm-preview-panel {
+  padding: 0.7rem;
+  border-radius: 6px;
+  border: 1px solid var(--amber-line);
+  background: var(--card);
+}
+.dm-subhead {
+  font-weight: 600;
+  font-size: 0.88rem;
+}
+.dm-preview-notes ul {
+  margin: 0.2rem 0 0.45rem;
+  padding-inline-start: 1.15rem;
+  font-size: 0.88rem;
+}
+#deck-machining-dialog .mc-details > :not(summary) {
+  margin-bottom: 0.5rem;
+}
 @media (pointer: coarse) {
-  #machining-dialog :is(button, input, select, summary) {
+  #workspace .mc-dialog :is(button, input, select, summary) {
     min-height: 44px;
   }
-  #machining-dialog :is(input, select) {
+  #workspace .mc-dialog :is(input, select) {
     font-size: 16px;
+  }
+}
+@media (max-width: 860px) {
+  #deck-machining-dialog .dm-work {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1rem;
   }
 }
 @media (max-width: 790px) {
@@ -149,38 +270,47 @@
   #machining-dialog .mc-summary {
     grid-template-columns: minmax(0, 1fr);
   }
-  #machining-dialog .mc-foot {
+  .mc-dialog .mc-foot {
     grid-template-columns: minmax(0, 1fr);
-    padding: 0.5rem 0.8rem;
+    padding: 0.55rem 0.75rem;
   }
   #machining-dialog .mc-foot .mc-row {
     display: grid;
     grid-template-columns: 1.5fr 1fr 1fr;
   }
-  #machining-dialog .mc-foot button {
-    padding-inline: 3px;
+  #deck-machining-dialog .mc-foot .mc-row button {
+    flex: 1 1 5.5rem;
+  }
+  .mc-dialog .mc-foot button {
+    padding-inline: 6px;
   }
 }
 @media (max-width: 530px) {
   #machining-dialog .mc-pick {
     grid-template-columns: minmax(0, 1fr) 4.5rem;
   }
+  #deck-machining-dialog .dm-pick {
+    grid-template-columns: minmax(0, 1fr) 4.75rem;
+  }
   #machining-dialog .mc-pick label:first-child:nth-last-child(3),
   #machining-dialog .mc-grid label:has(#machining-name, #machining-coordinates) {
     grid-column: 1/-1;
   }
-  #machining-dialog .mc-row button {
-    flex: 1;
+  #deck-machining-dialog .mc-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .mc-dialog .mc-row button {
+    flex: 1 1 6rem;
   }
 }
 @media (max-height: 500px) {
-  #machining-dialog :is(.dialog-titlebar, .mc-foot) {
+  .mc-dialog :is(.dialog-titlebar, .mc-foot) {
     padding: 0.25rem 0.65rem;
   }
-  #machining-dialog .mc-foot {
+  .mc-dialog .mc-foot {
     gap: 0.25rem;
   }
-  #machining-dialog .mc-plan svg {
-    max-height: 60vh;
+  .mc-dialog .mc-plan svg {
+    max-height: 58vh;
   }
 }
