@@ -55,13 +55,18 @@ Match the code, revision and mounting location to the printed sheet. Enter the r
 
 ## Order only the missing packs
 
-Set scope, existing stock, kit contents, pack sizes, currency and quotes in [Budget](../budget/). In **Purchases**, choose **Item by supplier**. Update the supplier, status and total number of packs on this order, then choose **Save order**. Updating the same line replaces its current order count.
+Set scope, existing stock, kit contents, pack sizes, currency and dated quotes in [Budget](../budget/). In **Purchases**, choose **Item by supplier** to compare consolidated versus split supplier plans offline, apply a chosen plan reversibly with atomic **Undo** and **Redo**, or record manual orders against each requirement.
 
-For example, a build needs **10 buttons**. You have **2 on hand** and the supplier sells packs of 4. Budget allows for two packs. Mark one pack **Ordered** and the shopping list shows **one pack left**. Change its status to **Received** when it arrives. Counting those same four buttons again as existing stock would double count them.
+For example, a build needs **10 buttons**. You have **2 on hand** and the supplier sells packs of 4. Budget allows for two packs. Mark one pack **Ordered** and the shopping list shows **one pack left**. When a shipment arrives, record a **partial receipt** or mark the order **Received**. Recording a receipt shifts units from committed to received without changing **On hand** — counting those delivered buttons again as existing stock would double count them. **Installed** hardware status remains separate from received deliveries.
 
-Ordered and received packs reduce the shopping list only. Planned and cancelled orders give no credit. Use **Review** to find changed lines and unknown quantities. Check changed rows in Budget and confirm the order again before relying on it.
+- **Frozen order terms:** Recording an order freezes its pack size and pack price at order time, so later supplier or pack-size changes never rewrite historical orders.
+- **Partial receipts and cancellations:** Planned and cancelled orders give no credit for unreceived packs. Cancelling a partially received order releases only the unreceived remainder while preserving every pack already delivered.
+- **Review holds:** Use **Review** to find changed estimates, stale selections, unknown quantities and unresolved quotes. Check changed rows in Budget and confirm earlier orders before relying on them.
 
-Choose **Download missing items** for a CSV of the whole active scope, including unresolved quantities. The CSV has its own switch for suppliers, prices and order status. Leave it off for a shared shopping list. Look up any unknown quantity before ordering.
+Choose **Download missing items** for a complete CSV of the whole active scope, including unresolved quantities and rows hidden by any active search or status filter. Keep the privacy switch off for a **Shared design** list (no private quotes, suppliers, prices, orders or URLs), or opt in explicitly for a **Private order list** CSV or offline printable HTML sheet with selected SKUs, source kind, pack size, surplus, subtotals, per-supplier shared charges, quote dates and build revision.
+
+To move or recover your quotes, supplier terms and order history, open **Backup**, enable **Prices, suppliers and orders** (or all three privacy options for a **Download full backup ZIP**) and verify the incoming counts and totals in **Preview ZIP or JSON…** before choosing **Open project**.
+
 
 ## Record a repair
 

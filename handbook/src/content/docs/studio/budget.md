@@ -44,6 +44,42 @@ When a cabinet models a [rear TV stand](../../cabinet/display-and-ventilation/#p
 
 **Print private list** downloads an offline HTML copy with the list ID, design revision and all active items, including those hidden by the filter. It includes stock descriptions, order counts and hardware models. Check those details before sharing. Reopen the list after changes and compare list IDs before using an older copy.
 
+## Compare shopping plans and reconcile baskets
+
+![Local-first procurement pipeline showing demand subtraction, whole-pack rounding for 12 buttons, consolidated versus split delivered-cost basket comparison and the default privacy boundary.](../../../assets/diagrams/procurement-basket-reconciliation.svg)
+
+Use Shopping & Procurement Studio offline to hold multiple dated quotes per requirement (`catalog-reference` alongside your own `private-quote` entries), compare consolidated versus split baskets by delivered cost and export supplier-grouped order lists without creating an account or sending your design to a retailer.
+
+### Worked pack-rounding, partial-receipt and cancellation arithmetic
+
+Every active requirement calculates remaining units once before rounding up to whole packs:
+
+1. **Gross demand minus existing supply:** On a two-stick dock build calling for **12 action buttons** (`gross = 12`) with **3 on hand**, `12 − 3 = 9` units remain. At **4 buttons per pack**, `9 ÷ 4` rounds up to **3 packs** (`12` units bought, **3 surplus**).
+2. **Manual order recorded:** Placing an order for **2 packs** commits `8` units (`2 × 4`) at their frozen pack size and pack price. `12 − 3 − 8 = 1` unit remains, which rounds up to **1 pack left** (`+3` surplus).
+3. **Partial receipt (never double-counted):** When 1 of those 2 ordered packs arrives, recording the partial receipt moves `4` units from committed to received (`4` committed + `4` received = `8` accounted units). Remaining demand stays **1 pack left**. Keep delivered packs out of **On hand** so they are never subtracted twice; **installed** hardware status stays tracked separately from received deliveries.
+4. **Cancellation preserves delivered packs:** Cancelling the remaining open pack keeps the `4` already-received units and releases the unreceived `4` units: `12 − 3 − 4 = 5` units remain → **2 packs left** (`+3` surplus).
+5. **Final receipt reaches zero demand:** Re-ordering those 2 packs and marking them received brings total supply to `3` on hand + `12` received = `15` units (**0 packs left**, **3 oversupply**). Exports then report an explicit **Zero remaining packs to buy** state while preserving the build revision and recorded order history.
+
+### Consolidated versus split delivered-cost comparison
+
+Comparing baskets offline evaluates exact pack rounding, per-item minimum pack counts, quantity price breaks, stock caps, discounts, per-supplier shipping, free-shipping thresholds, minimum-order shortfalls, tax and contingency without converting across currencies:
+
+- **Shipping-flip (consolidated wins):** Suppose Supplier A totals `$106.00` in merchandise with free shipping over `$100.00` (`$0.00` shipping → **`$106.00` delivered**). Splitting the same parts across Supplier A (`$56.00` + `$11.95` shipping) and Supplier B (`$42.00` + `$8.50` shipping) drops merchandise by `$8.00` to `$98.00`, but two shipping fees add `$20.45` for **`$118.45` delivered**. Consolidating at Supplier A saves **`$12.45` delivered** despite the higher item subtotal.
+- **Split wins:** If Supplier B instead beats Supplier A by `$26.00` on merchandise while charging `$8.50` shipping (and Supplier A already pays `$11.95` shipping below its threshold), splitting saves **`$17.50` delivered** after both shipping fees.
+- **Honest unknowns and separate currencies:** Quotes with blank prices, missing supplier shipping terms or mixed currencies (such as `USD` and `EUR`) are never assumed to be zero or auto-converted. Each currency stays in its own total, and suppliers below their minimum-order subtotal show the exact shortfall.
+
+### Preview substitutions without changing hardware fit
+
+Before applying a shopping plan, preview the exact per-line and per-supplier cost, pack and surplus deltas. Applying a basket updates selections reversibly in one step so **Undo** or restoring the previous quote reverts cleanly. Unverified substitutes, expired, retired or out-of-stock offers, incompatible units and mismatched hardware variants (such as `.110"` versus `.187"` quick disconnects or a different button bore) are held out of automatic comparison so a lower price never silently overrides electrical or mechanical compatibility.
+
+### Export complete supplier lists safely
+
+Both the **Procurement CSV** and the **Offline printable shopping sheet (HTML)** always export **every active requirement** in scope even when a status or search filter is active in the studio, and produce a clear **Zero remaining packs to buy** reconciliation when every line is covered or received.
+
+- **Shared design export (default):** Omits private quotes, supplier names and terms, order details, prices, currencies, notes and private URLs. Only neutral design requirements, canonical variants, positions and pack quantities appear.
+- **Private order list (explicit opt-in):** Adds selected supplier, SKU and options, quote source (`catalog-reference` or `private-quote`), gross need, on hand, kit credits, committed and received units, packs to buy, surplus, unit and pack prices, line subtotals, separate per-supplier shared charges (without double-counting item sums), quote date, unresolved reasons, recorded orders, build revision and validated `http://`/`https://` seller links. CSV cells neutralize spreadsheet formula prefixes (`=`, `+`, `-`, `@` and fullwidth equivalents), and HTML sheets escape all markup with zero external scripts or network calls.
+
+
 ## Price the cabinet electronics
 
 In **Cabinet** or **Combined**, compare the rows with [Electronics Studio](../../cabinet/electronics/). Attach a device to an existing part to keep its original row, price and stock. One supply with two output rails still counts as one supply. Check separately listed encoders, audio hardware and lighting against the assemblies you own.
