@@ -630,6 +630,7 @@ export async function assembleSite(output: string): Promise<void> {
     'procurement-demand.mjs',
     'procurement-baskets.mjs',
     'procurement-preview.mjs',
+    'procurement-output.mjs',
     'procurement-view.mjs',
   ]) {
     await copyModule(

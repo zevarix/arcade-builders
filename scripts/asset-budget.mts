@@ -387,6 +387,7 @@ export async function checkAssetBudget(output: string): Promise<void> {
   const procurementDemandBytes = (await stat(join(output, 'editor/procurement-demand.mjs'))).size;
   const procurementBasketsBytes = (await stat(join(output, 'editor/procurement-baskets.mjs'))).size;
   const procurementPreviewBytes = (await stat(join(output, 'editor/procurement-preview.mjs'))).size;
+  const procurementOutputBytes = (await stat(join(output, 'editor/procurement-output.mjs'))).size;
   const procurementViewBytes = (await stat(join(output, 'editor/procurement-view.mjs'))).size;
   const procurementCssBytes = (await stat(join(output, 'procurement.css'))).size;
   const clearanceDialog = (await stat(join(output, 'editor/clearance-dialog.mjs'))).size;
@@ -871,6 +872,8 @@ export async function checkAssetBudget(output: string): Promise<void> {
         procurementBasketsLimit: 28 * 1024,
         procurementPreviewBytes,
         procurementPreviewLimit: 24 * 1024,
+        procurementOutputBytes,
+        procurementOutputLimit: 24 * 1024,
         procurementViewBytes,
         procurementViewLimit: 40 * 1024,
         procurementCssBytes,
@@ -1080,6 +1083,10 @@ export async function checkAssetBudget(output: string): Promise<void> {
   assert.ok(
     procurementPreviewBytes <= 24 * 1024,
     'Lazy procurement substitution preview and apply engine exceeds 24 KiB',
+  );
+  assert.ok(
+    procurementOutputBytes <= 24 * 1024,
+    'Lazy procurement CSV and HTML export engine exceeds 24 KiB',
   );
   assert.ok(
     procurementViewBytes <= 40 * 1024,

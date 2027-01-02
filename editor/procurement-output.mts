@@ -591,8 +591,11 @@ export function buildProcurementExportModel(
       }.`
     : null;
 
+  const rawState = state ?? project.records?.procurement;
   const validState =
-    isPrivate && state !== undefined ? validateProcurementState(state) : emptyProcurementState();
+    isPrivate && rawState !== undefined
+      ? validateProcurementState(rawState)
+      : emptyProcurementState();
   const targetProject = isPrivate ? project : redactProjectForShare(project);
   const demand =
     isPrivate && opts.demandReport !== undefined

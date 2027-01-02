@@ -424,12 +424,35 @@ function purchases(
       }),
     );
   }
-  const privateCost = input('missing-private', 'checkbox');
-  const csv = button('Download missing items', () =>
-    download(missingCsv(p, privateCost.checked), 'text/csv;charset=utf-8', 'missing-items.csv'),
+  const proc = records.procurement;
+  const hasProc = Boolean(
+    proc &&
+    (proc.quotes.length || proc.suppliers.length || proc.orders.length || proc.selections.length),
   );
+  const privateCost = input('missing-private', 'checkbox');
+  const csv = button('Download missing items', () => {
+    if (!hasProc || !proc) {
+      download(missingCsv(p, privateCost.checked), 'text/csv;charset=utf-8', 'missing-items.csv');
+      return;
+    }
+    void import('./procurement-output.mjs')
+      .then(({ procurementCsv }) =>
+        download(
+          procurementCsv(p, proc, {
+            privacy: privateCost.checked ? 'private-order-list' : 'shared-design',
+            uiFilterActive: filter.value !== 'All items',
+            uiFilterDescription: filter.value !== 'All items' ? filter.value : undefined,
+          }),
+          'text/csv;charset=utf-8',
+          privateCost.checked ? 'procurement-order-list.csv' : 'missing-items.csv',
+        ),
+      )
+      .catch(() =>
+        download(missingCsv(p, privateCost.checked), 'text/csv;charset=utf-8', 'missing-items.csv'),
+      );
+  });
   csv.id = 'build-missing';
-  csv.disabled = !left.length;
+  csv.disabled = !left.length && !hasProc;
   const compare = openProcurement
     ? button('Compare & plan orders…', () => openProcurement(select.value || undefined, compare))
     : undefined;

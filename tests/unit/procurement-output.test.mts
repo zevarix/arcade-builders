@@ -3,9 +3,12 @@ import { readFile } from 'node:fs/promises';
 import { test } from 'node:test';
 import {
   emptyArtwork,
+  references,
   validateProject,
   type ArtProject,
 } from '../../.build/editor/editor/art-model.mjs';
+import { buildArtArchive, stageArtArchive } from '../../.build/editor/editor/art-archive.mjs';
+import { ArtSources } from '../../.build/editor/editor/art-sources.mjs';
 import { fromController } from '../../.build/editor/editor/art-state.mjs';
 import { wireGroups } from '../../.build/editor/editor/auto-wire-model.mjs';
 import { publicCopy, sharedProject } from '../../.build/editor/editor/build-privacy.mjs';
@@ -1237,4 +1240,134 @@ void test('multi-currency baskets and unknown supplier shipping stay separate an
 void test('parseProcurementCsv rejects unterminated quotes and ragged row lengths fail-closed', () => {
   assert.throws(() => parseProcurementCsv('"A","B"\r\n"unterminated'), /unterminated/i);
   assert.throws(() => parseProcurementCsv('"A","B"\r\n"only-one"'), /expected 2 columns/i);
+});
+
+void test('Default shareable ZIP strips records.procurement while explicit full backup ZIP round-trips completely', async () => {
+  const base = fromController(defaultDesign());
+  const demand = deriveProcurementDemand(base, emptyProcurementState());
+  const firstLine = required(demand.lines.find((l) => !l.excluded && l.packsToBuy !== null));
+  const secretSeller = 'Secret Boutique Arcade Desk';
+  const secretNote = 'PRIVATE-TOKEN-9942-DO-NOT-SHARE';
+  const secretUrl = 'https://private.example.test/quote/9942';
+
+  const orderState = recordOrder(emptyProcurementState(), {
+    id: 'ord-zip-1',
+    requirementId: firstLine.requirementId,
+    supplierId: 'secret-boutique',
+    supplierName: secretSeller,
+    sku: 'PRIV-SKU-9942',
+    unit: firstLine.unit,
+    packQty: 1,
+    packsOrdered: 1,
+    packPriceAtOrder: 17.25,
+    currency: 'USD',
+    orderedOn: '2027-01-02',
+    orderRef: 'PO-SECRET-9942',
+    notes: secretNote,
+  });
+
+  const procState = validateProcurementState({
+    version: 1,
+    quotes: [
+      makeQuote({
+        id: 'q-zip-secret',
+        requirementId: firstLine.requirementId,
+        supplierId: 'secret-boutique',
+        supplierName: secretSeller,
+        sku: 'PRIV-SKU-9942',
+        label: firstLine.label,
+        url: secretUrl,
+        unit: firstLine.unit,
+        packQty: 1,
+        currency: 'USD',
+        packPrice: 17.25,
+        notes: secretNote,
+      }),
+    ],
+    suppliers: [
+      validateSupplierTerms({
+        supplierId: 'secret-boutique',
+        supplierName: secretSeller,
+        currency: 'USD',
+        shipping: 9.5,
+        notes: secretNote,
+      }),
+    ],
+    orders: orderState.orders,
+    selections: [
+      {
+        requirementId: firstLine.requirementId,
+        acceptedQuoteId: 'q-zip-secret',
+        previousQuoteId: null,
+        locked: true,
+        excluded: false,
+      },
+    ],
+  });
+
+  const fullProject = await validateProject({
+    ...base,
+    records: { ...emptyRecords(), procurement: procState },
+  });
+
+  // Omitting explicit state argument: private export reads project.records.procurement, shared omits it!
+  const autoPrivateCsv = procurementCsv(fullProject, undefined, { privacy: 'private-order-list' });
+  const autoSharedCsv = procurementCsv(fullProject);
+  assert.ok(autoPrivateCsv.includes(secretSeller));
+  assert.ok(autoPrivateCsv.includes('PRIV-SKU-9942'));
+  assert.equal(autoSharedCsv.includes(secretSeller), false);
+  assert.equal(autoSharedCsv.includes(secretNote), false);
+  assert.equal(autoSharedCsv.includes(secretUrl), false);
+  assert.equal(autoSharedCsv.includes('PO-SECRET-9942'), false);
+
+  // 1. Default shareable ZIP (`publicCopy()`) strips 100% of procurement records.
+  const shareable = await sharedProject(fullProject, publicCopy());
+  const shareableZip = await buildArtArchive(shareable, references(shareable), new ArtSources());
+  const shareableBytes = Buffer.from(await shareableZip.arrayBuffer()).toString('utf8');
+  assert.equal(shareableBytes.includes(secretSeller), false);
+  assert.equal(shareableBytes.includes(secretNote), false);
+  assert.equal(shareableBytes.includes(secretUrl), false);
+  assert.equal(shareableBytes.includes('PO-SECRET-9942'), false);
+  const stagedShared = await stageArtArchive(
+    shareableZip,
+    validateProject,
+    references,
+    fromController,
+  );
+  assert.equal(stagedShared.project.records?.procurement, undefined);
+
+  // 2. Partial ZIP (`costs: true, notes: false`) keeps quotes/orders but strips ALL notes.
+  const costOnly = await sharedProject(fullProject, {
+    notes: false,
+    costs: true,
+    measurements: false,
+  });
+  const costOnlyZip = await buildArtArchive(costOnly, references(costOnly), new ArtSources());
+  const costOnlyBytes = Buffer.from(await costOnlyZip.arrayBuffer()).toString('utf8');
+  assert.equal(costOnlyBytes.includes(secretNote), false);
+  const stagedCostOnly = await stageArtArchive(
+    costOnlyZip,
+    validateProject,
+    references,
+    fromController,
+  );
+  assert.equal(stagedCostOnly.project.records?.procurement?.quotes.length, 1);
+  assert.equal(stagedCostOnly.project.records?.procurement?.quotes[0]?.notes, '');
+  assert.equal(stagedCostOnly.project.records?.procurement?.suppliers[0]?.notes, '');
+  assert.equal(stagedCostOnly.project.records?.procurement?.orders[0]?.notes, '');
+
+  // 3. Explicit full private backup ZIP (`notes: true, costs: true, measurements: true`) recovers completely!
+  const backupProj = await sharedProject(fullProject, {
+    notes: true,
+    costs: true,
+    measurements: true,
+  });
+  const backupZip = await buildArtArchive(backupProj, references(backupProj), new ArtSources());
+  const stagedBackup = await stageArtArchive(
+    backupZip,
+    validateProject,
+    references,
+    fromController,
+  );
+  assert.deepEqual(stagedBackup.project.records?.procurement, procState);
 });

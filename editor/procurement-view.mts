@@ -5,6 +5,7 @@
 // atomic reversible apply. Never performs remote checkout, live fetching, or auto-install.
 import type { ArtProject } from './art-model.mjs';
 import { $, errorMessage, loadStyles, showDialog } from './dom.mjs';
+import { download } from './downloads.mjs';
 import { button, node } from './legend-elements.mjs';
 import type { ProcurementBasket } from './procurement-baskets.mjs';
 import {
@@ -285,15 +286,45 @@ export async function openProcurementStudio(options: ProcurementStudioOptions): 
     status.classList.toggle('problem', problem);
   };
 
-  const csvBtn = button('Export CSV', () => {
-    if (options.onExport) options.onExport('csv', options.current());
-    else say('Apply the shopping plan, then export supplier CSV from Purchases or Documents.');
-  });
+  function triggerExport(kind: 'csv' | 'html'): void {
+    if (options.onExport) {
+      options.onExport(kind, options.current());
+      return;
+    }
+    const filterDesc = [filterPos, filterText.trim()].filter(Boolean).join(' · ');
+    const exportOpts = {
+      privacy: 'private-order-list' as const,
+      objective: draft.objective,
+      uiFilterActive: Boolean(filterDesc),
+      uiFilterDescription: filterDesc || undefined,
+    };
+    say(kind === 'csv' ? 'Preparing private supplier CSV…' : 'Preparing private printable sheet…');
+    void import('./procurement-output.mjs')
+      .then(({ procurementCsv, procurementSheetHtml }) => {
+        if (kind === 'csv') {
+          download(
+            procurementCsv(options.current(), draft, exportOpts),
+            'text/csv;charset=utf-8',
+            `procurement-order-list-${baselineRevision}.csv`,
+          );
+          say('Exported complete private supplier CSV (keep local; shareable copies omit quotes).');
+        } else {
+          download(
+            procurementSheetHtml(options.current(), draft, exportOpts),
+            'text/html;charset=utf-8',
+            `procurement-order-list-${baselineRevision}.html`,
+          );
+          say('Prepared complete private printable shopping sheet (keep local).');
+        }
+      })
+      .catch((e: unknown) => {
+        say(errorMessage(e), true);
+      });
+  }
+
+  const csvBtn = button('Export CSV', () => triggerExport('csv'));
   csvBtn.dataset['procurementExport'] = 'csv';
-  const htmlBtn = button('Print plan', () => {
-    if (options.onExport) options.onExport('html', options.current());
-    else say('Apply the shopping plan, then print private supplier sheets from Documents.');
-  });
+  const htmlBtn = button('Print plan', () => triggerExport('html'));
   htmlBtn.dataset['procurementExport'] = 'html';
 
   const cancelBtn = button('Cancel', () => {

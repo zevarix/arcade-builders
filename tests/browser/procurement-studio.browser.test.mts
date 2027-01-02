@@ -516,7 +516,7 @@ void test('Shopping & Procurement Studio full workflow: lazy-load, Shopping list
       'Procurement plan must survive browser save and reload identically',
     );
 
-    // 8. Dark theme 1440x900 screenshot & accessibility!
+    // 8. Dark theme 1440x900 screenshot, live CSV/HTML export downloads & accessibility!
     await page.click('#d-mode');
     assert.equal(await page.evaluate(() => document.documentElement.dataset['theme']), 'dark');
     await page.click('#art-studio');
@@ -529,6 +529,37 @@ void test('Shopping & Procurement Studio full workflow: lazy-load, Shopping list
       await procDialog.evaluate((el) => el.scrollWidth <= el.clientWidth + 1),
       'Procurement Studio overflowed horizontally at 1440x900 (dark)',
     );
+    const [csvDownload] = await Promise.all([
+      page.waitForEvent('download'),
+      page.click('[data-procurement-export="csv"]'),
+    ]);
+    assert.match(csvDownload.suggestedFilename(), /^procurement-order-list-[a-f0-9]+\.csv$/);
+    const csvStream = await csvDownload.createReadStream();
+    const csvChunks: Buffer[] = [];
+    for await (const chunk of csvStream) csvChunks.push(Buffer.from(chunk as Uint8Array));
+    const csvText = Buffer.concat(csvChunks).toString('utf8');
+    assert.ok(csvText.includes('Focus Attack'), 'Exported CSV must include Focus Attack supplier');
+    assert.ok(csvText.includes('Supplier charges'), 'Exported CSV must include supplier charges');
+
+    const [htmlDownload] = await Promise.all([
+      page.waitForEvent('download'),
+      page.click('[data-procurement-export="html"]'),
+    ]);
+    assert.match(htmlDownload.suggestedFilename(), /^procurement-order-list-[a-f0-9]+\.html$/);
+    const htmlStream = await htmlDownload.createReadStream();
+    const htmlChunks: Buffer[] = [];
+    for await (const chunk of htmlStream) htmlChunks.push(Buffer.from(chunk as Uint8Array));
+    const htmlText = Buffer.concat(htmlChunks).toString('utf8');
+    assert.ok(htmlText.includes('<!doctype html>'), 'Exported HTML must be standalone HTML5');
+    assert.ok(
+      htmlText.includes('Private order list.'),
+      'Exported HTML must disclose private scope',
+    );
+    assert.ok(
+      htmlText.includes('Focus Attack'),
+      'Exported HTML must include Focus Attack supplier',
+    );
+
     await checkAccessibility(page, 'Procurement Studio desktop dark');
     if (screenshotDir) {
       await mkdir(screenshotDir, { recursive: true });
