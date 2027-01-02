@@ -50,6 +50,12 @@ export function projectSummary(p: ArtProject) {
     amount(counts.parts, 'part note'),
     amount(counts.purchases, 'order'),
     amount(counts.service, 'service record'),
+    p.records?.procurement?.quotes.length
+      ? amount(p.records.procurement.quotes.length, 'supplier quote')
+      : '',
+    p.records?.procurement?.orders.length
+      ? amount(p.records.procurement.orders.length, 'tracked order')
+      : '',
     amount(p.cabinet?.review?.evidence.length ?? 0, 'review observation'),
   ];
   return parts.filter(Boolean).join(' · ');
@@ -69,6 +75,14 @@ function recordChanges(p: ArtProject, before: ArtProject, currentCabinet: ArtPro
     [changedRows(before.records?.parts, p.records?.parts), 'part note'],
     [changedRows(before.records?.purchases, p.records?.purchases), 'order'],
     [changedRows(before.records?.service, p.records?.service), 'service record'],
+    [
+      changedRows(before.records?.procurement?.quotes, p.records?.procurement?.quotes),
+      'supplier quote',
+    ],
+    [
+      changedRows(before.records?.procurement?.orders, p.records?.procurement?.orders),
+      'tracked order',
+    ],
     [
       // A cabinet import also replaces the separate cabinet of a standalone controller.
       p.cabinet ? changedRows(currentCabinet?.review?.evidence, p.cabinet.review?.evidence) : 0,

@@ -53,6 +53,7 @@ export const authoredStylesheets: readonly string[] = [
   'palette-picker.css',
   'catalog.css',
   'encoder-studio.css',
+  'procurement.css',
 ];
 export const minifiedStylesheets: readonly string[] = [
   'forms.css',
@@ -85,6 +86,7 @@ export const minifiedStylesheets: readonly string[] = [
   'artwork.css',
   'catalog.css',
   'encoder-studio.css',
+  'procurement.css',
 ];
 const minifiedStylesheetSet = new Set(minifiedStylesheets);
 const assets: readonly string[] = [
@@ -627,6 +629,8 @@ export async function assembleSite(output: string): Promise<void> {
     'procurement-model.mjs',
     'procurement-demand.mjs',
     'procurement-baskets.mjs',
+    'procurement-preview.mjs',
+    'procurement-view.mjs',
   ]) {
     await copyModule(
       'editor',

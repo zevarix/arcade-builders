@@ -77,11 +77,12 @@ export function ledger(
   mode: 'parts' | 'purchases' | 'service',
   save: Save,
   purchase?: string,
+  openProcurement?: (focusId?: string, trigger?: HTMLElement) => void,
 ) {
   const root = node('div', 'build-pane');
   const records = p.records ?? emptyRecords();
   const commit: Save = (r) => save(validateRecords(r));
-  if (mode === 'purchases') purchases(root, p, records, commit, purchase);
+  if (mode === 'purchases') purchases(root, p, records, commit, purchase, openProcurement);
   else {
     const { drawing, parts } = catalog(p, units());
     if (mode === 'service') service(root, parts, records, commit);
@@ -280,6 +281,7 @@ function purchases(
   records: BuildRecords,
   save: Save,
   purchase?: string,
+  openProcurement?: (focusId?: string, trigger?: HTMLElement) => void,
 ) {
   const { rows, unmatched, currency, scope } = procurement(p);
   const select = pick('purchase-item'),
@@ -301,7 +303,7 @@ function purchases(
     ),
   );
   function refresh() {
-    const selected = select.value || purchase;
+    const selected = select.value || (purchase === '__procurement__' ? '' : purchase);
     select.replaceChildren();
     let suppliers = 0;
     for (const [vendor, group] of groups) {
@@ -428,6 +430,10 @@ function purchases(
   );
   csv.id = 'build-missing';
   csv.disabled = !left.length;
+  const compare = openProcurement
+    ? button('Compare & plan orders…', () => openProcurement(select.value || undefined, compare))
+    : undefined;
+  if (compare) compare.id = 'build-open-procurement';
   root.append(
     node('h2', '', 'Purchases'),
     note(
@@ -437,6 +443,7 @@ function purchases(
         currency +
         '. Edit pricing and existing stock in Budget. Record total packs for the current order here. Ordered and received packs reduce this shopping list only.',
     ),
+    ...(compare ? [compare] : []),
     grid(field('Show purchases', filter), field('Item by supplier', select)),
     count,
     details,

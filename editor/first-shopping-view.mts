@@ -118,10 +118,17 @@ export function shoppingDialog(
           ' items · Print includes all items, hardware models and order quantities.'
         : 'No matching items. Clear the search or change the filter.';
   }
+  const compare = button('Compare suppliers & baskets…', () => {
+    dialog.close();
+    order('__procurement__');
+  });
+  compare.id = 'shopping-open-procurement';
+  const compareRow = node('div', 'shopping-filters');
+  compareRow.append(compare);
   search.oninput = render;
   body.append(filters, ...notes.map((note) => node('p', '', note)));
   if (plan.hardware.length) body.append(positions(plan));
-  body.append(controls, count, list);
+  body.append(compareRow, controls, count, list);
   const label = node('p', 'eyebrow', scope + ' · List ' + snapshot);
   dialog.append(label, title, body);
   dialog.onclose = () => dialog.remove();
