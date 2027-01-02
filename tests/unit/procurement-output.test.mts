@@ -1314,12 +1314,17 @@ void test('Default shareable ZIP strips records.procurement while explicit full 
   // Omitting explicit state argument: private export reads project.records.procurement, shared omits it!
   const autoPrivateCsv = procurementCsv(fullProject, undefined, { privacy: 'private-order-list' });
   const autoSharedCsv = procurementCsv(fullProject);
+  const parsedShared = parseProcurementCsv(autoSharedCsv);
   assert.ok(autoPrivateCsv.includes(secretSeller));
   assert.ok(autoPrivateCsv.includes('PRIV-SKU-9942'));
   assert.equal(autoSharedCsv.includes(secretSeller), false);
   assert.equal(autoSharedCsv.includes(secretNote), false);
-  assert.equal(autoSharedCsv.includes(secretUrl), false);
+  assert.equal(autoSharedCsv.includes('/quote/9942'), false);
   assert.equal(autoSharedCsv.includes('PO-SECRET-9942'), false);
+  assert.equal(
+    parsedShared.rows.some((r) => Boolean(r['URL'])),
+    false,
+  );
 
   // 1. Default shareable ZIP (`publicCopy()`) strips 100% of procurement records.
   const shareable = await sharedProject(fullProject, publicCopy());
@@ -1327,7 +1332,7 @@ void test('Default shareable ZIP strips records.procurement while explicit full 
   const shareableBytes = Buffer.from(await shareableZip.arrayBuffer()).toString('utf8');
   assert.equal(shareableBytes.includes(secretSeller), false);
   assert.equal(shareableBytes.includes(secretNote), false);
-  assert.equal(shareableBytes.includes(secretUrl), false);
+  assert.equal(shareableBytes.includes('/quote/9942'), false);
   assert.equal(shareableBytes.includes('PO-SECRET-9942'), false);
   const stagedShared = await stageArtArchive(
     shareableZip,
