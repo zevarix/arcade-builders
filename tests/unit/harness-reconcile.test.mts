@@ -332,8 +332,8 @@ void test('Matched Brook Gen-5 twin-stick dock wires cleanly, stays idempotent o
   assert.ok(p1Links.length > 0 && p2Links.length > 0);
   const p1Plugs = new Set(p1Links.map((l) => l.plug));
   const p2Plugs = new Set(p2Links.map((l) => l.plug));
-  assert.deepEqual([...p1Plugs], ['P1-J20']);
-  assert.deepEqual([...p2Plugs], ['P2-J20']);
+  assert.deepEqual([...p1Plugs], ['P1-J9']);
+  assert.deepEqual([...p2Plugs], ['P2-J9']);
   assert.equal(
     wiringChecks(pass1.nextWiring, wirePanels(base)).filter((c) => c.level === 'conflict').length,
     0,
@@ -1283,7 +1283,7 @@ void test('HIGH #3: proposeCatalogWiring rejects hard blockers & invalid/duplica
       groupId: required(dockGroups[0]).id,
       profileId: 'brook-gen5-full',
       harnessIds: ['brook-fighting-board-cable'],
-      plugPrefix: 'SHARED-J20',
+      plugPrefix: 'SHARED-J9',
     },
   ]);
   assert.equal(dockP1Only.holds.length, 0);
@@ -1292,7 +1292,7 @@ void test('HIGH #3: proposeCatalogWiring rejects hard blockers & invalid/duplica
       groupId: required(dockGroups[1]).id,
       profileId: 'brook-gen5-full',
       harnessIds: ['brook-fighting-board-cable'],
-      plugPrefix: 'shared-j20',
+      plugPrefix: 'shared-j9',
     },
   ]);
   assert.equal(dupDockPlug.changedCount, 0);
@@ -1736,19 +1736,19 @@ void test('PR #804 Thread #7: hybrid 20-pin + discrete-leads assigns supplementa
   const linkFor = (targetId: string): Link =>
     required(proposed.nextWiring.links.find((l) => l.target === targetId));
 
-  // Premade .110" buttons use J20 (and J4 for L3), with ground chain rooted on J20.
+  // Premade .110" buttons use J9 (and J4 for L3), with ground chain rooted on J9.
   for (const partId of ['b1', 'b2', 'b3', 'b4', 'b5', 'b6', 'coin', 'start']) {
     assert.match(
       linkFor(`controller:${partId}:input`).pin,
-      /^j-20pin-/,
-      `${partId} (.110") must map to J20`,
+      /^j9-/,
+      `${partId} (.110") must map to J9`,
     );
   }
-  assert.equal(linkFor('controller:l3-aux:input').pin, 'j-4pin-aux-4');
+  assert.equal(linkFor('controller:l3-aux:input').pin, 'j4-2');
   const premadeGndRoot = linkFor('controller:b1:ground');
-  assert.match(premadeGndRoot.pin, /^j-20pin-/);
+  assert.match(premadeGndRoot.pin, /^j9-/);
 
-  // Supplemental .187" buttons MUST use screw terminals for signals AND returns (never occupied J20!).
+  // Supplemental .187" buttons MUST use screw terminals for signals AND returns (never occupied J9!).
   const b7Sig = linkFor('controller:b7-il:input');
   const b8Sig = linkFor('controller:b8-il:input');
   assert.equal(b7Sig.pin, 'j-screw-4p');
@@ -1761,7 +1761,7 @@ void test('PR #804 Thread #7: hybrid 20-pin + discrete-leads assigns supplementa
   assert.equal(
     b8Gnd.via,
     b7Gnd.id,
-    'Second supplemental .187" ground must chain via screw ground root, not J20 ground root',
+    'Second supplemental .187" ground must chain via screw ground root, not J9 ground root',
   );
   assert.notEqual(b8Gnd.via, premadeGndRoot.id);
   assert.equal(
@@ -1780,7 +1780,7 @@ void test('PR #804 Thread #7: hybrid 20-pin + discrete-leads assigns supplementa
   ]);
   assert.equal(pass2.changedCount, 0);
 
-  // When screw terminals are unavailable/unverified, supplemental .187" buttons MUST be held (never placed on J20).
+  // When screw terminals are unavailable/unverified, supplemental .187" buttons MUST be held (never placed on J9).
   const noScrewBoard = createCatalogEncoder('brook-gen5-full', {
     id: deterministicGroupBoardId(group.id),
   });
@@ -1807,12 +1807,12 @@ void test('PR #804 Thread #7: hybrid 20-pin + discrete-leads assigns supplementa
       (l) => l.target.includes(':b7-il:') || l.target.includes(':b8-il:'),
     ),
     false,
-    'Supplemental .187" buttons must never be assigned to J20 when screw terminals are unavailable',
+    'Supplemental .187" buttons must never be assigned to J9 when screw terminals are unavailable',
   );
   assert.match(
     required(noScrewProp.nextWiring.links.find((l) => l.target === 'controller:b1:input')).pin,
-    /^j-20pin-/,
-    'Premade .110" buttons still wire cleanly to J20',
+    /^j9-/,
+    'Premade .110" buttons still wire cleanly to J9',
   );
 
   // When screw signal terminals exist but screw ground is unavailable, supplemental .187" buttons are STILL held.
@@ -2110,8 +2110,8 @@ void test('PR #804 Thread #10: locked ground with blank, missing, or non-ground 
   for (const invalidCase of [
     { label: 'blank pin', pin: '' },
     { label: 'missing pin', pin: 'missing-terminal-id' },
-    { label: 'signal pin', pin: 'j-20pin-13' },
-    { label: 'reserved power pin', pin: 'j-20pin-1' },
+    { label: 'signal pin', pin: 'j9-8' },
+    { label: 'reserved power pin', pin: 'j9-20' },
   ]) {
     const board = createCatalogEncoder('brook-gen5-full', { id: boardId });
     const badLockedGround: Link = {
@@ -2123,7 +2123,7 @@ void test('PR #804 Thread #10: locked ground with blank, missing, or non-ground 
       action: '',
       tag: 'LOCKED-GND',
       color: '#475569',
-      plug: 'J1-J20',
+      plug: 'J1-J9',
       route: [],
       length: 6,
       slack: 1,
@@ -2194,12 +2194,12 @@ void test('PR #804 Thread #10: locked ground with blank, missing, or non-ground 
     id: 'locked-valid-gnd',
     target: firstGndTarget.id,
     board: boardId,
-    pin: 'j-20pin-4',
+    pin: 'j9-17',
     via: '',
     action: '',
     tag: 'LOCKED-VALID-GND',
     color: '#475569',
-    plug: 'J1-J20',
+    plug: 'J1-J9',
     route: [],
     length: 6,
     slack: 1,

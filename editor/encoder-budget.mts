@@ -237,11 +237,11 @@ function scopeHelpers(project: ArtProject, scope: Scope) {
   };
 }
 
-type BoardHeader = 'j20' | 'j4' | 'screw';
+type BoardHeader = 'j9' | 'j4' | 'screw';
 
 function headerOf(termId: string): BoardHeader | undefined {
-  if (termId.startsWith('j-20pin-')) return 'j20';
-  if (termId.startsWith('j-4pin-aux-')) return 'j4';
+  if (termId.startsWith('j9-')) return 'j9';
+  if (termId.startsWith('j4-')) return 'j4';
   if (termId.startsWith('j-screw-')) return 'screw';
   return undefined;
 }
@@ -327,7 +327,7 @@ function collectBoardCoverage(
     if (!header || isDiscretePlug(link.plug) || isDisconnectBlocked(link, header)) continue;
 
     const isSig = target.kind === 'signal';
-    if (header === 'j20') {
+    if (header === 'j9') {
       if (!has20) continue;
       if (isSig) {
         if (!usedSignalPins.has(term.id)) {

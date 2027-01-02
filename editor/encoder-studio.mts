@@ -3,6 +3,7 @@
 // compatibility matrix, harness & adapter matching, 3D placement summary, removable-module
 // USB disconnect tracing, and non-mutating Preview -> Cancel / Apply wiring commits.
 
+import { GEN5_HEADER_NOTE } from './encoder-brook.mjs';
 import type { ArtProject } from './art-model.mjs';
 import { isLocked, wireGroups, type WireGroup } from './auto-wire-model.mjs';
 import { $, loadStyles, showDialog } from './dom.mjs';
@@ -317,7 +318,7 @@ export async function openEncoderStudio(
   const plugInput = node('input');
   plugInput.id = 'es-plug-prefix';
   plugInput.maxLength = 48;
-  plugInput.placeholder = 'Automatic per station (e.g. P1-J20)';
+  plugInput.placeholder = 'Automatic per station (e.g. P1-J9)';
   plugInput.value = state.plugPrefix;
   plugInput.oninput = () => {
     state.plugPrefix = plugInput.value;
@@ -461,7 +462,7 @@ export async function openEncoderStudio(
     encFragments[0]?.append(
       badge(
         inspection.hasVerifiedPinout
-          ? 'Verified pinout'
+          ? 'Documented pinout'
           : 'Unverified pinout — holds unlocked leads',
         inspection.hasVerifiedPinout ? 'ok' : 'warn',
       ),
@@ -485,19 +486,17 @@ export async function openEncoderStudio(
         ),
       );
     }
-    if (profile.kind === 'brook' && profile.formFactor === 'full-size') {
+    if (profile.id === 'brook-gen5-full' && inspection.hasVerifiedPinout) {
       encFragments.push(
         callout(
-          '20-pin numbering note (Brook/OSC vs Focus Attack)',
+          'Brook Gen-5 · J9 and J4',
           [
-            'Brook/OSC numbers Pins 1–2 at +5V VCC while Focus Attack numbers VCC at Pins 19–20; always confirm the VCC/empty-end key on the physical PCB.',
+            GEN5_HEADER_NOTE,
+            'J4 contacts 1–4 are TP, L3, R3 and ground. Confirm the revision before wiring.',
           ],
           'info',
         ),
       );
-    }
-    if (profile.conflicts.length) {
-      encFragments.push(callout('Model conflicts & cautions', profile.conflicts, 'conflict'));
     }
     if (inspection.conflicts.length || inspection.unknowns.length) {
       encFragments.push(
@@ -513,7 +512,14 @@ export async function openEncoderStudio(
     }
     const pinRows = inspection.rows.map((r) => [
       r.connectorId,
-      r.pinCode + (r.visualSide ? ` (${r.visualSide})` : ''),
+      r.pinCode +
+        (r.connectorId === 'j-20pin' && r.headerRow
+          ? r.headerRow === 1
+            ? ' (top)'
+            : ' (bottom)'
+          : r.visualSide
+            ? ` (${r.visualSide})`
+            : ''),
       r.signalLabel,
       r.role,
       r.status,

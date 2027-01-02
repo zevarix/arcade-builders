@@ -3,7 +3,7 @@
 // and discrete leads against exact catalog switch terminals without silent conversion,
 // speculative pinouts, cross-player ground chains, or duplicate budget allowances.
 
-import { getBrookBoardSpec } from '../hardware/brook-encoders.mjs';
+import { getBrookBoardSpec, hasBrookPinoutEvidence } from '../hardware/brook-encoders.mjs';
 import { supplierCatalog } from '../hardware/supplier-catalog.mjs';
 import type {
   PartVariant,
@@ -436,7 +436,7 @@ function resolveEncoderCapabilities(encoderVariantId: string): EncoderCapabiliti
     return {
       known: true,
       manual: false,
-      pinoutVerified: isFull && brook.mountingEvidence.layoutDrawingEvidenceId !== null,
+      pinoutVerified: hasBrookPinoutEvidence(brook),
       label: brook.model,
       breakoutRequired: brook.breakoutOrSolderingRequired,
       hasGpioHeader: false,

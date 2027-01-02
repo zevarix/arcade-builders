@@ -804,7 +804,7 @@ function brookVariant(b: EncoderIdentity): BrookBoardProfile | 'brook-unknown' |
     }
   }
   const text = [b.revision, b.name, b.source, b.firmware].join(' ').toLowerCase();
-  const has20Pin = b.terminals.some((t) => t.id.startsWith('j-20pin-'));
+  const has20Pin = b.terminals.some((t) => t.id.startsWith('j9-') || t.id.startsWith('j-20pin-'));
   const isMini =
     b.terminals.some((t) => t.id.startsWith('pads-main-')) || (!has20Pin && /\bmini\b/.test(text));
   if (

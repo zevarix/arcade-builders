@@ -1154,6 +1154,17 @@ void test('matchBoard blocks mismatched Brook variants and cross-family Brook/Pi
         t.status === 'unknown' ? { ...t, status: 'available' as const } : t,
       ),
     };
+    // Exercise the identity check with a complete test harness even on a Gen-5W.
+    // Its unverified contacts no longer inherit the Gen-5 ground positions.
+    if (!verifiedEnc.terminals.some((t) => t.kind === 'ground')) {
+      verifiedEnc.terminals.push({
+        id: 'fixture-ground',
+        gpio: '',
+        label: 'Test return',
+        kind: 'ground',
+        status: 'available',
+      });
+    }
     const signalPins = verifiedEnc.terminals.filter(
       (t) => t.kind === 'signal' && t.status === 'available',
     );

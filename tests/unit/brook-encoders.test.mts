@@ -8,6 +8,7 @@ import {
   brookParts,
   brookVariants,
   getBrookBoardSpec,
+  hasBrookPinoutEvidence,
   verifyBrookModelIsolation,
   type BrookBoardSpec,
 } from '../../hardware/brook-encoders.mts';
@@ -73,6 +74,24 @@ void test('Brook evidence, parts, and variants validate cleanly under validateSu
   assert.equal(getBrookBoardSpec('brook-fighting-board-cable'), undefined);
   assert.equal(getBrookBoardSpec('unknown-board'), undefined);
   assert.deepEqual(verifyBrookModelIsolation(), []);
+});
+
+void test('Only reviewed electrical evidence qualifies the full-size Brook Gen-5 pin map', () => {
+  const gen5 = brookBoardSpecs['brook-gen5-full'];
+  assert.equal(hasBrookPinoutEvidence({ ...gen5, evidenceIds: ['ev-brook-gen5-layout'] }), false);
+  assert.equal(
+    hasBrookPinoutEvidence({
+      ...gen5,
+      mountingEvidence: { ...gen5.mountingEvidence, layoutDrawingEvidenceId: null },
+    }),
+    true,
+  );
+  for (const spec of Object.values(brookBoardSpecs)) {
+    assert.equal(
+      hasBrookPinoutEvidence({ ...spec, evidenceIds: gen5.evidenceIds }),
+      spec.variantId === 'brook-gen5-full',
+    );
+  }
 });
 
 void test('platform support is isolated per model without PS4, Xbox Series X|S, Switch, or Steam Deck leakage', () => {

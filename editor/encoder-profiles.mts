@@ -6,11 +6,23 @@ import {
   BROOK_BOARD_VARIANT_IDS,
   BROOK_PLATFORM_IDS,
   brookBoardSpecs,
+  hasBrookPinoutEvidence,
   isBrookBoardVariantId,
   type BrookBoardSpec,
   type BrookBoardVariantId,
 } from '../hardware/brook-encoders.mjs';
 import { validateSafeText } from '../hardware/supplier-schema.mjs';
+import {
+  brookHeaderContacts,
+  matchesBrookContact,
+  protectBrookContacts,
+  isLegacyBrookPin,
+  GEN5_HEADER_NOTE,
+  GEN5_FRONT,
+  GEN5_UNDERSIDE,
+  FULL_UNVERIFIED_REASON,
+  FULL_UNVERIFIED_REVIEW,
+} from './encoder-brook.mjs';
 import { isLocked } from './auto-wire-model.mjs';
 import { gpEncoder } from './wire-presets.mjs';
 import {
@@ -312,21 +324,13 @@ const MAX_META_ARRAY = 16;
 const MINI_REASON =
   'Mini solder-pad pinout requires physical or breakout verification before auto-assign.';
 const MINI_REVIEW = 'Verify physical Mini PCB or breakout schematic; map manually.';
-const FULL_UNVERIFIED_REASON =
-  '20-pin cable listed, but no model layout drawing or pin verification exists — confirm physical PCB silkscreen before auto-assign.';
-const FULL_UNVERIFIED_REVIEW = 'Confirm physical PCB silkscreen and pinout before wiring.';
 const GEN5W_SCREW_REASON = 'Gen-5W docs do not confirm populated screw terminals or pin order.';
-const GEN5W_SCREW_REVIEW = 'Verify whether screw terminals are fitted, or use J20/J4.';
-const J20_KEY_NOTE =
-  'Brook/OSC Pins 1–2 = +5V VCC; Focus Attack numbers VCC as 19–20 — confirm PCB key';
-const J20_HEADER_LABEL = `2×10 20-Pin Header (2.54 mm; ${J20_KEY_NOTE})`;
-const J20_ORIENTATION_NOTE = `${J20_KEY_NOTE}.`;
+const GEN5W_SCREW_REVIEW = 'Verify the connectors fitted to the physical PCB.';
 const SCREW_SILKSCREEN_NOTE =
   'Match PCB silkscreen label directly; strip order varies by revision and is not numbered 1..21.';
 const UNDERSIDE_SILKSCREEN_NOTE = 'Underside: unnumbered block not reversed; match PCB silkscreen.';
 const UNDERSIDE_NOTICE =
-  'Underside view: dual-row columns mirrored horizontally, numbered single-row headers reversed, unnumbered silkscreen matched directly. Confirm Pin 1 / VCC key.';
-const FRONT_USB_RIGHT = 'Component side, USB-B on right short edge (';
+  'Underside view: the connector layout is mirrored left to right. Pin numbers stay with their contacts. Match screw terminals to their printed labels.';
 const NO_SW = 'never assign switches.';
 const SOLD_SEP = ' (sold separately).';
 const PICO_HDR = '2×20 Raspberry Pi Pico R3 Header';
@@ -334,14 +338,9 @@ const PICO_HID = 'GP2040-CE XInput / HID USB mode';
 const MANUAL_TERM = 'Manual / Custom Terminals';
 const STICK_EMU = 'LS/DPAD/RS stick emulation is mutually exclusive digital switching, not ';
 
-const MODE_AL = 'Active-low digital ';
-const MODE_DIR = `${MODE_AL}switch (LS/DPAD/RS)`;
-const MODE_ACT = `${MODE_AL}action switch`;
-const MODE_OPT = `${MODE_AL}option switch`;
 const MODE_GND = 'Common ground';
 const MODE_VCC = 'Reserved +5V supply rail';
 const LABEL_VCC = 'VCC (+5V Reserved)';
-const LABEL_GND = 'GND (Common)';
 const REASON_VCC = `Reserved +5V VCC pin; ${NO_SW}`;
 const REVIEW_VCC = 'Leave unused for passive switches or verify +5V limits physically.';
 
@@ -582,48 +581,18 @@ function validateMeta(raw: unknown): EncoderCatalogMeta {
   return out;
 }
 
-// Exact official Brook Fighting Board / OSC H1 2×10 20-pin header pinout
-// (Pins 1–2 at +5V VCC end; Focus Attack's 20-pin harness guide numbers from the directional end).
-// Compact tuple specs: [pin, label, canonicalAction, role?, mode?]
-const BROOK_20PIN: readonly (readonly [number, string, string | null, TerminalRole?, string?])[] = [
-  [1, LABEL_VCC, null, 'power', MODE_VCC],
-  [2, LABEL_VCC, null, 'power', MODE_VCC],
-  [3, LABEL_GND, null, 'ground', MODE_GND],
-  [4, LABEL_GND, null, 'ground', MODE_GND],
-  [5, '4K (L2 / LT / ZL)', '4K'],
-  [6, '3K (R2 / RT / ZR)', '3K'],
-  [7, '2K (Circle / B / A)', '2K'],
-  [8, '1K (Cross / A / B)', '1K'],
-  [9, LABEL_GND, null, 'ground', MODE_GND],
-  [10, '4P (L1 / LB / L)', '4P'],
-  [11, '3P (R1 / RB / R)', '3P'],
-  [12, '2P (Triangle / Y / X)', '2P'],
-  [13, '1P (Square / X / Y)', '1P'],
-  [14, 'Start / Options', 'START', 'signal', MODE_OPT],
-  [15, 'Home / PS', 'HOME', 'signal', MODE_OPT],
-  [16, 'Select / Share', 'SELECT', 'signal', MODE_OPT],
-  [17, 'Left', 'LEFT', 'signal', MODE_DIR],
-  [18, 'Right', 'RIGHT', 'signal', MODE_DIR],
-  [19, 'Down', 'DOWN', 'signal', MODE_DIR],
-  [20, 'Up', 'UP', 'signal', MODE_DIR],
-];
-
-const BROOK_4PIN: readonly (readonly [number, string, string | null, TerminalRole?])[] = [
-  [1, 'GND (Aux)', null, 'ground'],
-  [2, 'TP / Touchpad', 'TP'],
-  [3, 'R3', 'R3'],
-  [4, 'L3', 'L3'],
-];
-
 const BROOK_SCREW_SIGNALS =
   'Up Down Left Right 1P 2P 3P 4P 1K 2K 3K 4K Start Select Home Turbo L3 R3 TP'.split(' ');
 
 function brookSourceRev(spec: BrookBoardSpec): string {
+  const electrical = hasBrookPinoutEvidence(spec)
+    ? ', ev-brook-gen5-pinout · Gen-5 guide 202508V4 p. 2'
+    : '';
   const layout =
     spec.mountingEvidence.layoutDrawingEvidenceId !== null
       ? `, ${spec.mountingEvidence.layoutDrawingEvidenceId}`
       : '; no model-specific layout drawing';
-  return `${spec.model} (${spec.evidenceIds[0] ?? spec.variantId}${spec.mpn ? `, MPN ${spec.mpn}` : ''}${layout})`;
+  return `${spec.model} (${spec.evidenceIds[0] ?? spec.variantId}${spec.mpn ? `, MPN ${spec.mpn}` : ''}${layout}${electrical})`;
 }
 
 function brookFirmwareNote(spec: BrookBoardSpec): string {
@@ -673,65 +642,13 @@ function buildBrookTerminals(spec: BrookBoardSpec): readonly DocumentedTerminalS
     ];
   }
 
-  const pinoutVerified = spec.mountingEvidence.layoutDrawingEvidenceId !== null;
+  const pinoutVerified = hasBrookPinoutEvidence(spec);
   const unverifiedHold = pinoutVerified
     ? undefined
     : { reason: FULL_UNVERIFIED_REASON, manualReviewPath: FULL_UNVERIFIED_REVIEW };
   const docStatus: TerminalDocStatus = pinoutVerified ? 'documented' : 'unknown';
 
-  const rows: DocumentedTerminalSpec[] = [];
-  for (const [pin, label, action, rawRole, rawMode] of BROOK_20PIN) {
-    const role: TerminalRole = rawRole ?? 'signal';
-    const isPwr = role === 'power';
-    rows.push(
-      makeSpec(
-        `j-20pin-${pin}`,
-        'j-20pin',
-        J20_HEADER_LABEL,
-        pin,
-        `J20-${pin}`,
-        label,
-        role,
-        role === 'ground' || isPwr ? role : 'signal',
-        isPwr ? 'reserved' : docStatus,
-        rawMode ?? MODE_ACT,
-        rev,
-        fw,
-        {
-          ...(action !== null ? { canonicalAction: action } : {}),
-          headerRow: Math.ceil(pin / 2),
-          headerSide: pin % 2 === 1 ? 'left' : 'right',
-          ...(isPwr
-            ? { reason: REASON_VCC, manualReviewPath: REVIEW_VCC }
-            : (unverifiedHold ?? {})),
-        },
-      ),
-    );
-  }
-
-  for (const [pin, label, action, rawRole] of BROOK_4PIN) {
-    const role: TerminalRole = rawRole ?? 'signal';
-    rows.push(
-      makeSpec(
-        `j-4pin-aux-${pin}`,
-        'j-4pin-aux',
-        '4-Pin L3/R3/Touchpad JST PH Header (2.0 mm)',
-        pin,
-        `J4-${pin}`,
-        label,
-        role,
-        role === 'ground' ? 'ground' : 'signal',
-        docStatus,
-        role === 'ground' ? MODE_GND : `${MODE_AL}aux switch`,
-        rev,
-        fw,
-        {
-          ...(action !== null ? { canonicalAction: action } : {}),
-          ...(unverifiedHold ?? {}),
-        },
-      ),
-    );
-  }
+  const rows = brookHeaderContacts(pinoutVerified, rev, fw);
 
   if (spec.hasScrewTerminals === true) {
     const screwLabel = 'Solderless Screw Terminal Blocks (Silkscreen Labels; Unnumbered)';
@@ -903,7 +820,7 @@ function buildBrookTerminals(spec: BrookBoardSpec): readonly DocumentedTerminalS
 function buildBrookProfile(variantId: BrookBoardVariantId): EncoderProfile {
   const spec = brookBoardSpecs[variantId];
   const isMini = spec.formFactor === 'mini';
-  const pinoutVerified = !isMini && spec.mountingEvidence.layoutDrawingEvidenceId !== null;
+  const pinoutVerified = hasBrookPinoutEvidence(spec);
   const revision = isMini
     ? `${variantId} · mini ${spec.dimensionsMm.width}×${spec.dimensionsMm.depth} mm · solder pads`
     : `${variantId}${spec.mpn ? ` · MPN ${spec.mpn}` : ''} · ${spec.dimensionsMm.width}×${spec.dimensionsMm.depth} mm${spec.wireless ? ' · wireless' : ''}`;
@@ -926,11 +843,13 @@ function buildBrookProfile(variantId: BrookBoardVariantId): EncoderProfile {
     pinOrderFront: isMini
       ? 'Solder pads only (40.64×40.64 mm). Verify pad numbering physically.'
       : pinoutVerified
-        ? `${FRONT_USB_RIGHT}matching gen-5-layout.png; verify orientation on physical PCB)`
-        : `${FRONT_USB_RIGHT}verify PCB orientation; no layout drawing)`,
+        ? GEN5_FRONT
+        : 'Unverified orientation. Confirm the exact board and connector markings.',
     pinOrderUnderside: isMini
       ? 'Underside Mini pads: verify against physical PCB silkscreen.'
-      : `Underside (USB-B left): J20 mirrors columns (even 2–20 left, odd 1–19 right; ${J20_KEY_NOTE}); J4 reverses 4–1; match screw silkscreen directly.`,
+      : pinoutVerified
+        ? GEN5_UNDERSIDE
+        : 'Unverified underside. Confirm the exact board and connector markings.',
     commonGround: !isMini,
     hasVerifiedPinout: pinoutVerified,
     breakoutOrSolderingRequired: spec.breakoutOrSolderingRequired,
@@ -956,8 +875,8 @@ function buildBrookProfile(variantId: BrookBoardVariantId): EncoderProfile {
               : null,
       dualRow: c.id === 'j-20pin',
       notes:
-        c.id === 'j-20pin'
-          ? `${c.notes} ${J20_ORIENTATION_NOTE}`
+        c.id === 'j-20pin' && pinoutVerified
+          ? `${c.notes} ${GEN5_HEADER_NOTE}`
           : c.id === 'j-screw-terminals' && spec.hasScrewTerminals === true
             ? SCREW_SILKSCREEN_NOTE
             : c.notes,
@@ -1169,7 +1088,7 @@ function detectId(encoder: Encoder): EncoderProfileId {
   ) {
     return 'gp2040-pico-r3';
   }
-  if (encoder.terminals.some((t) => t.id.startsWith('j-20pin-'))) {
+  if (encoder.terminals.some((t) => t.id.startsWith('j9-') || isLegacyBrookPin(t.id))) {
     if (encoder.terminals.some((t) => t.id === 'j-battery-1') || encoder.source.includes('gen5w'))
       return 'brook-gen5w-full';
     if (encoder.source.includes('gen5x')) return 'brook-gen5x-full';
@@ -1180,6 +1099,16 @@ function detectId(encoder: Encoder): EncoderProfileId {
     if (encoder.source.includes('gen5series')) return 'brook-gen5-mini';
   }
   return 'manual-encoder';
+}
+
+export function validateBrookContacts(board: Encoder): void {
+  protectBrookContacts(board, profiles[detectId(board)]);
+}
+
+export function hasLegacyBrookPins(board: Encoder): boolean {
+  return (
+    detectId(board).startsWith('brook-') && board.terminals.some((t) => isLegacyBrookPin(t.id))
+  );
 }
 
 function createBoard(profileId: EncoderProfileId, options: CreateCatalogEncoderOptions): Encoder {
@@ -1256,7 +1185,17 @@ function orientRows(
 
   for (const cid of connOrder) {
     const bucket = byConn.get(cid) ?? [];
-    if (bucket.some((r) => r.headerRow !== undefined && r.visualSide !== undefined)) {
+    // J9 lies horizontally. Flipping the PCB reverses each row, never swaps the rows.
+    if (cid === 'j-20pin' && bucket.some((r) => r.headerRow !== undefined)) {
+      const direction = orientation === 'front' ? -1 : 1;
+      ordered.push(
+        ...bucket.sort(
+          (a, b) =>
+            (a.headerRow ?? 0) - (b.headerRow ?? 0) ||
+            direction * ((a.pinNumber ?? 0) - (b.pinNumber ?? 0)),
+        ),
+      );
+    } else if (bucket.some((r) => r.headerRow !== undefined && r.visualSide !== undefined)) {
       const byRow = new Map<
         number,
         {
@@ -1364,7 +1303,8 @@ function inspectTerminals(
   const boardProvenanceMissing =
     board !== undefined &&
     (!board.source.trim() || !board.order.trim() || board.terminals.length === 0);
-  const hasVerifiedPinout = profile.hasVerifiedPinout && !boardProvenanceMissing;
+  const legacyBrook = board !== undefined && hasLegacyBrookPins(board);
+  const hasVerifiedPinout = profile.hasVerifiedPinout && !boardProvenanceMissing && !legacyBrook;
 
   let baseRows: InspectedTerminalRow[];
 
@@ -1393,7 +1333,7 @@ function inspectTerminals(
       const byPin = !codeKey ? specByPin.get(idx + 1) : undefined;
       const spec =
         specById.get(t.id) ??
-        (codeKey ? specByCode.get(codeKey) : undefined) ??
+        (codeKey && !legacyBrook ? specByCode.get(codeKey) : undefined) ??
         (byPin !== undefined && t.label.startsWith(`${idx + 1} · `) ? byPin : undefined);
       const docStatus: TerminalDocStatus = t.status === 'available' ? 'documented' : t.status;
       const role: TerminalRole =
@@ -1407,6 +1347,20 @@ function inspectTerminals(
             : t.kind);
       const dupCode = Boolean(codeKey && (codeCounts.get(codeKey) ?? 0) > 1);
       const dupLabel = Boolean(labelKey && (labelCounts.get(labelKey) ?? 0) > 1);
+      const mismatch =
+        profile.kind === 'brook' && spec !== undefined && !matchesBrookContact(t, spec);
+      if (mismatch) {
+        pushIssue(
+          conflicts,
+          'unknown-pin',
+          'conflict',
+          spec.connectorId,
+          boardName + ' · Contact ID, code or wire type disagrees with the Brook pinout.',
+          'Check the connector against the board and restore the documented terminal.',
+          t.id,
+          spec.pinCode,
+        );
+      }
       const reservedOverridden =
         spec !== undefined &&
         (spec.status === 'reserved' ||
@@ -1448,7 +1402,10 @@ function inspectTerminals(
       const customPinNumber = customPinMatch?.[1] !== undefined ? Number(customPinMatch[1]) : null;
       const rowStatus: TerminalDocStatus = reservedOverridden
         ? 'reserved'
-        : !spec || boardProvenanceMissing || (!hasVerifiedPinout && docStatus === 'documented')
+        : mismatch ||
+            !spec ||
+            boardProvenanceMissing ||
+            (!hasVerifiedPinout && docStatus === 'documented')
           ? 'unknown'
           : docStatus;
       const fallbackSpec =
@@ -1522,12 +1479,16 @@ function inspectTerminals(
       'missing-pinout',
       'unknown',
       profile.connectors[0]?.id ?? 'custom',
-      profile.kind === 'brook' && !profile.hasVerifiedPinout
-        ? `${boardName} · ${brookUnverifiedReason(profile)}`
-        : `${boardName} · Missing verified pinout, source, or pin order.`,
-      profile.kind === 'brook' && !profile.hasVerifiedPinout
-        ? brookUnverifiedReview(profile)
-        : 'Record board source, pin order, and verified terminals.',
+      legacyBrook
+        ? boardName + ' · HOLD. This saved board uses obsolete pin numbers.'
+        : profile.kind === 'brook' && !profile.hasVerifiedPinout
+          ? `${boardName} · ${brookUnverifiedReason(profile)}`
+          : `${boardName} · Missing verified pinout, source, or pin order.`,
+      legacyBrook
+        ? 'Review the new wiring proposal and recheck every locked lead against the board.'
+        : profile.kind === 'brook' && !profile.hasVerifiedPinout
+          ? brookUnverifiedReview(profile)
+          : 'Record board source, pin order, and verified terminals.',
     );
   }
 

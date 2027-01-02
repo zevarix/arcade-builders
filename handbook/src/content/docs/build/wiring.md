@@ -50,35 +50,42 @@ Use [Print cuts and labels](../../studio/wiring/#print-cuts-and-labels) to group
 
 ## Wire a Brook Gen-5 fighting board
 
-Full-size Brook boards — **Gen-5** (`brook-gen5-full`, MPN `ZPM0054`), **Gen-5X** (`brook-gen5x-full`) and **Gen-5W** (`brook-gen5w-full`) — ship as bare PCBs without a wiring harness or USB cable in the box. Only full-size `brook-gen5-full` links the official [`gen-5-layout.png`](https://www.brookaccessory.com/products/gen5series/images/gen-5-layout.png) drawing; **Gen-5X** and **Gen-5W** pinouts and mounting dimensions remain **unverified** (never inheriting `gen-5-layout.png` and holding automatic pin assignment and electrical harness sign-off until confirmed physically). Confirm silkscreen markings physically on every board before wiring, and keep software plans distinct from physical continuity tests and console trials (`physicalHostTrial: not-tested`).
+The full-size **Gen-5** (`brook-gen5-full`, model `ZPM0054`) uses the J9 and J4 assignments below. Order the wiring harness and USB cable separately. The **Gen-5X** and **Gen-5W** have separate profiles. Leave their pin assignments on hold until independently verified. The Mini boards use solder pads.
+
+**Check older plans before wiring.** Previous diagrams and wire labels called the 20-pin connector J20 and counted from the supply end. Older Brook contacts open on **HOLD**. In Encoder Studio, preview the corrected profile for each stick and recheck any locked or installed leads individually. Match the assignments against the physical board and replace affected labels. Keep the board unplugged during inspection. Never reverse a cable just to match a number.
 
 ### Read front and underside 20-pin orientation
 
-![Component-side front view and horizontally mirrored underside view of the Brook 20-pin header with +5V VCC reserved pins and Focus Attack numbering callout.](../../../assets/diagrams/board-orientation-pins.svg)
+![Brook Gen-5 front and underside with J9 pin 1 at Up, J9 pins 19 and 20 at +5 V, and J4 pin 1 at TP.](../../../assets/diagrams/board-orientation-pins.svg)
 
-With the component side facing up and the USB-B socket on the right short edge, the 2×10 20-pin header (`2.54 mm` / `.100"` pitch) puts odd pins (`1–19`) in the left column and even pins (`2–20`) in the right column. Flipping the board over to wire behind a panel mirrors the left and right columns horizontally (swapping odd and even pins in every row) while keeping each pin's physical number unchanged.
+**J9 pins 1 and 2 are Up and Down. J9 pins 19 and 20 carry +5 V.** Leave both supply contacts unused for passive switches. Never connect either one to a switch or ground.
 
-- **Numbering caution (Brook/OSC vs Focus Attack):** Brook and OpenStickCommunity number **Pins 1–2 at the +5V VCC end**, whereas [Focus Attack's 20-pin harness guide](https://focusattack.com/20-pin-joystick-button-harness/) numbers from the directional end (**Pins 19–20 = +5V VCC**, left unused). Always verify the **+5V VCC** / empty-end key printed on your physical PCB before seating a 20-pin plug, and **never connect passive switches or grounds to +5V VCC**.
-- **Screw-terminal silkscreen caution:** On full-size Gen-5 and Gen-5X boards, screw-terminal strip order varies by revision and is unnumbered. Match each discrete wire directly to the silkscreen label printed beside the screw cage (`Up`, `Down`, `Left`, `Right`, `1P`–`4P`, `1K`–`4K`, `Start`, `Select`, `Home`, `Turbo`, `L3`, `R3`, `TP`, `GND`) rather than counting positions. On **Gen-5W**, official specifications do not confirm whether screw terminals are populated — inspect the physical PCB before planning screw-terminal leads.
+1. Hold the **component side** toward you, screw terminals at the top and USB-B on the right. Find the two-row **J9** header along the lower left edge. Its pitch is 2.54 mm (.100"). The upper-right contact is pin 1. The contact directly below it is pin 2.
+2. Read the pairs **from right to left**. Odd numbers stay in the upper row and even numbers in the lower row. The far left pair carries +5 V. Check the board markings and the empty supply positions on the matching harness.
+3. Turn the board over **left to right**, keeping the top edge at the top. On the **underside**, USB-B is on the left and J9 is at the lower right. Read the same pairs from **left to right**, starting with pin 1 above pin 2. Each pin retains its number and function.
 
-<div class="hardware-dimension-table" role="region" aria-label="Brook and OSC 20-pin header pinout" tabindex="0">
+<div class="hardware-dimension-table" role="region" aria-label="Full-size Brook Gen-5 J9 pin pairs in order from pin 1" tabindex="0">
 
-| Row | Front left (Odd pin)         | Front right (Even pin)           | Underside left → right | Role & caution                                       |
-| --: | ---------------------------- | -------------------------------- | ---------------------- | ---------------------------------------------------- |
-|   1 | Pin 1 · `+5V VCC`            | Pin 2 · `+5V VCC`                | Pin 2 → Pin 1          | **Reserved +5V supply** — never wire switches or GND |
-|   2 | Pin 3 · `GND`                | Pin 4 · `GND`                    | Pin 4 → Pin 3          | Common ground return                                 |
-|   3 | Pin 5 · `4K` (L2 / LT)       | Pin 6 · `3K` (R2 / RT)           | Pin 6 → Pin 5          | Active-low action switches                           |
-|   4 | Pin 7 · `2K` (Circle / B)    | Pin 8 · `1K` (Cross / A)         | Pin 8 → Pin 7          | Active-low action switches                           |
-|   5 | Pin 9 · `GND`                | Pin 10 · `4P` (L1 / LB)          | Pin 10 → Pin 9         | Common ground (9) / action (10)                      |
-|   6 | Pin 11 · `3P` (R1 / RB)      | Pin 12 · `2P` (Triangle / Y)     | Pin 12 → Pin 11        | Active-low action switches                           |
-|   7 | Pin 13 · `1P` (Square / X)   | Pin 14 · `START` (Options)       | Pin 14 → Pin 13        | Action (13) / option (14)                            |
-|   8 | Pin 15 · `HOME` (PS / Guide) | Pin 16 · `SELECT` (Share / Coin) | Pin 16 → Pin 15        | Active-low option switches                           |
-|   9 | Pin 17 · `LEFT`              | Pin 18 · `RIGHT`                 | Pin 18 → Pin 17        | Active-low directions (LS/DPAD/RS)                   |
-|  10 | Pin 19 · `DOWN`              | Pin 20 · `UP`                    | Pin 20 → Pin 19        | Active-low directions (LS/DPAD/RS)                   |
+| J9 upper row | J9 lower row |
+| --- | --- |
+| 1 · Up | 2 · Down |
+| 3 · Right | 4 · Left |
+| 5 · Select / Share / Back | 6 · Home / PS / XB |
+| 7 · Start / Options | 8 · 1P (Square / X) |
+| 9 · 2P (Triangle / Y) | 10 · 3P (R1 / RB) |
+| 11 · 4P (L1 / LB) | 12 · GND |
+| 13 · 1K (Cross / A) | 14 · 2K (Circle / B) |
+| 15 · 3K (R2 / RT) | 16 · 4K (L2 / LT) |
+| 17 · GND | 18 · GND |
+| 19 · +5 V reserved | 20 · +5 V reserved |
 
 </div>
 
-Full-size Brook boards also expose a **4-pin JST PH (`2.0 mm`) auxiliary header**: **Pin 1 = `GND`**, **Pin 2 = `TP` / Touchpad**, **Pin 3 = `R3`**, and **Pin 4 = `L3`**.
+For the **4-pin JST PH** auxiliary header (2.0 mm), use the connector marked **J4**. **J4 pin 1 is TP** (Touchpad). Read left to right on the front as **1 TP, 2 L3, 3 R3, 4 GND**. On the underside the order is **4 GND, 3 R3, 2 L3, 1 TP**.
+
+For screw terminals, match each wire to the label beside its own terminal. A terminal's position along the strip does not give its J9 pin number.
+
+Confirm the exact board revision against [Brook's Gen-5 User Guide](https://www.brookaccessory.com/products/gen5series/index.html) (Support → Gen-5 → User Guide, `Gen-5 _Manual_202508V4.pdf`, page 2), the [numbered board photo](https://www.brookaccessory.com/products/gen5series/images/fea1-img2.webp) and the [20-pin and 4-pin cable guide](https://www.brookaccessory.com/detail/59387342/). The [mechanical drawing](https://www.brookaccessory.com/products/gen5series/images/gen-5-layout.png) specifies mounting dimensions only. If markings or connectors differ, stop and get the matching guide. Check continuity with the power disconnected. A software plan cannot confirm physical continuity or host operation.
 
 ### Worked Brook and Focus Attack harness examples
 
@@ -91,7 +98,7 @@ Match quick-disconnect socket widths exactly to your physical microswitch tabs. 
 ### Isolate per-player grounds and check model limits
 
 - **One ground chain per player:** Never join Player 1 and Player 2 ground daisy chains across removable sticks or multi-player decks. Each player keeps its own encoder, ground chain and USB cable.
-- **Signal input capacity & Neutrik NAUSB-W USB matching:** Full-size Brook boards provide **19 documented digital signal inputs** (versus **26** GP2040-CE GPIO inputs on Raspberry Pi Pico R3); adding extra discrete wire cannot create missing channels on a 24-button panel. When adding a reversible **Neutrik NAUSB-W** D-series feed-through, match the internal cable to the encoder's USB port: **USB-A to USB-B** for full-size Brook boards, **USB-A to USB Micro-B** for Raspberry Pi Pico R3/H, and confirm the external breakout USB port on Mini solder-pad or manual boards before ordering (external host cable and optional SCDP sealing cover are sold separately).
+- **Signal input capacity & Neutrik NAUSB-W USB matching:** The full-size Gen-5 provides **19 documented digital signal inputs** (versus **26** GP2040-CE GPIO inputs on Raspberry Pi Pico R3); adding extra discrete wire cannot create missing channels on a 24-button panel. When adding a reversible **Neutrik NAUSB-W** D-series feed-through, match the internal cable to the encoder's USB port: **USB-A to USB-B** for full-size Brook boards, **USB-A to USB Micro-B** for Raspberry Pi Pico R3/H, and confirm the external breakout USB port on Mini solder-pad or manual boards before ordering (external host cable and optional SCDP sealing cover are sold separately).
 - **Model-specific limits:** **Gen-5 Mini** and **Gen-5X Mini** (`40.64 × 40.64 mm`) have bare solder pads only (no pre-soldered 20-pin header or screw terminals without soldering or a verified breakout) and require turning off PS5 Bluetooth unless an optional Bluetooth module is installed. **Gen-5X** supports vendor-claimed PS5, Xbox Series X|S, Switch 2, Switch and PC, **excludes PS4**, lists observed firmware `v1.6.2.0 BETA`, and keeps its pinout and mounting centers **unverified** until confirmed on the physical PCB. **Gen-5W** claims PS5, PC and Steam Deck only, keeps its pinout, mounting centers and screw terminals **unverified**, and requires verifying **JST 2.0 mm `3.7 V` (≥ `1800 mAh`)** lithium battery polarity and box contents physically.
 - **Updater host requirement:** [Brook Fighting Board Center / Setting Tools](https://www.brookaccessory.com/download/Setting_Tools/) requires **Windows or macOS with Google Chrome** (Linux and mobile browsers unsupported). See [hardware references](../hardware/#brook-gen-5-fighting-board-series) and [Brook board mounting](../board-mounting/#place-a-brook-gen-5-family-board) for full evidence boundaries.
 

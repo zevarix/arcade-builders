@@ -273,3 +273,56 @@ header.header :is(a, button, select):focus-visible,
     gap: 0.5rem;
   }
 }
+
+/* Read the original vector figure at a larger size without widening the article. */
+.sl-markdown-content img:has(+ .diagram-open) {
+  cursor: zoom-in;
+}
+.sl-markdown-content .diagram-open,
+#diagram-viewer button {
+  background: var(--sl-color-bg);
+  color: var(--sl-color-text-accent);
+  font: inherit;
+  border: 1px solid currentColor;
+  border-radius: 0.4rem;
+  padding: 0.35rem 0.85rem;
+  min-height: 44px;
+  cursor: pointer;
+}
+.sl-markdown-content .diagram-open {
+  display: block;
+  margin-block-start: 0.5rem;
+}
+#diagram-viewer {
+  background: var(--sl-color-bg);
+  border: 1px solid var(--sl-color-gray-5);
+  border-radius: 0.75rem;
+  margin: auto;
+  padding: 0.75rem;
+  width: min(66rem, 96vw);
+  max-width: 96vw;
+  max-height: 96dvh;
+}
+#diagram-viewer::backdrop {
+  background: color-mix(in srgb, var(--sl-color-black) 70%, transparent);
+}
+#diagram-viewer form {
+  text-align: end;
+  margin-bottom: 0.5rem;
+}
+#diagram-viewer div {
+  overflow: auto;
+  overscroll-behavior: contain;
+  max-height: calc(96dvh - 5.5rem);
+}
+#diagram-viewer img {
+  width: max(100%, 46rem);
+  max-width: none;
+  display: block;
+}
+@media print {
+  .sl-markdown-content .diagram-open,
+  #diagram-viewer {
+    display: none;
+  }
+}

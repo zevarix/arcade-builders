@@ -56,9 +56,11 @@ These are purchasing checks, not interchangeable specifications. Compare the act
 
 ## Catalog identity and evidence boundaries
 
-![Four-layer hardware catalog identity diagram separating manufacturer parts, exact variants, curated supplier offers, and private build records](../../../assets/diagrams/catalog-identity-flow.svg)
+![A button model leads to two switch variants. The selected variant links to supplier offers and a private build record.](../../../assets/diagrams/catalog-identity-flow.svg)
 
-Arcade Builders separates public hardware evidence from personal project records across four layers so variants are never merged by name, finish or visual appearance:
+Two IL PSL-L buttons can look identical from above. One comes bare and the other includes a Cherry D44X switch with .187″ tabs. Check the exact variant before comparing prices or ordering a harness. The diagram shows the difference schematically. Check the physical switch before making connections.
+
+Arcade Builders keeps four records separate.
 
 1. **Manufacturer part:** Identifies brand, family, model, official evidence records and explicit unresolved dimensions (for example, Sanwa `OBSF-30`, Industrias Lorenzo `PSL-L (A0211)` or a specific Brook board).
 2. **Exact variant:** Keys every mechanical and electrical build by canonical ID — MPN, drawing revision, whether a microswitch is included or excluded, terminal type (`.110"`, `.187"`, `.250"`, `5-pin-jst-ph`, `20-pin-header`, `screw-terminal` or `solder-pad`), nominal opening and machining hold. Bare `il-psl-l-bare` stays separate from Cherry-fitted `il-psl-l-d44x-187`; ZF `R1` (`cherry-d44x-187`, `.187"`) stays separate from `V3` (`cherry-d44x-250`, `.250"`); full-size `brook-gen5-full` stays separate from solder-pad `brook-gen5-mini`.

@@ -163,7 +163,27 @@ const UPDATER_HOST_REQUIREMENT =
 const GEN5W_BATTERY_CONFLICT =
   'Battery inclusion conflict on gen5w/index.html: marketing hero copy states "Standard accessories include a rechargeable lithium battery", whereas the Specifications "Include" list contains only Gen-5W Fighting Board x1, Brook Inside sticker x1, and Antenna Set x1, and installation notes plus FAQ require installing a separate 3.7 V (≥ 1800 mAh) JST 2.0 mm lithium battery or 18650 holder.';
 
+// Mechanical drawings establish dimensions only. Each electrical map needs its own review.
+const GEN5_PINOUT = 'ev-brook-gen5-pinout';
+
+export function hasBrookPinoutEvidence(spec: BrookBoardSpec): boolean {
+  return (
+    spec.variantId === 'brook-gen5-full' &&
+    spec.formFactor === 'full-size' &&
+    spec.evidenceIds.includes(GEN5_PINOUT)
+  );
+}
+
 export const brookEvidence: readonly EvidenceRecord[] = [
+  {
+    id: GEN5_PINOUT,
+    kind: 'manufacturer-guide',
+    title: 'Brook Gen-5 full-size · J9 and J4 connector map',
+    url: URL_GEN5_SERIES,
+    reviewedOn: '2027-01-02',
+    notes:
+      'Support → Gen-5 User Guide, Gen-5 _Manual_202508V4.pdf p. 2. Cross-checked J9 pin 1 and J4 pad 1 against the component photo and Brook Fighting Board Cable guide. Confirm board revision before wiring.',
+  },
   {
     id: 'ev-brook-gen5-series',
     kind: 'manufacturer-spec',
@@ -261,6 +281,7 @@ export const brookParts: readonly ManufacturerPart[] = [
     evidenceIds: [
       'ev-brook-gen5-series',
       'ev-brook-gen5-layout',
+      GEN5_PINOUT,
       'ev-brook-user-guide',
       'ev-brook-setting-tools',
     ],
@@ -383,6 +404,7 @@ export const brookVariants: readonly PartVariant[] = [
     evidenceIds: [
       'ev-brook-gen5-series',
       'ev-brook-gen5-layout',
+      GEN5_PINOUT,
       'ev-brook-user-guide',
       'ev-brook-setting-tools',
     ],
@@ -719,6 +741,7 @@ export const brookBoardSpecs: Readonly<Record<BrookBoardVariantId, BrookBoardSpe
     evidenceIds: [
       'ev-brook-gen5-series',
       'ev-brook-gen5-layout',
+      GEN5_PINOUT,
       'ev-brook-user-guide',
       'ev-brook-setting-tools',
     ],
@@ -726,7 +749,7 @@ export const brookBoardSpecs: Readonly<Record<BrookBoardVariantId, BrookBoardSpe
     missingEvidence: [
       'Installed board height over pre-soldered 20-pin header, screw terminals, and USB-B connector (height: null).',
       'Physical verification of gen-5-layout.png mounting centers and standoff fastener selection.',
-      'Pin-by-pin electrical verification for Campaign 3 auto-wiring.',
+      'Confirm the board revision and continuity on physical hardware.',
       'Physical host trials across claimed consoles, PC, and unverified operating systems/games.',
     ],
   },
@@ -1321,6 +1344,10 @@ export function verifyBrookModelIsolation(
       if (claimedIds.has(excluded)) {
         issues.push(`Platform "${excluded}" is both claimed and excluded on board "${variantId}".`);
       }
+    }
+
+    if (spec.evidenceIds.includes(GEN5_PINOUT) !== (variantId === 'brook-gen5-full')) {
+      issues.push(`Unexpected Gen-5 electrical evidence for "${variantId}".`);
     }
 
     // Layout drawing isolation: gen-5-layout.png belongs to brook-gen5-full ONLY.
