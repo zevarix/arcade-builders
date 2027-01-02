@@ -132,6 +132,7 @@ void test('Mini 7.0E keeps its drill pattern and rejects passthrough data on imp
   const spec = profiles[mini.profile];
   close(spec.width * 25.4, 55);
   close(spec.depth * 25.4, 24);
+  assert.ok(spec.bore !== null);
   close(spec.bore * 25.4, 2.05);
   // Drill_PTH_Through.DRL T06, from the rear left of the bare outline.
   assert.deepEqual(

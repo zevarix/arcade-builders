@@ -74,7 +74,10 @@ export function costRevision(project: ArtProject): string {
     ];
   }
   const c = project.cabinet;
+  const players = c?.players;
   const equipment = c?.equipment;
+  const display = equipment?.display;
+  const cover = display?.cover;
   const marquee = equipment?.marquee;
   const insert = marquee?.[marquee.mode];
   const shape = JSON.stringify([
@@ -101,18 +104,18 @@ export function costRevision(project: ArtProject): string {
     ...(c?.geometry?.custom.length ? [cabinetGeometry(c)] : []),
     ...(c?.construction?.returnStock ? [c.construction.returnStock] : []),
     ...(c?.installation ? [c.installation] : []),
-    ...(c?.form || c?.players || c?.motion
+    ...(c && (c.form || players || c.motion)
       ? [
           c.form,
-          c.players && [
-            c.players.mode,
-            c.players.width,
-            c.players.depth,
-            c.players.thickness,
-            c.players.rise,
-            c.players.lift,
-            c.players.travel,
-            c.players.stations.map((p) => [
+          players && [
+            players.mode,
+            players.width,
+            players.depth,
+            players.thickness,
+            players.rise,
+            players.lift,
+            players.travel,
+            players.stations.map((p) => [
               p.id,
               p.x,
               p.up,
@@ -128,7 +131,7 @@ export function costRevision(project: ArtProject): string {
                 ...(q.machining ? [q.machining] : []),
               ]),
             ]),
-            ...(c.players.pockets?.length ? [c.players.pockets] : []),
+            ...(players.pockets?.length ? [players.pockets] : []),
           ],
           c.motion,
         ]
@@ -136,12 +139,12 @@ export function costRevision(project: ArtProject): string {
     c?.source ? geometry(c.source.design) : null,
     c?.mount?.digest,
     c?.mount?.at,
-    equipment?.display?.body,
-    equipment?.display?.active,
-    equipment?.display?.cover?.size,
-    equipment?.display?.cover?.opening,
-    equipment?.display?.cover?.thickness,
-    ...standRevision(equipment?.display),
+    display?.body,
+    display?.active,
+    cover?.size,
+    cover?.opening,
+    cover?.thickness,
+    ...standRevision(display),
     marquee?.body,
     marquee?.mode,
     insert?.width,
@@ -149,45 +152,25 @@ export function costRevision(project: ArtProject): string {
     insert?.depth,
     ...(c?.accessories?.length
       ? [
-          c.accessories.map(
-            ({
-              id,
-              kind,
-              face,
-              mount,
-              x,
-              up,
-              inset,
-              width,
-              height,
-              depth,
-              projection,
-              pitchX,
-              pitchY,
-              diameter,
-              openingWidth,
-              openingHeight,
-              fastener,
-            }) => [
-              id,
-              kind,
-              face,
-              mount,
-              x,
-              up,
-              inset,
-              width,
-              height,
-              depth,
-              projection,
-              pitchX,
-              pitchY,
-              diameter,
-              openingWidth,
-              openingHeight,
-              fastener,
-            ],
-          ),
+          c.accessories.map((a) => [
+            a.id,
+            a.kind,
+            a.face,
+            a.mount,
+            a.x,
+            a.up,
+            a.inset,
+            a.width,
+            a.height,
+            a.depth,
+            a.projection,
+            a.pitchX,
+            a.pitchY,
+            a.diameter,
+            a.openingWidth,
+            a.openingHeight,
+            a.fastener,
+          ]),
         ]
       : []),
     ...(c?.trim?.length
@@ -205,28 +188,32 @@ export function costRevision(project: ArtProject): string {
           ]),
         ]
       : []),
-    equipment?.modules.map(({ id, kind, body }) => [id, kind, body]),
-    ...(equipment?.boards ?? []).map((b) => [
-      b.id,
-      b.profile,
-      b.turn,
-      b.x,
-      b.y,
-      b.z,
-      b.rise,
-      b.drop,
-      b.left,
-      b.right,
-      b.rear,
-      b.front,
-      b.postHeight,
-      b.postWidth,
-      b.plug,
-      b.bend,
-      b.passPlug,
-      b.passBend,
-      b.lift,
-    ]),
+    equipment?.modules.map((m) => [m.id, m.kind, m.body]),
+    ...(equipment?.boards ?? []).map((b) => {
+      const extra = [b.headerRise, b.breakoutRise, b.accessoryClearance];
+      return [
+        b.id,
+        b.profile,
+        b.turn,
+        b.x,
+        b.y,
+        b.z,
+        b.rise,
+        b.drop,
+        b.left,
+        b.right,
+        b.rear,
+        b.front,
+        b.postHeight,
+        b.postWidth,
+        b.plug,
+        b.bend,
+        b.passPlug,
+        b.passBend,
+        b.lift,
+        ...(extra.some((v) => v != null) ? extra : []),
+      ];
+    }),
   ]);
   return 'geom-' + costFingerprint(shape);
 }

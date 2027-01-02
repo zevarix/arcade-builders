@@ -5,6 +5,8 @@ import {
   boardDraft,
   boardKeys,
   boardRoutes,
+  isBrookProfile,
+  profileEvidenceBoundary,
   profiles,
   boardVolumes,
   boardSockets,
@@ -65,14 +67,23 @@ function locator(profile: BoardPlacement['profile'], turn: BoardPlacement['turn'
       });
     }
   }
-  for (const hole of mountingCenters(pose))
+  for (const hole of mountingCenters(pose)) {
+    const cx = ox + hole.x * scale,
+      cy = oy + hole.y * scale;
     draw('circle', {
-      cx: ox + hole.x * scale,
-      cy: oy + hole.y * scale,
-      r: (spec.bore * scale) / 2,
+      cx,
+      cy,
+      r: spec.bore === null ? 4 : (spec.bore * scale) / 2,
       stroke: 'currentColor',
+      ...(spec.bore === null ? { 'stroke-dasharray': '2 2' } : {}),
       fill: 'none',
     });
+    if (spec.bore === null)
+      draw('path', {
+        d: `M${cx - 5} ${cy}h10M${cx} ${cy - 5}v10`,
+        stroke: 'currentColor',
+      });
+  }
   for (const { type, side, x, y } of boardSockets(pose)) {
     const cx = ox + x * scale,
       cy = oy + y * scale;
@@ -223,6 +234,9 @@ export function boardEditor(
     front = field('front', 'Front overhang');
   const postHeight = field('post-height', 'Standoff height'),
     postWidth = field('post-width', 'Standoff diameter');
+  const headerRise = field('header-rise', 'Header + plug height'),
+    breakoutRise = field('breakout-rise', 'Breakout + cable height'),
+    accessoryClearance = field('accessory-clearance', 'Battery / antenna clearance');
   paragraph(
     'Reserve full edge bands beyond the populated board. Add space for the plug first, then the cable bend. Measure any extra vertical room needed for removal.',
   );
@@ -240,6 +254,9 @@ export function boardEditor(
     front,
     postHeight,
     postWidth,
+    headerRise,
+    breakoutRise,
+    accessoryClearance,
     plug,
     bend,
     passPlug,
@@ -263,20 +280,34 @@ export function boardEditor(
   function rotation() {
     return choice(turn.value, turns);
   }
+  function hideField(f: ReturnType<typeof placementDistance>, hidden: boolean) {
+    if (f.input.parentElement) f.input.parentElement.hidden = hidden;
+  }
   function refresh() {
     const key = selected(),
       p = profiles[key],
-      angle = rotation();
+      angle = rotation(),
+      boundary = profileEvidenceBoundary(key);
+    const hasMain = !!(p.ports.rear ?? p.ports.right);
     const edge = p.ports.rear ? 'rear' : 'right',
       main = p.ports[edge] ?? 'USB';
     const prefix = main + ' · ' + portSide({ turn: angle }, edge);
     plug.label(prefix + ' plug');
     bend.label(prefix + ' bend');
+    hideField(plug, !hasMain);
+    hideField(bend, !hasMain);
     const pass = portSide({ turn: angle }, 'left');
     passPlug.label('USB-A · ' + pass + ' plug');
     passBend.label('USB-A · ' + pass + ' bend');
-    for (const f of [passPlug, passBend])
-      if (f.input.parentElement) f.input.parentElement.hidden = !p.ports.left;
+    hideField(passPlug, !p.ports.left);
+    hideField(passBend, !p.ports.left);
+    hideField(breakoutRise, !boundary.requiresExternalBreakout && saved?.breakoutRise == null);
+    hideField(
+      accessoryClearance,
+      !boundary.requiresBatteryAndAntennaClearance &&
+        boundary.family !== 'brook' &&
+        saved?.accessoryClearance == null,
+    );
     info.textContent =
       'Bare outline ' +
       format(p.width) +
@@ -306,6 +337,8 @@ export function boardEditor(
       drop.input.valueAsNumber,
       postHeight.input.valueAsNumber,
     );
+    const brook = isBrookProfile(key);
+    const showCoords = !brook || key === 'brook-gen5-full';
     const points = boardSockets(known ? pose : { ...pose, x: 0, y: 0 });
     stations.replaceChildren(
       ...points.map(({ type, side, x, y }) => {
@@ -314,27 +347,40 @@ export function boardEditor(
           socketLabel(type) +
           ' · ' +
           side +
-          (known ? ' · X ' + format(x) + ' · Y ' + format(y) : '');
+          (known && showCoords ? ' · X ' + format(x) + ' · Y ' + format(y) : '') +
+          (brook ? ' · approx. centerline (unverified — measure physical PCB)' : '');
         return line;
       }),
     );
+    if (!points.length) stations.append('Solder pads / external USB breakout required. ');
     if (picoRows(pose)) stations.append('Dashed lines mark the two 20-pin rows. ');
-    if (!known) stations.append('Enter X and Y to locate the axes.');
+    if (!known && points.length && showCoords) stations.append('Enter X and Y to locate the axes.');
     if (drawing !== key + angle) {
       diagram.replaceChildren(locator(key, angle));
       drawing = key + angle;
     }
-    holes.textContent = known
-      ? 'Source holes · ' +
-        format(p.bore) +
-        ' nominal · centers (X, Y) ' +
-        mountingCenters(pose)
-          .map((c) => '(' + format(c.x) + ', ' + format(c.y) + ')')
-          .join(', ') +
-        '. Verify before drilling.'
-      : 'Enter X and Y to locate source mounting centers.';
+    const centers = known ? mountingCenters(pose) : [];
+    const listText = centers.map((c) => '(' + format(c.x) + ', ' + format(c.y) + ')').join(', ');
+    holes.textContent = !known
+      ? 'Enter X and Y to locate source mounting centers.'
+      : !centers.length
+        ? 'No verified mounting centers. Measure physical PCB before drilling.'
+        : p.bore === null
+          ? 'Reference centers (X, Y) ' +
+            listText +
+            ' (' +
+            (boundary.layoutSource ?? 'drawing') +
+            '; edge offsets approximate, never infer drill/screw size).'
+          : 'Source holes · ' +
+            format(p.bore) +
+            ' nominal · centers (X, Y) ' +
+            listText +
+            '. Verify before drilling.';
   }
-  function setEnvelope(values: ReturnType<typeof boardDraft>) {
+  function setEnvelope(
+    values: ReturnType<typeof boardDraft> &
+      Partial<Pick<BoardPlacement, 'headerRise' | 'breakoutRise' | 'accessoryClearance'>>,
+  ) {
     bench.reset();
     for (const key of [
       'rise',
@@ -345,13 +391,16 @@ export function boardEditor(
       'front',
       'postHeight',
       'postWidth',
+      'headerRise',
+      'breakoutRise',
+      'accessoryClearance',
       'plug',
       'bend',
       'passPlug',
       'passBend',
       'lift',
     ] as const)
-      fields[key].set(values[key]);
+      fields[key].set(values[key] ?? null);
   }
   profile.oninput = () =>
     setEnvelope(saved?.profile === selected() ? saved : boardDraft(selected()));
@@ -375,6 +424,9 @@ export function boardEditor(
     refresh();
   }
   function read(id: string): BoardPlacement {
+    const hr = headerRise.optional(),
+      br = breakoutRise.optional(),
+      ac = accessoryClearance.optional();
     return {
       id,
       profile: selected(),
@@ -396,6 +448,9 @@ export function boardEditor(
       passPlug: passPlug.optional(),
       passBend: passBend.optional(),
       lift: lift.optional(),
+      ...(hr !== null ? { headerRise: hr } : {}),
+      ...(br !== null ? { breakoutRise: br } : {}),
+      ...(ac !== null ? { accessoryClearance: ac } : {}),
     };
   }
   return { root, show, read, label };
@@ -404,6 +459,7 @@ export function boardEditor(
 export function boardChecks(list: HTMLElement, report: InstalledReport, p: BoardPlacement) {
   const owned = new Set(boardVolumes(p).map((v) => v.id));
   const names = new Map(report.volumes.map((v) => [v.id, v.label]));
+  const boundary = profileEvidenceBoundary(p.profile);
   const line = (s: string) => {
     const li = document.createElement('li');
     li.textContent = s;
@@ -426,8 +482,14 @@ export function boardChecks(list: HTMLElement, report: InstalledReport, p: Board
   if (missing.length)
     line('Unknown · measure ' + missing.join(', ') + ' to model the board, cables and removal.');
   const hardware: string[] = [];
-  if (p.postWidth === null) hardware.push('standoff diameter');
-  if (p.postHeight === null) hardware.push('standoff height');
+  if (profiles[p.profile].holes.length > 0) {
+    if (p.postWidth === null) hardware.push('standoff diameter');
+    if (p.postHeight === null) hardware.push('standoff height');
+  }
+  if (boundary.requiresExternalBreakout && p.breakoutRise == null)
+    hardware.push('breakout + cable height');
+  if (boundary.requiresBatteryAndAntennaClearance && p.accessoryClearance == null)
+    hardware.push('battery & antenna clearance');
   for (const { port, face, plug, bend } of boardRoutes(p)) {
     const at = port + ' ' + face;
     if (plug === null) hardware.push(at + ' plug');

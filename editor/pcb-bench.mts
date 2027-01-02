@@ -1,8 +1,10 @@
 import {
   boardSockets,
+  isBrookProfile,
   isPico,
   picoRows,
   position,
+  profileEvidenceBoundary,
   profiles,
   type BoardPlacement,
 } from './pcb-profile.mjs';
@@ -16,7 +18,7 @@ const tolerance = 1e-8;
 // the seven source PCBs at OpenStickCommunity/Hardware 99a8e6f, CC BY 4.0.
 // See the board guide for the inputs and a comparison with placement data.
 export function headerCenter(p: Pose) {
-  if (isPico(p.profile)) return null;
+  if (isPico(p.profile) || isBrookProfile(p.profile)) return null;
   const mini = p.profile === 'mini-70' || p.profile === 'mini-75-pt';
   return position(p, mm(mini ? 37 : 22.337), mm(mini ? 21.4 : 41.677));
 }
@@ -116,10 +118,15 @@ export function componentBench(
     const datum = known ? pose : { ...pose, x: 0, y: 0 };
     const at = headerCenter(datum);
     const rows = picoRows(datum);
-    thickness.label.hidden = gap.label.hidden = !!rows;
-    underside.label.hidden = !rows;
+    const brook = isBrookProfile(pose.profile);
+    thickness.label.hidden = gap.label.hidden = !!rows || brook;
+    underside.label.hidden = !rows && !brook;
     const origin = known ? '' : 'from rotated rear left ';
-    const holeSize = 'Nominal mounting bore ' + format(profiles[pose.profile].bore) + '.';
+    const boreSpec = profiles[pose.profile].bore;
+    const holeSize =
+      boreSpec === null
+        ? 'Mounting hole drill and fastener size unverified (never inferred from PCB hole diameter).'
+        : 'Nominal mounting bore ' + format(boreSpec) + '.';
     if (rows) {
       const direction = rows.axis.toUpperCase();
       axis.textContent =
@@ -141,6 +148,8 @@ export function componentBench(
         rows.debug +
         '. Reserve debug access separately. ' +
         holeSize;
+    } else if (brook) {
+      axis.textContent = profileEvidenceBoundary(pose.profile).headerSummary + ' ' + holeSize;
     } else if (at) {
       axis.textContent =
         'H1 center ' +
@@ -176,15 +185,19 @@ export function componentBench(
       else if (space <= need + tolerance) lines.push(label + ' exactly at the limit.');
       else lines.push(label + ' exceeds this projection by ' + format(space - need) + '.');
     };
-    const h = rows ? null : headerCheck(read(thickness), read(gap, true));
-    if (rows) {
+    const h = rows || brook ? null : headerCheck(read(thickness), read(gap, true));
+    if (rows || brook) {
       const below = read(underside);
       if (below === null) lines.push('Pin and harness projection unknown. Measure below the PCB.');
       else {
         compare('Entered drop', drop, below);
         compare('Post height', post, below);
       }
-      lines.push('Check the post seats against both pin rows and the Micro-B socket.');
+      lines.push(
+        brook
+          ? 'Measure fitted headers, screw terminals, breakout, or battery/antenna clearance on the real Brook PCB.'
+          : 'Check the post seats against both pin rows and the Micro-B socket.',
+      );
     } else if (h) {
       lines.push(
         'XFCN H1 drawing only · nominal rise ' +
@@ -226,7 +239,7 @@ export function componentBench(
     }
     result.textContent = invalid
       ? 'Enter positive measurements up to 120 inches or equivalent.' +
-        (rows ? '' : ' Only a flush gap may be zero.')
+        (rows || brook ? '' : ' Only a flush gap may be zero.')
       : lines.join(' ') + ' ' + toleranceNote;
   }
   // Comparison fields must not dirty a saved board, controller or cabinet.

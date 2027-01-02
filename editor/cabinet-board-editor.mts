@@ -26,7 +26,7 @@ export function editCabinetBoard(
   dialog.id = 'cab-board-dialog';
   dialog.setAttribute('aria-labelledby', 'cab-board-title');
   title.id = 'cab-board-title';
-  title.textContent = selected ? 'Edit RP2040 board' : 'Add RP2040 board';
+  title.textContent = selected ? 'Edit controller board' : 'Add controller board';
   feedback.setAttribute('role', 'status');
   feedback.className = 'group-hint';
   const editor = boardEditor(
