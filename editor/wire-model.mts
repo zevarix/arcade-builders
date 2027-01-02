@@ -5,6 +5,7 @@ import {
   type Disconnect,
 } from './controller-hardware-input.mjs';
 import { choice, list, record } from './enclosure-input.mjs';
+import { validateEncoderMeta, type EncoderCatalogMeta } from './encoder-profiles.mjs';
 export { wirePanels } from './wire-targets.mjs';
 export { wiringChecks, traceWire } from './wire-checks.mjs';
 export { gpEncoder } from './wire-presets.mjs';
@@ -19,6 +20,7 @@ export interface Terminal {
 }
 export interface Encoder {
   mount?: EncoderMount;
+  meta?: EncoderCatalogMeta;
   id: string;
   name: string;
   revision: string;
@@ -154,8 +156,9 @@ function unique<T extends { id: string }>(rows: T[]): T[] {
     throw Error('Duplicate wiring identifier.');
   return rows;
 }
+const fields = (names: string) => names.split(' ');
 function terminal(raw: unknown): Terminal {
-  const r = record(raw, ['id', 'label', 'gpio', 'kind', 'status']);
+  const r = record(raw, fields('id label gpio kind status'));
   return {
     id: id(r['id']),
     label: label(r['label']),
@@ -164,26 +167,18 @@ function terminal(raw: unknown): Terminal {
     status: choice(r['status'], ['available', 'reserved', 'unknown', 'unavailable']),
   };
 }
-function optional(raw: unknown, ...keys: string[]) {
-  return keys.filter((k) => raw && typeof raw === 'object' && Object.hasOwn(raw, k));
+function optional(raw: unknown, names: string) {
+  return fields(names).filter((k) => raw && typeof raw === 'object' && Object.hasOwn(raw, k));
 }
 function encoder(raw: unknown): Encoder {
   const r = record(raw, [
-    'id',
-    'name',
-    'revision',
-    'firmware',
-    'source',
-    'order',
-    'common',
-    'terminals',
-    ...optional(raw, 'mount'),
+    ...fields('id name revision firmware source order common terminals'),
+    ...optional(raw, 'mount meta'),
   ]);
   if (typeof r['common'] !== 'boolean')
     throw Error('Specify whether this board supports common ground.');
-  return {
+  const out: Encoder = {
     id: id(r['id']),
-    ...('mount' in r ? { mount: readEncoderMount(r['mount']) } : {}),
     name: label(r['name']),
     revision: label(r['revision']),
     firmware: label(r['firmware']),
@@ -192,6 +187,9 @@ function encoder(raw: unknown): Encoder {
     common: r['common'],
     terminals: unique(list(r['terminals'], 128).map(terminal)),
   };
+  if ('mount' in r) out.mount = readEncoderMount(r['mount']);
+  if ('meta' in r) out.meta = validateEncoderMeta(r['meta']);
+  return out;
 }
 function anchor(raw: unknown) {
   const r = record(raw, ['x', 'y', 'loop']);
@@ -203,19 +201,8 @@ function anchor(raw: unknown) {
 }
 function link(raw: unknown): Link {
   const r = record(raw, [
-    ...optional(raw, 'auto', 'estimate', 'disconnect', 'installed'),
-    'id',
-    'target',
-    'board',
-    'pin',
-    'via',
-    'action',
-    'tag',
-    'color',
-    'plug',
-    'route',
-    'length',
-    'slack',
+    ...optional(raw, 'auto estimate disconnect installed'),
+    ...fields('id target board pin via action tag color plug route length slack'),
   ]);
   const color = r['color'],
     target = r['target'],
@@ -233,11 +220,7 @@ function link(raw: unknown): Link {
   const stamp = r['installed'];
   if ('installed' in r && (typeof stamp !== 'string' || !/^[0-9a-f]{8}$/.test(stamp)))
     throw Error('Invalid installation record.');
-  return {
-    ...(typeof stamp === 'string' ? { installed: stamp } : {}),
-    ...('disconnect' in r ? { disconnect: readDisconnect(r['disconnect']) } : {}),
-    ...('auto' in r ? { auto: true as const } : {}),
-    ...('estimate' in r ? { estimate: anchor(r['estimate']) } : {}),
+  const out: Link = {
     id: id(r['id']),
     target,
     board: id(r['board'], true),
@@ -254,6 +237,11 @@ function link(raw: unknown): Link {
     length: distance(r['length']),
     slack: distance(r['slack']),
   };
+  if (typeof stamp === 'string') out.installed = stamp;
+  if ('disconnect' in r) out.disconnect = readDisconnect(r['disconnect']);
+  if ('auto' in r) out.auto = true;
+  if ('estimate' in r) out.estimate = anchor(r['estimate']);
+  return out;
 }
 // Stale references survive imports so that a removed board, slot, or control
 // leaves a visible repairable connection rather than an inferred replacement.

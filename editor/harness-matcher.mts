@@ -4,7 +4,7 @@
 // speculative pinouts, cross-player ground chains, or duplicate budget allowances.
 
 import { getBrookBoardSpec } from '../hardware/brook-encoders.mjs';
-import { supplierCatalog, supplierCatalogDataset } from '../hardware/supplier-catalog.mjs';
+import { supplierCatalog } from '../hardware/supplier-catalog.mjs';
 import type {
   PartVariant,
   SwitchIncludedState,
@@ -103,12 +103,15 @@ export interface HarnessEvaluationContext {
   readonly internalUsbCableIncluded?: boolean;
   readonly externalUsbCableIncluded?: boolean;
   readonly groundChainLengthIn?: number | null;
+  readonly requiredGroundSpanIn?: number;
+  readonly groundReachVerified?: boolean;
   readonly usbSealingCoverIncluded?: boolean;
   readonly usbFinishSpecified?: boolean;
   readonly combinedCrossPlayerGround?: boolean;
   readonly breakoutBoardInstalled?: boolean;
   readonly screwTerminalsVerified?: boolean;
   readonly harnessLeadLengthVerified?: boolean;
+  readonly encoderHas5PinLeverHeader?: boolean;
 }
 
 export interface HarnessEvaluation {
@@ -133,10 +136,12 @@ export interface HarnessRecommendation {
 }
 
 type TriState = boolean | 'unknown';
+type EncoderUsbPortType = 'usb-b' | 'usb-micro-b' | 'unknown';
 
 interface EncoderCapabilities {
   readonly known: boolean;
   readonly manual: boolean;
+  readonly pinoutVerified: boolean;
   readonly label: string;
   readonly breakoutRequired: boolean;
   readonly hasGpioHeader: boolean;
@@ -144,6 +149,8 @@ interface EncoderCapabilities {
   readonly has4PinAuxHeader: TriState;
   readonly hasScrewTerminals: TriState;
   readonly has5PinLeverHeader: boolean;
+  readonly maxSignalInputs: number | null;
+  readonly usbPortType: EncoderUsbPortType;
 }
 
 const FOUR_PIN_AUX_PATTERN = /\b(?:l3|r3|tp|touch\s*pad|touchpad|ls\s*click|rs\s*click)\b/i;
@@ -151,6 +158,8 @@ const FOUR_PIN_AUX_ID_PATTERN = /^(?:l3|r3|tp|touchpad)(?:[_:-]|$)/i;
 const SEIMITSU_5PIN_ID = 'seimitsu-ls-32-01-5pin';
 const COMPACT_MAX_WIDTH_IN = 18;
 const MIN_TAP_PITCH_IN = 1.25;
+const BROOK_FULL_SIGNAL_INPUTS = 19;
+const PICO_R3_SIGNAL_INPUTS = 26;
 
 const OPTION_LABELS: Readonly<Record<HarnessOptionId, string>> = {
   'brook-fighting-board-cable': 'Brook Fighting Board Cable (20-pin + 4-pin, .110" QDs)',
@@ -196,20 +205,33 @@ function uniqueStrings(items: readonly string[]): readonly string[] {
   return [...new Set(items.filter((item) => item.length > 0))];
 }
 
-function resolveCatalogVariant(rawRef: string): PartVariant | undefined {
+function resolveExplicitCatalogVariant(rawRef: string): {
+  readonly variant?: PartVariant;
+  readonly reason?: string;
+} {
   const key = rawRef.trim();
-  if (!key) return undefined;
+  if (!key) return {};
   const direct = supplierCatalog.getVariant(key);
-  if (direct) return direct;
-  const part = supplierCatalog.getPart(key);
-  if (part) return supplierCatalogDataset.variants.find((v) => v.partId === part.id);
-  const byProfile = supplierCatalogDataset.variants.find((v) => {
-    const owner = supplierCatalog.getPart(v.partId);
-    return (v.catalogProfileId ?? owner?.catalogProfileId) === key;
-  });
-  if (byProfile) return byProfile;
+  if (direct) return { variant: direct };
   const offer = supplierCatalog.getOffer(key);
-  return offer?.variantId ? supplierCatalog.getVariant(offer.variantId) : undefined;
+  if (offer) {
+    if (offer.matchStatus === 'exact-match' && offer.variantId) {
+      const offerVariant = supplierCatalog.getVariant(offer.variantId);
+      if (offerVariant) return { variant: offerVariant };
+    }
+    return {
+      reason: `Offer "${key}" (${offer.matchStatus}) does not isolate a single switch terminal variant; select an exact catalog variant.`,
+    };
+  }
+  if (
+    supplierCatalog.getPart(key) !== undefined ||
+    supplierCatalog.findByCatalogProfile(key).variants.length > 0
+  ) {
+    return {
+      reason: `Mechanical part/profile reference "${key}" does not establish switch terminal width; select a specific catalog variant.`,
+    };
+  }
+  return { reason: `No verified switch terminal record for "${key}"; confirm physically.` };
 }
 
 function filterPlayerParts(design: Design, playerId?: string): readonly Component[] {
@@ -303,11 +325,8 @@ export function derivePanelTerminalRequirements(
       const trimmed = value?.trim();
       return trimmed && trimmed.length > 0 ? trimmed : undefined;
     };
-    const rawRef =
-      nonEmpty(overrides?.[part.id]) ??
-      nonEmpty(part.catalogVariantId) ??
-      nonEmpty(part.hardwareProfileId) ??
-      '';
+    const explicitRef = nonEmpty(overrides?.[part.id]) ?? nonEmpty(part.catalogVariantId);
+    const profileRef = nonEmpty(part.hardwareProfileId);
     const matingNotes: string[] = [];
     const unknowns: string[] = [];
     if (role === 'aux-button' && isFourPinAuxLegend(part)) {
@@ -328,18 +347,24 @@ export function derivePanelTerminalRequirements(
       unknowns: [note],
     });
 
-    if (!rawRef) {
+    if (!explicitRef) {
       return fallback(
-        role === 'lever-direction'
-          ? 'Generic lever: 5-pin JST PH vs 4× .187" switches unknown; assign catalog variant.'
-          : 'Generic button: switch terminal width (.110"/.187"/.250") unknown; assign catalog variant.',
+        profileRef
+          ? `Mechanical profile reference "${profileRef}" does not establish switch terminal width; select a specific catalog variant.`
+          : role === 'lever-direction'
+            ? 'Generic lever: 5-pin JST PH vs 4× .187" switches unknown; assign catalog variant.'
+            : 'Generic button: switch terminal width (.110"/.187"/.250") unknown; assign catalog variant.',
       );
     }
 
-    const variant = resolveCatalogVariant(rawRef);
-    if (!variant) {
-      return fallback(`No verified switch terminal record for "${rawRef}"; confirm physically.`);
+    const resolved = resolveExplicitCatalogVariant(explicitRef);
+    if (!resolved.variant) {
+      return fallback(
+        resolved.reason ??
+          `No verified switch terminal record for "${explicitRef}"; confirm physically.`,
+      );
     }
+    const variant = resolved.variant;
 
     const knownTerms = variant.terminals.filter((t) => t !== 'unknown');
     let terminalType: TerminalType = 'unknown';
@@ -405,9 +430,11 @@ export function derivePanelTerminalRequirements(
 function resolveEncoderCapabilities(encoderVariantId: string): EncoderCapabilities {
   const brook = getBrookBoardSpec(encoderVariantId);
   if (brook) {
+    const isFull = brook.formFactor === 'full-size';
     return {
       known: true,
       manual: false,
+      pinoutVerified: isFull && brook.mountingEvidence.layoutDrawingEvidenceId !== null,
       label: brook.model,
       breakoutRequired: brook.breakoutOrSolderingRequired,
       hasGpioHeader: false,
@@ -419,12 +446,19 @@ function resolveEncoderCapabilities(encoderVariantId: string): EncoderCapabiliti
       ),
       hasScrewTerminals: brook.hasScrewTerminals,
       has5PinLeverHeader: false,
+      maxSignalInputs: isFull ? BROOK_FULL_SIGNAL_INPUTS : null,
+      usbPortType: brook.connectors.some(
+        (c) => c.kind === 'usb-b' && c.installed === 'pre-soldered',
+      )
+        ? 'usb-b'
+        : 'unknown',
     };
   }
   if (encoderVariantId === 'gp2040-pico-r3') {
     return {
       known: true,
       manual: false,
+      pinoutVerified: true,
       label: 'Raspberry Pi Pico R3 (GP2040-CE)',
       breakoutRequired: false,
       hasGpioHeader: true,
@@ -432,12 +466,15 @@ function resolveEncoderCapabilities(encoderVariantId: string): EncoderCapabiliti
       has4PinAuxHeader: false,
       hasScrewTerminals: false,
       has5PinLeverHeader: false,
+      maxSignalInputs: PICO_R3_SIGNAL_INPUTS,
+      usbPortType: 'usb-micro-b',
     };
   }
   if (encoderVariantId === 'manual-encoder') {
     return {
       known: true,
       manual: true,
+      pinoutVerified: false,
       label: 'Manual / Custom Encoder',
       breakoutRequired: false,
       hasGpioHeader: false,
@@ -445,10 +482,13 @@ function resolveEncoderCapabilities(encoderVariantId: string): EncoderCapabiliti
       has4PinAuxHeader: 'unknown',
       hasScrewTerminals: 'unknown',
       has5PinLeverHeader: false,
+      maxSignalInputs: null,
+      usbPortType: 'unknown',
     };
   }
   const variant = supplierCatalog.getVariant(encoderVariantId);
-  if (variant) {
+  const ownerPart = variant ? supplierCatalog.getPart(variant.partId) : undefined;
+  if (variant && ownerPart?.category === 'encoder') {
     const solderOnly =
       variant.terminals.includes('solder-pad') &&
       !variant.terminals.includes('20-pin-header') &&
@@ -456,6 +496,7 @@ function resolveEncoderCapabilities(encoderVariantId: string): EncoderCapabiliti
     return {
       known: true,
       manual: false,
+      pinoutVerified: false,
       label: variant.label,
       breakoutRequired: solderOnly,
       hasGpioHeader: false,
@@ -463,11 +504,14 @@ function resolveEncoderCapabilities(encoderVariantId: string): EncoderCapabiliti
       has4PinAuxHeader: variant.terminals.includes('4-pin-jst-ph'),
       hasScrewTerminals: variant.terminals.includes('screw-terminal'),
       has5PinLeverHeader: variant.terminals.includes('5-pin-jst-ph'),
+      maxSignalInputs: null,
+      usbPortType: variant.terminals.includes('usb-b') ? 'usb-b' : 'unknown',
     };
   }
   return {
     known: false,
     manual: false,
+    pinoutVerified: false,
     label: encoderVariantId || 'Unknown encoder',
     breakoutRequired: false,
     hasGpioHeader: false,
@@ -475,7 +519,17 @@ function resolveEncoderCapabilities(encoderVariantId: string): EncoderCapabiliti
     has4PinAuxHeader: 'unknown',
     hasScrewTerminals: 'unknown',
     has5PinLeverHeader: false,
+    maxSignalInputs: null,
+    usbPortType: 'unknown',
   };
+}
+
+function internalUsbCableLabel(usbPortType: EncoderUsbPortType): string {
+  return usbPortType === 'usb-b'
+    ? 'Internal USB-A to USB-B cable (Neutrik NAUSB-W to encoder)'
+    : usbPortType === 'usb-micro-b'
+      ? 'Internal USB-A to USB Micro-B cable (Neutrik NAUSB-W to Pico R3)'
+      : 'Internal USB cable (board-side USB connector unverified — confirm breakout/encoder port)';
 }
 
 function pushIssue(
@@ -903,9 +957,24 @@ export function evaluateHarnessCombination(
     (r) => r.role === 'lever-direction' && r.terminalType === '.250-quick-disconnect',
   );
 
+  const explicit5PinHeader =
+    !encoder.has5PinLeverHeader && context?.encoderHas5PinLeverHeader === true;
+  const has5PinLeverHeader = encoder.has5PinLeverHeader || explicit5PinHeader;
+
   let leverAdapterActive = false;
   if (hasAdapter) {
-    const sourceEndMatched = brookUsable || fa20Usable || encoder.has5PinLeverHeader;
+    if (explicit5PinHeader && encoder.known && !encoder.manual) {
+      addUnresolvedIssue(
+        issues,
+        unresolved,
+        'unknown',
+        'UNVERIFIED_BREAKOUT_HEADER',
+        `${encoder.label} external 5-pin JST PH lever header pinout remains unverified for ${OPTION_LABELS['fa-187-to-5pin-lever-adapter']}.`,
+        [],
+        'fa-187-to-5pin-lever-adapter',
+      );
+    }
+    const sourceEndMatched = brookUsable || fa20Usable || has5PinLeverHeader;
     const targetEndMatched = levers187.length > 0;
     const rejectedReasons: string[] = [];
 
@@ -972,7 +1041,7 @@ export function evaluateHarnessCombination(
     leverAdapterActive = sourceEndMatched && targetEndMatched;
   }
 
-  // Channel allocation strictly by exact terminal width & role.
+  // Channel allocation strictly by exact terminal width, role, and documented encoder signal inputs.
   const covered = new Set<string>();
   const twentyPinActive = brookUsable || fa20Usable;
   const active20Opt: HarnessOptionId | undefined = brookUsable
@@ -986,8 +1055,9 @@ export function evaluateHarnessCombination(
   let usaLeads = 0;
   let adapterLeads = 0;
 
+  let boardSignalsLeft: number | null = encoder.maxSignalInputs;
   let harness5PinLeft = twentyPinActive ? 1 : 0;
-  let board5PinLeft = encoder.has5PinLeverHeader ? 1 : 0;
+  let board5PinLeft = has5PinLeverHeader ? 1 : 0;
   let act110Left = twentyPinActive ? 8 : 0;
   let opt110Left = twentyPinActive ? 3 : 0;
   let gnd20PinLeft = twentyPinActive ? 11 : 0;
@@ -1003,11 +1073,22 @@ export function evaluateHarnessCombination(
 
   let adapterConsumed5Pin = false;
   let adapterConsumedHarness5Pin = false;
+  const exceededInputParts = new Set<string>();
   const missingAuxParts: string[] = [];
   const lowSignalParts: string[] = [];
   const lowReturnParts: string[] = [];
   const returnShortfall = new Map<TerminalType, number>();
 
+  const claimBoardSignals = (partId: string, needed: number): boolean => {
+    if (boardSignalsLeft !== null) {
+      if (boardSignalsLeft < needed) {
+        exceededInputParts.add(partId);
+        return false;
+      }
+      boardSignalsLeft -= needed;
+    }
+    return true;
+  };
   const add20Leads = (n: number): void => {
     if (brookUsable) brookLeads += n;
     else if (fa20Usable) fa20Leads += n;
@@ -1068,6 +1149,7 @@ export function evaluateHarnessCombination(
     if (req.role !== 'lever-direction') continue;
     if (req.terminalType === '5-pin-jst-ph') {
       if (harness5PinLeft > 0) {
+        if (!claimBoardSignals(req.partId, 4)) continue;
         harness5PinLeft--;
         covered.add(req.partId);
         add20Leads(5);
@@ -1092,6 +1174,7 @@ export function evaluateHarnessCombination(
       }
     } else if (req.terminalType === '.187-quick-disconnect') {
       if (leverAdapterActive && !adapterConsumed5Pin && harness5PinLeft + board5PinLeft > 0) {
+        if (!claimBoardSignals(req.partId, 4)) continue;
         if (harness5PinLeft > 0) {
           harness5PinLeft--;
           adapterConsumedHarness5Pin = true;
@@ -1103,6 +1186,7 @@ export function evaluateHarnessCombination(
         adapterLeads += 8;
       } else if (usaUsable) {
         if (usaSig187Left >= 4) {
+          if (!claimBoardSignals(req.partId, 4)) continue;
           usaSig187Left -= 4;
           const usedGnd = Math.min(4, usaGnd187Left);
           usaGnd187Left -= usedGnd;
@@ -1164,6 +1248,7 @@ export function evaluateHarnessCombination(
     if (req.terminalType === '.187-quick-disconnect') {
       if (usaUsable) {
         if (usaSig187Left >= 1) {
+          if (!claimBoardSignals(req.partId, 1)) continue;
           usaSig187Left--;
           coverClaimedSignal(req.partId, '.187-quick-disconnect', takeUsa187Gnd, addUsaLeads);
         } else {
@@ -1184,6 +1269,7 @@ export function evaluateHarnessCombination(
     if (req.role === 'action-button') {
       if (twentyPinActive) {
         if (act110Left >= 1) {
+          if (!claimBoardSignals(req.partId, 1)) continue;
           act110Left--;
           coverClaimedSignal(req.partId, '.110-quick-disconnect', take20Gnd, add20Leads);
         } else {
@@ -1204,6 +1290,7 @@ export function evaluateHarnessCombination(
       if (wants4Pin) {
         if (brookUsable) {
           if (brook4PinAuxLeft >= 1) {
+            if (!claimBoardSignals(req.partId, 1)) continue;
             brook4PinAuxLeft--;
             coverClaimedSignal(
               req.partId,
@@ -1218,9 +1305,11 @@ export function evaluateHarnessCombination(
           missingAuxParts.push(req.partId);
         }
       } else if (opt110Left >= 1) {
+        if (!claimBoardSignals(req.partId, 1)) continue;
         opt110Left--;
         coverClaimedSignal(req.partId, '.110-quick-disconnect', take20Gnd, add20Leads);
       } else if (brookUsable && brook4PinAuxLeft >= 1) {
+        if (!claimBoardSignals(req.partId, 1)) continue;
         brook4PinAuxLeft--;
         coverClaimedSignal(req.partId, '.110-quick-disconnect', takeBrook4PinGnd, addBrookLeads);
       } else if (fa20Usable && !hasDiscrete) {
@@ -1254,39 +1343,34 @@ export function evaluateHarnessCombination(
         }
         return false;
       };
-      let gotSignal = false;
-      if (wants4Pin) {
-        if (usa4PinAuxLeft >= 1) {
-          usa4PinAuxLeft--;
-          gotSignal = true;
-        }
-      } else if (usaOpt110Left >= 1) {
-        usaOpt110Left--;
-        gotSignal = true;
-      } else if (usa4PinAuxLeft >= 1) {
-        usa4PinAuxLeft--;
-        gotSignal = true;
-      }
+      const use4Pin = wants4Pin ? usa4PinAuxLeft >= 1 : usaOpt110Left < 1 && usa4PinAuxLeft >= 1;
+      const gotSignal = wants4Pin ? usa4PinAuxLeft >= 1 : usaOpt110Left >= 1 || usa4PinAuxLeft >= 1;
 
       if (!gotSignal) {
         lowSignalParts.push(req.partId);
-      } else {
+      } else if (claimBoardSignals(req.partId, 1)) {
+        if (use4Pin) usa4PinAuxLeft--;
+        else usaOpt110Left--;
         coverClaimedSignal(req.partId, '.110-quick-disconnect', takeGnd, addUsaLeads);
       }
     }
   }
 
-  // Pass 3: Discrete leads cover ONLY uncovered known-terminal controls & return shortfalls.
+  // Pass 3: Discrete leads cover ONLY uncovered known-terminal controls within remaining encoder inputs.
   const discreteByTerm = new Map<TerminalType, number>();
   const discreteReturnByTerm = new Map<TerminalType, number>();
+  const discreteCoveredIds: string[] = [];
   if (hasDiscrete) {
     for (const [term, qty] of returnShortfall.entries()) discreteReturnByTerm.set(term, qty);
     returnShortfall.clear();
     lowReturnParts.length = 0;
     for (const req of switchControls) {
-      if (covered.has(req.partId)) continue;
+      if (covered.has(req.partId) || exceededInputParts.has(req.partId)) continue;
+      const sigs = signalCountFor(req);
+      if (!claimBoardSignals(req.partId, sigs)) continue;
       covered.add(req.partId);
-      const count = signalCountFor(req) + returnCountFor(req);
+      discreteCoveredIds.push(req.partId);
+      const count = sigs + returnCountFor(req);
       discreteByTerm.set(req.terminalType, (discreteByTerm.get(req.terminalType) ?? 0) + count);
       if (req.variantId === SEIMITSU_5PIN_ID) {
         pushIssue(
@@ -1301,8 +1385,30 @@ export function evaluateHarnessCombination(
     }
     lowSignalParts.length = 0;
     missingAuxParts.length = 0;
+    if (encoder.maxSignalInputs === null && discreteCoveredIds.length > 0) {
+      addUnresolvedIssue(
+        issues,
+        unresolved,
+        'unknown',
+        'UNVERIFIED_ENCODER_INPUT_CAPACITY',
+        `${encoder.label} has no verified digital signal-input limit; confirm enough unused board inputs exist for ${discreteCoveredIds.length} discrete control(s).`,
+        discreteCoveredIds,
+        'discrete-leads',
+      );
+    }
   }
 
+  if (exceededInputParts.size > 0 && encoder.maxSignalInputs !== null) {
+    const overflowIds = [...exceededInputParts];
+    pushIssue(
+      issues,
+      'blocker',
+      'EXCEEDS_ENCODER_INPUTS',
+      `${overflowIds.length} control(s) exceed ${encoder.label}'s ${encoder.maxSignalInputs} documented signal inputs; extra wire cannot create encoder channels.`,
+      overflowIds,
+      hasDiscrete ? 'discrete-leads' : usaUsable ? 'fa-usa-wire-bundle' : active20Opt,
+    );
+  }
   if (missingAuxParts.length > 0) {
     addUnresolvedIssue(
       issues,
@@ -1349,13 +1455,25 @@ export function evaluateHarnessCombination(
   }
 
   // USB feed-through & missing mating plug halves.
+  const internalCableDesc = internalUsbCableLabel(encoder.usbPortType);
   if (hasNeutrik) {
     if (encoder.breakoutRequired && context?.breakoutBoardInstalled !== true) {
       pushIssue(
         issues,
         'warning',
         'MINI_BREAKOUT_REQUIRED',
-        `${encoder.label} has no pre-soldered USB-B port; verify USB breakout before mating to NAUSB-W.`,
+        `${encoder.label} has no pre-soldered USB port; verify USB breakout before mating to NAUSB-W.`,
+        [],
+        'neutrik-nausb-w-ab',
+      );
+    }
+    if (encoder.usbPortType === 'unknown') {
+      addUnresolvedIssue(
+        issues,
+        unresolved,
+        'unknown',
+        'UNVERIFIED_ENCODER_USB_PORT',
+        `${encoder.label} board-side USB connector is unverified; confirm breakout or encoder USB port before ordering the internal NAUSB-W cable.`,
         [],
         'neutrik-nausb-w-ab',
       );
@@ -1366,7 +1484,7 @@ export function evaluateHarnessCombination(
         unresolved,
         'warning',
         'MISSING_PLUG_HALF',
-        'Neutrik NAUSB-W missing internal mating USB cable (encoder USB-B to NAUSB-W rear, sold separately).',
+        `Neutrik NAUSB-W missing internal mating cable: ${internalCableDesc} (sold separately).`,
         [],
         'neutrik-nausb-w-ab',
       );
@@ -1441,45 +1559,50 @@ export function evaluateHarnessCombination(
       : matchingReturns;
 
   const hasWiring = hasBrook || hasFa20 || hasUsa || hasAdapter || hasDiscrete;
-  const minSpanIn = Math.max(context?.panelWidthIn ?? 0, neededReturns * MIN_TAP_PITCH_IN);
+  const positiveDim = (value?: number): number =>
+    value !== undefined && Number.isFinite(value) && value > 0 ? value : 0;
+  const explicitSpanIn = positiveDim(context?.requiredGroundSpanIn);
+  const minSpanIn = Math.max(
+    explicitSpanIn,
+    positiveDim(context?.panelWidthIn),
+    neededReturns * MIN_TAP_PITCH_IN,
+  );
   const chainLen = context?.groundChainLengthIn;
+  const measuredChainLen: number | null =
+    typeof chainLen === 'number' && Number.isFinite(chainLen) ? chainLen : null;
+  const reachExplicitlyVerified =
+    context?.groundReachVerified === true || context?.harnessLeadLengthVerified === true;
   let reachStatus: GroundReachStatus;
 
   if (neededReturns === 0) {
     reachStatus = 'verified';
   } else if (lowReturnParts.length > 0) {
     reachStatus = 'insufficient';
-  } else if (typeof chainLen === 'number' && Number.isFinite(chainLen)) {
-    if (chainLen < minSpanIn) {
-      reachStatus = 'insufficient';
-      pushIssue(
-        issues,
-        'blocker',
-        'INSUFFICIENT_GROUND_REACH',
-        `Ground chain length (${chainLen.toFixed(1)} in) is below estimated panel span (${minSpanIn.toFixed(1)} in).`,
-        switchControls.map((r) => r.partId),
-      );
-    } else {
-      reachStatus = 'verified';
-    }
-  } else if (context?.harnessLeadLengthVerified === true) {
+  } else if (measuredChainLen !== null && measuredChainLen < minSpanIn) {
+    reachStatus = 'insufficient';
+    const spanKind = explicitSpanIn > 0 ? 'measured route span' : 'estimated panel span';
+    pushIssue(
+      issues,
+      'blocker',
+      'INSUFFICIENT_GROUND_REACH',
+      `Ground chain length (${measuredChainLen.toFixed(1)} in) is below ${spanKind} (${minSpanIn.toFixed(1)} in).`,
+      switchControls.map((r) => r.partId),
+    );
+  } else if (reachExplicitlyVerified) {
     reachStatus = 'verified';
   } else {
     reachStatus = 'unmeasured-length';
     if (hasWiring) {
       const widePanel =
-        context?.panelWidthIn !== undefined && context.panelWidthIn > COMPACT_MAX_WIDTH_IN;
-      const severity: HarnessIssueSeverity = chainLen === null || widePanel ? 'unknown' : 'warning';
-      addUnresolvedIssue(
-        issues,
-        unresolved,
-        severity,
-        'UNKNOWN_HARNESS_LENGTH',
-        widePanel
-          ? `Panel width (${context.panelWidthIn} in) exceeds ${COMPACT_MAX_WIDTH_IN} in with unmeasured harness/ground-chain lengths.`
-          : 'Harness wire lengths and ground daisy-chain tap pitch are unstated in public catalog specs; verify reach.',
-        [],
-      );
+        (context?.panelWidthIn !== undefined && context.panelWidthIn > COMPACT_MAX_WIDTH_IN) ||
+        (context?.panelDepthIn !== undefined && context.panelDepthIn > COMPACT_MAX_WIDTH_IN);
+      const msg =
+        measuredChainLen !== null
+          ? `Total ground chain length (${measuredChainLen.toFixed(1)} in) alone does not confirm per-tap spacing or 2D/3D control routing across actual control positions and panel depth; verify route reach explicitly.`
+          : widePanel
+            ? `Panel dimensions exceed ${COMPACT_MAX_WIDTH_IN} in with unmeasured harness/ground-chain lengths; verify control routing and tap spacing.`
+            : 'Harness wire lengths and ground daisy-chain tap spacing are unmeasured; confirm routing against actual control positions and panel depth.';
+      addUnresolvedIssue(issues, unresolved, 'unknown', 'UNKNOWN_HARNESS_LENGTH', msg, []);
     }
   }
 
@@ -1628,13 +1751,15 @@ export function evaluateHarnessCombination(
         budgetLines,
         'usb:internal-cable',
         null,
-        'Internal USB cable (encoder USB-B to NAUSB-W rear)',
+        internalCableDesc,
         1,
         'cable',
         false,
         0,
         false,
-        'Required internal mating half sold separately.',
+        encoder.usbPortType === 'unknown'
+          ? 'Required internal mating half sold separately; verify encoder/breakout USB connector before ordering.'
+          : 'Required internal mating half sold separately.',
       );
     }
     if (context?.externalUsbCableIncluded !== true) {
@@ -1703,6 +1828,16 @@ export function evaluateHarnessCombination(
   const uncoveredPartIds = requirements.filter((r) => !covered.has(r.partId)).map((r) => r.partId);
 
   const hasBlocker = issues.some((i) => i.severity === 'blocker');
+  if (encoder.known && !encoder.manual && !encoder.pinoutVerified && !hasBlocker) {
+    addUnresolvedIssue(
+      issues,
+      unresolved,
+      'unknown',
+      'UNVERIFIED_ENCODER_PINOUT',
+      `${encoder.label} lacks a verified model-specific pinout drawing; confirm physical PCB silkscreen and header pin order before finalizing harness.`,
+      [],
+    );
+  }
   const hasUnknown = issues.some((i) => i.severity === 'unknown');
   const hasReviewWarning = issues.some(
     (i) => i.code === 'MISSING_AUX_HARNESS' || i.code === 'MISSING_PLUG_HALF',

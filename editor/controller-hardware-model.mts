@@ -4,7 +4,13 @@ import { canonicalJson } from './enclosure-model.mjs';
 import { sourceOf } from './dock-model.mjs';
 import { electronicsChecks, port as electronicsPort } from './electronics-checks.mjs';
 import type { Electronics, Lead, Device } from './electronics-model.mjs';
-import { isPico, profiles, socketLabel, type BoardPlacement } from './pcb-profile.mjs';
+import {
+  encoderBoardMismatch,
+  isPico,
+  profiles,
+  socketLabel,
+  type BoardPlacement,
+} from './pcb-profile.mjs';
 import {
   gpEncoder,
   wiringChecks,
@@ -257,8 +263,11 @@ export function matchBoard(p: Position, board: BoardPlacement, w: Wiring) {
     stops.push('This encoder is linked to another position. Unlink it before moving the board.');
   if (p.boards.filter((b) => b.id === board.id).length !== 1)
     stops.push('Choose a unique PCB placement in this enclosure.');
-  if (encoder && picoMismatch(encoder, board))
+  const picoStop = !!encoder && picoMismatch(encoder, board);
+  if (picoStop)
     stops.push('The Pico map differs from this installed profile or its documented pin order.');
+  const identityStop = encoder ? encoderBoardMismatch(encoder, board.profile, picoStop) : null;
+  if (identityStop) stops.push(identityStop);
   const end = path.at(-1)?.usb?.toEnd;
   const sockets = profiles[board.profile].sockets.filter(([type]) => type !== 'A');
   if (!sockets.length)
@@ -302,6 +311,7 @@ export function matchBoard(p: Position, board: BoardPlacement, w: Wiring) {
       encoder.source,
       encoder.order,
       encoder.common,
+      ...(encoder.meta ? [encoder.meta] : []),
       encoder.terminals,
       w.links
         .filter((l) => l.board === encoder.id)

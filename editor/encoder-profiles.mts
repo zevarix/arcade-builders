@@ -12,8 +12,8 @@ import {
 } from '../hardware/brook-encoders.mjs';
 import { validateSafeText } from '../hardware/supplier-schema.mjs';
 import { isLocked } from './auto-wire-model.mjs';
+import { gpEncoder } from './wire-presets.mjs';
 import {
-  gpEncoder,
   isDormantTarget,
   newEncoder,
   type Encoder,
@@ -234,6 +234,7 @@ export interface ControlMappingRequest {
   readonly kind: WireKind;
   readonly tag?: string;
   readonly plug?: string;
+  readonly panelId?: string;
 }
 
 export interface ControlMappingEntry {
@@ -309,34 +310,39 @@ const META_KEYS = new Set([
 const MAX_META_ARRAY = 16;
 
 const MINI_REASON =
-  'Mini solder-pad pinout requires physical verification or verified breakout schematic before automatic assignment.';
-const MINI_REVIEW =
-  'Inspect the physical Mini PCB or verified breakout schematic and map terminals manually.';
+  'Mini solder-pad pinout requires physical or breakout verification before auto-assign.';
+const MINI_REVIEW = 'Verify physical Mini PCB or breakout schematic; map manually.';
 const FULL_UNVERIFIED_REASON =
-  'Brook lists standard 20-pin Fighting Board Cable compatibility, but no model-specific layout drawing or pin-by-pin electrical verification exists — confirm physical PCB silkscreen before automatic assignment.';
-const FULL_UNVERIFIED_REVIEW =
-  'Confirm physical PCB silkscreen and header pinout before automatic assignment.';
-const GEN5W_SCREW_REASON =
-  'Gen-5W docs do not confirm populated screw terminal blocks or their pin order.';
-const GEN5W_SCREW_REVIEW =
-  'Verify physically whether screw terminals are fitted, or use the 20-pin and 4-pin headers.';
-const J20_HEADER_LABEL =
-  '2×10 20-Pin Fighting Board Header (2.54 mm; Brook/OSC Pin 1–2 = +5V VCC, Focus Attack numbers VCC as 19–20 — verify PCB key)';
-const J20_ORIENTATION_NOTE =
-  "Brook/OSC numbers Pins 1–2 at the +5V (VCC) end whereas Focus Attack's 20-pin harness guide numbers from the directional end (VCC at Pins 19–20); always confirm the VCC/empty-end key on the physical PCB before plugging in.";
+  '20-pin cable listed, but no model layout drawing or pin verification exists — confirm physical PCB silkscreen before auto-assign.';
+const FULL_UNVERIFIED_REVIEW = 'Confirm physical PCB silkscreen and pinout before wiring.';
+const GEN5W_SCREW_REASON = 'Gen-5W docs do not confirm populated screw terminals or pin order.';
+const GEN5W_SCREW_REVIEW = 'Verify whether screw terminals are fitted, or use J20/J4.';
+const J20_KEY_NOTE =
+  'Brook/OSC Pins 1–2 = +5V VCC; Focus Attack numbers VCC as 19–20 — confirm PCB key';
+const J20_HEADER_LABEL = `2×10 20-Pin Header (2.54 mm; ${J20_KEY_NOTE})`;
+const J20_ORIENTATION_NOTE = `${J20_KEY_NOTE}.`;
 const SCREW_SILKSCREEN_NOTE =
-  'Match PCB silkscreen label directly; physical screw-block strip order varies by board revision and is not numbered 1..21.';
-const UNDERSIDE_SILKSCREEN_NOTE =
-  'Underside view: unnumbered silkscreen block is not auto-reversed; match physical PCB silkscreen label directly.';
+  'Match PCB silkscreen label directly; strip order varies by revision and is not numbered 1..21.';
+const UNDERSIDE_SILKSCREEN_NOTE = 'Underside: unnumbered block not reversed; match PCB silkscreen.';
 const UNDERSIDE_NOTICE =
-  'Reversed/underside view (behind-panel wiring): dual-row header columns are mirrored horizontally (odd/even pins swapped), numbered single-row headers are reversed, and unnumbered silkscreen blocks must be matched directly on the PCB. Confirm Pin 1 / VCC key on the PCB.';
+  'Underside view: dual-row columns mirrored horizontally, numbered single-row headers reversed, unnumbered silkscreen matched directly. Confirm Pin 1 / VCC key.';
+const FRONT_USB_RIGHT = 'Component side, USB-B on right short edge (';
+const NO_SW = 'never assign switches.';
+const SOLD_SEP = ' (sold separately).';
+const PICO_HDR = '2×20 Raspberry Pi Pico R3 Header';
+const PICO_HID = 'GP2040-CE XInput / HID USB mode';
+const MANUAL_TERM = 'Manual / Custom Terminals';
+const STICK_EMU = 'LS/DPAD/RS stick emulation is mutually exclusive digital switching, not ';
 
-const MODE_DIR = 'Active-low digital switch (LS/DPAD/RS switchable)';
-const MODE_ACT = 'Active-low digital action switch';
-const MODE_OPT = 'Active-low digital option switch';
-const MODE_GND = 'Common ground return';
+const MODE_AL = 'Active-low digital ';
+const MODE_DIR = `${MODE_AL}switch (LS/DPAD/RS)`;
+const MODE_ACT = `${MODE_AL}action switch`;
+const MODE_OPT = `${MODE_AL}option switch`;
+const MODE_GND = 'Common ground';
 const MODE_VCC = 'Reserved +5V supply rail';
-const REASON_VCC = 'Reserved +5V VCC pin; never assign switches or grounds.';
+const LABEL_VCC = 'VCC (+5V Reserved)';
+const LABEL_GND = 'GND (Common)';
+const REASON_VCC = `Reserved +5V VCC pin; ${NO_SW}`;
 const REVIEW_VCC = 'Leave unused for passive switches or verify +5V limits physically.';
 
 const PICO_REF = gpEncoder();
@@ -347,7 +353,9 @@ const brookUnverifiedReason = (profile: EncoderProfile): string =>
 const brookUnverifiedReview = (profile: EncoderProfile): string =>
   profile.formFactor === 'mini' ? MINI_REVIEW : FULL_UNVERIFIED_REVIEW;
 
-export function isEncoderProfileId(value: string): value is EncoderProfileId {
+type Mutable<T> = { -readonly [K in keyof T]: T[K] };
+
+function isProfileId(value: string): value is EncoderProfileId {
   return ENCODER_PROFILE_IDS.some((id) => id === value);
 }
 
@@ -383,7 +391,7 @@ const ACTION_ALIAS_TABLE: ReadonlyMap<string, string> = new Map(
   ).flatMap(([canonical, list]) => list.split('|').map((alias) => [alias, canonical] as const)),
 );
 
-export function canonicalizeControlAction(input: string): string | undefined {
+function canonAction(input: string): string | undefined {
   return ACTION_ALIAS_TABLE.get(normKey(input));
 }
 
@@ -408,7 +416,7 @@ function makeSpec(
     readonly headerSide?: 'left' | 'right';
   },
 ): DocumentedTerminalSpec {
-  return {
+  const out: Mutable<DocumentedTerminalSpec> = {
     id,
     connectorId,
     connectorLabel,
@@ -422,12 +430,13 @@ function makeSpec(
     sourceRevision,
     firmwareAssumption,
     autoAssignable: autoAllowed(role, status),
-    ...(extra?.canonicalAction !== undefined ? { canonicalAction: extra.canonicalAction } : {}),
-    ...(extra?.reason !== undefined ? { reason: extra.reason } : {}),
-    ...(extra?.manualReviewPath !== undefined ? { manualReviewPath: extra.manualReviewPath } : {}),
-    ...(extra?.headerRow !== undefined ? { headerRow: extra.headerRow } : {}),
-    ...(extra?.headerSide !== undefined ? { headerSide: extra.headerSide } : {}),
   };
+  if (extra?.canonicalAction !== undefined) out.canonicalAction = extra.canonicalAction;
+  if (extra?.reason !== undefined) out.reason = extra.reason;
+  if (extra?.manualReviewPath !== undefined) out.manualReviewPath = extra.manualReviewPath;
+  if (extra?.headerRow !== undefined) out.headerRow = extra.headerRow;
+  if (extra?.headerSide !== undefined) out.headerSide = extra.headerSide;
+  return out;
 }
 
 function makeInspectedRow(
@@ -443,14 +452,13 @@ function makeInspectedRow(
     readonly autoAssignable?: boolean;
   },
 ): InspectedTerminalRow {
-  return {
+  const out: Mutable<InspectedTerminalRow> = {
     id: overrides?.id ?? base.id,
     connectorId: base.connectorId,
     connectorLabel: base.connectorLabel,
     pinNumber: base.pinNumber,
     pinCode: overrides?.pinCode ?? base.pinCode,
     signalLabel: overrides?.signalLabel ?? base.signalLabel,
-    ...(base.canonicalAction !== undefined ? { canonicalAction: base.canonicalAction } : {}),
     role: overrides?.role ?? base.role,
     wireKind: overrides?.wireKind ?? base.wireKind,
     status: overrides?.status ?? base.status,
@@ -459,11 +467,13 @@ function makeInspectedRow(
     firmwareAssumption: base.firmwareAssumption,
     autoAssignable: overrides?.autoAssignable ?? base.autoAssignable,
     orientation,
-    ...(base.headerRow !== undefined ? { headerRow: base.headerRow } : {}),
-    ...(base.headerSide !== undefined ? { visualSide: base.headerSide } : {}),
-    ...(base.reason !== undefined ? { reason: base.reason } : {}),
-    ...(base.manualReviewPath !== undefined ? { manualReviewPath: base.manualReviewPath } : {}),
   };
+  if (base.canonicalAction !== undefined) out.canonicalAction = base.canonicalAction;
+  if (base.headerRow !== undefined) out.headerRow = base.headerRow;
+  if (base.headerSide !== undefined) out.visualSide = base.headerSide;
+  if (base.reason !== undefined) out.reason = base.reason;
+  if (base.manualReviewPath !== undefined) out.manualReviewPath = base.manualReviewPath;
+  return out;
 }
 
 function makeLink(
@@ -494,6 +504,10 @@ function makeLink(
   };
 }
 
+function badMeta(msg: string): never {
+  throw new Error(`Invalid encoder metadata: ${msg}`);
+}
+
 function validateMetaId(raw: unknown, field: string): string {
   if (
     typeof raw !== 'string' ||
@@ -502,89 +516,85 @@ function validateMetaId(raw: unknown, field: string): string {
     UNSAFE_HTML.test(raw) ||
     !CANONICAL_ID.test(raw)
   ) {
-    throw new Error(`Invalid ${field}: expected canonical ID.`);
+    badMeta(`${field} expected canonical ID.`);
   }
   return raw;
 }
 
 function validateMetaIdList(raw: unknown, field: string): readonly string[] {
-  if (!Array.isArray(raw) || raw.length > MAX_META_ARRAY) {
-    throw new Error(`Invalid ${field}: expected array of up to ${MAX_META_ARRAY} IDs.`);
+  if (
+    !Array.isArray(raw) ||
+    raw.length > MAX_META_ARRAY ||
+    Reflect.ownKeys(raw).length !== raw.length + 1
+  ) {
+    badMeta(`${field} expected array of up to ${MAX_META_ARRAY} IDs.`);
   }
   const seen = new Set<string>();
-  return raw.map((entry, idx) => {
-    const id = validateMetaId(entry, `${field}[${idx}]`);
-    if (seen.has(id)) throw new Error(`Invalid ${field}: duplicate "${id}".`);
+  const out: string[] = [];
+  for (let idx = 0; idx < raw.length; idx++) {
+    const desc = Object.getOwnPropertyDescriptor(raw, String(idx));
+    if (!desc?.enumerable || !Object.hasOwn(desc, 'value')) {
+      badMeta(`${field}[${idx}] must be an own data element.`);
+    }
+    const id = validateMetaId(desc.value, `${field}[${idx}]`);
+    if (seen.has(id)) badMeta(`duplicate ${field} "${id}".`);
     seen.add(id);
-    return id;
-  });
+    out.push(id);
+  }
+  return out;
 }
 
-export function validateEncoderMeta(raw: unknown): EncoderCatalogMeta {
+function validateMeta(raw: unknown): EncoderCatalogMeta {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
-    throw new Error('Invalid encoder metadata: expected plain object.');
+    badMeta('expected plain object.');
   }
   const proto: unknown = Object.getPrototypeOf(raw);
   if (proto !== Object.prototype && proto !== null) {
-    throw new Error('Invalid encoder metadata: expected plain data object.');
+    badMeta('expected plain data object.');
   }
   const rec: Record<string, unknown> = {};
   for (const key of Reflect.ownKeys(raw)) {
     if (typeof key !== 'string' || !META_KEYS.has(key)) {
-      throw new Error(`Invalid encoder metadata: unknown key "${String(key)}".`);
+      badMeta(`unknown key "${String(key)}".`);
     }
     const desc = Object.getOwnPropertyDescriptor(raw, key);
     if (!desc?.enumerable || !Object.hasOwn(desc, 'value')) {
-      throw new Error(`Invalid encoder metadata: "${key}" must be an own data property.`);
+      badMeta(`"${key}" must be an own data property.`);
     }
     rec[key] = desc.value;
   }
   const rawVariant = rec['variantId'];
-  if (typeof rawVariant !== 'string' || !isEncoderProfileId(rawVariant)) {
-    throw new Error('Invalid encoderMeta.variantId.');
+  if (typeof rawVariant !== 'string' || !isProfileId(rawVariant)) {
+    badMeta('invalid variantId.');
   }
-  const harnessIds =
-    'harnessIds' in rec ? validateMetaIdList(rec['harnessIds'], 'harnessIds') : undefined;
-  const adapterIds =
-    'adapterIds' in rec ? validateMetaIdList(rec['adapterIds'], 'adapterIds') : undefined;
-  const usbPassThroughId =
-    'usbPassThroughId' in rec
-      ? validateMetaId(rec['usbPassThroughId'], 'usbPassThroughId')
-      : undefined;
-  const observedPlatforms =
-    'observedPlatforms' in rec
-      ? validateMetaIdList(rec['observedPlatforms'], 'observedPlatforms')
-      : undefined;
-  let breakoutNote: string | undefined;
+  const out: Mutable<EncoderCatalogMeta> = { variantId: rawVariant };
+  if ('harnessIds' in rec) out.harnessIds = validateMetaIdList(rec['harnessIds'], 'harnessIds');
+  if ('adapterIds' in rec) out.adapterIds = validateMetaIdList(rec['adapterIds'], 'adapterIds');
+  if ('usbPassThroughId' in rec)
+    out.usbPassThroughId = validateMetaId(rec['usbPassThroughId'], 'usbPassThroughId');
+  if ('observedPlatforms' in rec)
+    out.observedPlatforms = validateMetaIdList(rec['observedPlatforms'], 'observedPlatforms');
   if ('breakoutNote' in rec) {
     const clean = validateSafeText(rec['breakoutNote'], 240, 'breakoutNote');
-    if (UNSAFE_HTML.test(clean))
-      throw new Error('Invalid breakoutNote: unsafe HTML/script rejected.');
-    breakoutNote = clean;
+    if (UNSAFE_HTML.test(clean)) badMeta('unsafe breakoutNote.');
+    out.breakoutNote = clean;
   }
-  return {
-    variantId: rawVariant,
-    ...(harnessIds !== undefined ? { harnessIds } : {}),
-    ...(adapterIds !== undefined ? { adapterIds } : {}),
-    ...(usbPassThroughId !== undefined ? { usbPassThroughId } : {}),
-    ...(observedPlatforms !== undefined ? { observedPlatforms } : {}),
-    ...(breakoutNote !== undefined ? { breakoutNote } : {}),
-  };
+  return out;
 }
 
 // Exact official Brook Fighting Board / OSC H1 2×10 20-pin header pinout
 // (Pins 1–2 at +5V VCC end; Focus Attack's 20-pin harness guide numbers from the directional end).
 // Compact tuple specs: [pin, label, canonicalAction, role?, mode?]
 const BROOK_20PIN: readonly (readonly [number, string, string | null, TerminalRole?, string?])[] = [
-  [1, 'VCC (+5V Reserved)', null, 'power', MODE_VCC],
-  [2, 'VCC (+5V Reserved)', null, 'power', MODE_VCC],
-  [3, 'GND (Common)', null, 'ground', 'Common ground'],
-  [4, 'GND (Common)', null, 'ground', 'Common ground'],
+  [1, LABEL_VCC, null, 'power', MODE_VCC],
+  [2, LABEL_VCC, null, 'power', MODE_VCC],
+  [3, LABEL_GND, null, 'ground', MODE_GND],
+  [4, LABEL_GND, null, 'ground', MODE_GND],
   [5, '4K (L2 / LT / ZL)', '4K'],
   [6, '3K (R2 / RT / ZR)', '3K'],
   [7, '2K (Circle / B / A)', '2K'],
   [8, '1K (Cross / A / B)', '1K'],
-  [9, 'GND (Common)', null, 'ground', 'Common ground'],
+  [9, LABEL_GND, null, 'ground', MODE_GND],
   [10, '4P (L1 / LB / L)', '4P'],
   [11, '3P (R1 / RB / R)', '3P'],
   [12, '2P (Triangle / Y / X)', '2P'],
@@ -712,7 +722,7 @@ function buildBrookTerminals(spec: BrookBoardSpec): readonly DocumentedTerminalS
         role,
         role === 'ground' ? 'ground' : 'signal',
         docStatus,
-        role === 'ground' ? MODE_GND : 'Active-low digital aux switch',
+        role === 'ground' ? MODE_GND : `${MODE_AL}aux switch`,
         rev,
         fw,
         {
@@ -732,7 +742,7 @@ function buildBrookTerminals(spec: BrookBoardSpec): readonly DocumentedTerminalS
         screwLabel,
         null,
         'ST-VCC',
-        'VCC (+5V Reserved)',
+        LABEL_VCC,
         'power',
         'power',
         'reserved',
@@ -785,7 +795,7 @@ function buildBrookTerminals(spec: BrookBoardSpec): readonly DocumentedTerminalS
       makeSpec(
         'j-screw-unverified',
         'j-screw-terminals',
-        'Screw Terminal Blocks (Presence Unconfirmed)',
+        'Screw Terminal Blocks (Unconfirmed)',
         null,
         'ST-UNK',
         'Screw terminal block (unverified)',
@@ -820,9 +830,9 @@ function buildBrookTerminals(spec: BrookBoardSpec): readonly DocumentedTerminalS
       'WS2812B RGB-LED (Reserved)',
       'lighting',
       'lighting',
-      'Optional WS2812B LED header',
-      'Dedicated LED header; never auto-assign switches.',
-      'Verify LED ratings and pinout physically.',
+      'Optional WS2812B header',
+      `LED header; ${NO_SW}`,
+      'Verify LED ratings/pinout.',
     ],
     [
       'j-oled-1',
@@ -832,9 +842,9 @@ function buildBrookTerminals(spec: BrookBoardSpec): readonly DocumentedTerminalS
       'OLED Display (Reserved)',
       'reserved',
       'signal',
-      'Optional OLED display header',
-      'Dedicated OLED header; never auto-assign switches.',
-      'Verify OLED pinout physically.',
+      'Optional OLED header',
+      `OLED header; ${NO_SW}`,
+      'Verify OLED pinout.',
     ],
     [
       'j-usb-b-1',
@@ -844,8 +854,8 @@ function buildBrookTerminals(spec: BrookBoardSpec): readonly DocumentedTerminalS
       'USB-B Host Port (Reserved)',
       'reserved',
       'power',
-      'USB-B host / passthrough port',
-      'Host USB-B receptacle; never assign switches.',
+      'USB-B host port',
+      `USB-B port; ${NO_SW}`,
       'Source USB-B cable separately.',
     ],
     ...(spec.wireless
@@ -858,9 +868,9 @@ function buildBrookTerminals(spec: BrookBoardSpec): readonly DocumentedTerminalS
             'JST 2.0 mm 3.7 V Battery (Check Polarity)',
             'power',
             'power',
-            '3.7 V (≥ 1800 mAh) JST 2.0 mm battery input',
-            `Check JST 2.0 mm polarity before connecting. ${spec.conflicts[0] ?? ''}`.trim(),
-            'Verify JST 2.0 mm polarity and box contents before connecting a 3.7 V battery or 18650 holder.',
+            '3.7 V (≥ 1800 mAh) JST 2.0 mm input',
+            `Check JST 2.0 mm polarity. ${spec.conflicts[0] ?? ''}`.trim(),
+            'Verify JST 2.0 mm polarity and box contents before connecting a 3.7 V battery.',
           ],
           [
             'j-antenna-1',
@@ -870,8 +880,8 @@ function buildBrookTerminals(spec: BrookBoardSpec): readonly DocumentedTerminalS
             'Wireless Antenna (Reserved)',
             'reserved',
             'signal',
-            'RF antenna jack for Antenna Set ×1',
-            'RF antenna connector; never assign switches.',
+            'RF antenna jack (Antenna Set ×1)',
+            `RF antenna jack; ${NO_SW}`,
             'Attach Antenna Set away from metal shielding.',
           ],
         ] as const)
@@ -916,11 +926,11 @@ function buildBrookProfile(variantId: BrookBoardVariantId): EncoderProfile {
     pinOrderFront: isMini
       ? 'Solder pads only (40.64×40.64 mm). Verify pad numbering physically.'
       : pinoutVerified
-        ? 'Component side, USB-B on right short edge (matching gen-5-layout.png; verify orientation on physical PCB)'
-        : 'Component side, USB-B on right short edge (verify orientation on physical PCB; no model layout drawing)',
+        ? `${FRONT_USB_RIGHT}matching gen-5-layout.png; verify orientation on physical PCB)`
+        : `${FRONT_USB_RIGHT}verify PCB orientation; no layout drawing)`,
     pinOrderUnderside: isMini
       ? 'Underside Mini pads: verify against physical PCB silkscreen.'
-      : 'Underside view (USB-B on left when flipped): J20 mirrors columns (even 2–20 left, odd 1–19 right; Brook/OSC Pin 1–2 = +5V VCC, Focus Attack numbers VCC as 19–20 — confirm PCB key); J4 reverses 4–1; match unnumbered screw-terminal silkscreen directly.',
+      : `Underside (USB-B left): J20 mirrors columns (even 2–20 left, odd 1–19 right; ${J20_KEY_NOTE}); J4 reverses 4–1; match screw silkscreen directly.`,
     commonGround: !isMini,
     hasVerifiedPinout: pinoutVerified,
     breakoutOrSolderingRequired: spec.breakoutOrSolderingRequired,
@@ -980,17 +990,18 @@ function buildPicoProfile(): EncoderProfile {
     pinOrderUnderside: 'Underside (solder side), USB at top. Left 40–21 down, right 1–20 down.',
     commonGround: PICO_REF.common,
     hasVerifiedPinout: true,
-    breakoutOrSolderingRequired: false,
+    breakoutOrSolderingRequired: true,
     connectors: [
       {
         id: 'pico-header',
-        label: '2×20 Raspberry Pi Pico R3 Header',
-        kind: '20-pin-header',
-        installed: 'pre-soldered',
+        label: PICO_HDR,
+        kind: 'solder-pad',
+        installed: 'solder-pads-only',
         pitchMm: 2.54,
         pinCount: 40,
         dualRow: true,
-        notes: 'Standard 40-pin 2.54 mm header footprint; confirm fitted headers or breakout.',
+        notes:
+          'Bare Pico R3 pin rows are unpopulated (unlike Pico H); requires user-fitted 2.54 mm pin headers, breakout, or direct soldering.',
       },
     ],
     terminals: PICO_REF.terminals.map((t, idx) => {
@@ -1005,12 +1016,12 @@ function buildPicoProfile(): EncoderProfile {
             : status === 'reserved' || status === 'unavailable'
               ? 'reserved'
               : 'signal';
-      const action = canonicalizeControlAction(rawRole);
+      const action = canonAction(rawRole);
       const isLeft = pin <= 20;
       return makeSpec(
         `pico-pin-${pin}`,
         'pico-header',
-        '2×20 Raspberry Pi Pico R3 Header (2.54 mm)',
+        `${PICO_HDR} (2.54 mm)`,
         pin,
         t.gpio || `PIN-${pin}`,
         rawRole,
@@ -1018,7 +1029,7 @@ function buildPicoProfile(): EncoderProfile {
         t.kind,
         status,
         role === 'signal'
-          ? 'GP2040-CE digital GPIO'
+          ? 'GP2040-CE GPIO'
           : role === 'ground' && status === 'documented'
             ? MODE_GND
             : `${role} (${status})`,
@@ -1030,8 +1041,8 @@ function buildPicoProfile(): EncoderProfile {
           headerSide: isLeft ? 'left' : 'right',
           ...(!autoAllowed(role, status)
             ? {
-                reason: `Pin ${pin} (${t.gpio || rawRole}) is ${status} and excluded from auto-assignment.`,
-                manualReviewPath: 'Confirm pin assignment in GP2040-CE Web Configurator.',
+                reason: `Pin ${pin} (${t.gpio || rawRole}) is ${status}; excluded from auto-assign.`,
+                manualReviewPath: 'Confirm pin in GP2040-CE Web Configurator.',
               }
             : {}),
         },
@@ -1039,23 +1050,18 @@ function buildPicoProfile(): EncoderProfile {
     }),
     setupPrerequisites: [
       'Verify flashed GP2040-CE release and Web Configurator overrides before wiring.',
-      'PS4/PS5/Xbox auth requires an external USB passthrough port + dongle (not built into bare Pico R3).',
+      'PS4/PS5/Xbox auth requires an external USB passthrough + dongle (not on bare Pico R3).',
     ],
-    documentedFeatures: [
-      'Open-source GP2040-CE firmware',
-      '40-pin Pico R3 reference map with common ground',
-    ],
+    documentedFeatures: ['Open-source GP2040-CE firmware', '40-pin Pico R3 map with common ground'],
     conflicts: [],
-    missingEvidence: [
-      'Console auth passthrough hardware and breakout footprint are build-dependent.',
-    ],
+    missingEvidence: ['Console auth passthrough and fitted header/breakout are build-dependent.'],
   };
 }
 
 function buildManualProfile(): EncoderProfile {
-  const rev = 'User-supplied board datasheet required';
-  const fw = 'Unverified custom or manual encoder firmware.';
-  const review = 'Record datasheet source, revision, firmware, and verified terminals manually.';
+  const rev = 'User-supplied datasheet required';
+  const fw = 'Unverified custom/manual firmware.';
+  const review = 'Record datasheet source, revision, firmware, and verified terminals.';
   return {
     id: 'manual-encoder',
     kind: 'manual',
@@ -1068,27 +1074,27 @@ function buildManualProfile(): EncoderProfile {
     firmwareAssumption: fw,
     source: '',
     sourceRevision: rev,
-    pinOrderFront: 'Record physical pin numbering direction from your board datasheet.',
-    pinOrderUnderside: 'Verify mirrored underside pin order against your physical PCB.',
+    pinOrderFront: 'Record pin numbering direction from board datasheet.',
+    pinOrderUnderside: 'Verify mirrored underside pin order on physical PCB.',
     commonGround: false,
     hasVerifiedPinout: false,
     breakoutOrSolderingRequired: false,
     connectors: [
       {
         id: 'manual-terminal',
-        label: 'Manual / Custom Terminals',
+        label: MANUAL_TERM,
         kind: 'unknown',
         installed: 'custom',
         pinCount: null,
         dualRow: false,
-        notes: 'User-defined terminals; verify labels, polarity, and ground path physically.',
+        notes: 'User-defined terminals; verify labels, polarity, and ground path.',
       },
     ],
     terminals: [
       makeSpec(
         'manual-input-1',
         'manual-terminal',
-        'Manual / Custom Terminals',
+        MANUAL_TERM,
         null,
         'IN-1',
         'Input 1',
@@ -1098,15 +1104,12 @@ function buildManualProfile(): EncoderProfile {
         'Unverified manual terminal',
         rev,
         fw,
-        {
-          reason: 'Manual encoder terminals start unverified.',
-          manualReviewPath: review,
-        },
+        { reason: 'Manual terminals start unverified.', manualReviewPath: review },
       ),
       makeSpec(
         'manual-return-1',
         'manual-terminal',
-        'Manual / Custom Terminals',
+        MANUAL_TERM,
         null,
         'RET-1',
         'Return 1',
@@ -1116,23 +1119,20 @@ function buildManualProfile(): EncoderProfile {
         'Unverified manual return',
         rev,
         fw,
-        {
-          reason: 'Manual encoder returns start unverified.',
-          manualReviewPath: review,
-        },
+        { reason: 'Manual returns start unverified.', manualReviewPath: review },
       ),
     ],
     setupPrerequisites: [
-      'Record board revision, firmware, datasheet source, and pin numbering direction.',
+      review,
       'Confirm common-ground vs isolated-return behavior before sharing returns.',
     ],
     documentedFeatures: ['Manual terminal definitions for third-party encoders'],
     conflicts: [],
-    missingEvidence: ['No bundled pinout or platform compatibility matrix for manual encoders.'],
+    missingEvidence: ['No bundled pinout or platform matrix for manual encoders.'],
   };
 }
 
-export const encoderProfiles: Readonly<Record<EncoderProfileId, EncoderProfile>> = {
+const profiles: Readonly<Record<EncoderProfileId, EncoderProfile>> = {
   'brook-gen5-full': buildBrookProfile('brook-gen5-full'),
   'brook-gen5-mini': buildBrookProfile('brook-gen5-mini'),
   'brook-gen5x-full': buildBrookProfile('brook-gen5x-full'),
@@ -1143,19 +1143,19 @@ export const encoderProfiles: Readonly<Record<EncoderProfileId, EncoderProfile>>
 };
 
 export function listEncoderProfiles(): readonly EncoderProfile[] {
-  return ENCODER_PROFILE_IDS.map((id) => encoderProfiles[id]);
+  return ENCODER_PROFILE_IDS.map((id) => profiles[id]);
 }
 
 export function getEncoderProfile(id: string): EncoderProfile | undefined {
-  return isEncoderProfileId(id) ? encoderProfiles[id] : undefined;
+  return isProfileId(id) ? profiles[id] : undefined;
 }
 
-export function getEncoderCatalogMeta(encoder: Encoder): EncoderCatalogMeta | undefined {
-  return encoderMetaStore.get(encoder);
+function getMeta(encoder: Encoder): EncoderCatalogMeta | undefined {
+  return encoder.meta ?? encoderMetaStore.get(encoder);
 }
 
-export function detectEncoderProfileId(encoder: Encoder): EncoderProfileId {
-  const meta = encoderMetaStore.get(encoder);
+function detectId(encoder: Encoder): EncoderProfileId {
+  const meta = getMeta(encoder);
   if (meta) return meta.variantId;
   for (const id of BROOK_BOARD_VARIANT_IDS) {
     if (encoder.revision.startsWith(id) || encoder.id === id || encoder.id.startsWith(id + ':')) {
@@ -1182,23 +1182,20 @@ export function detectEncoderProfileId(encoder: Encoder): EncoderProfileId {
   return 'manual-encoder';
 }
 
-export function createCatalogEncoder(
-  profileId: EncoderProfileId,
-  options: CreateCatalogEncoderOptions,
-): Encoder {
-  if (!isEncoderProfileId(profileId))
+function createBoard(profileId: EncoderProfileId, options: CreateCatalogEncoderOptions): Encoder {
+  if (!isProfileId(profileId))
     throw new Error(`Unsupported encoder profile "${String(profileId)}".`);
   if (typeof options.id !== 'string' || !WIRE_ID.test(options.id)) {
     throw new Error('Invalid encoder id: expected 1–96 ASCII letters, digits, _ or -.');
   }
-  const meta = validateEncoderMeta({
+  const meta = validateMeta({
     ...(options.meta ?? {}),
     variantId: options.meta?.variantId ?? profileId,
   });
   if (meta.variantId !== profileId)
     throw new Error(`Metadata variantId "${meta.variantId}" mismatches "${profileId}".`);
 
-  const profile = encoderProfiles[profileId];
+  const profile = profiles[profileId];
   let boardName = profile.name;
   if (options.name !== undefined) {
     boardName = validateSafeText(options.name, 120, 'encoder.name');
@@ -1211,12 +1208,13 @@ export function createCatalogEncoder(
 
   const board: Encoder =
     profileId === 'gp2040-pico-r3'
-      ? { ...gpEncoder(), id: options.id, name: boardName }
+      ? { ...gpEncoder(), id: options.id, name: boardName, meta }
       : profileId === 'manual-encoder'
-        ? { ...newEncoder(), id: options.id, name: boardName }
+        ? { ...newEncoder(), id: options.id, name: boardName, meta }
         : {
             id: options.id,
             name: boardName,
+            meta,
             revision: profile.revision,
             firmware: profile.firmware,
             source: profile.source,
@@ -1325,17 +1323,17 @@ function orientRows(
   return { ordered, pairs };
 }
 
-export function inspectEncoderTerminals(
+function inspectTerminals(
   profileOrEncoder: EncoderProfileId | Encoder,
   orientation: TerminalOrientation = 'front',
   links: readonly Link[] = [],
 ): TerminalInspectionResult {
   const isId = typeof profileOrEncoder === 'string';
-  if (isId && !isEncoderProfileId(profileOrEncoder)) {
+  if (isId && !isProfileId(profileOrEncoder)) {
     throw new Error(`Unsupported encoder profile "${String(profileOrEncoder)}".`);
   }
-  const profileId = isId ? profileOrEncoder : detectEncoderProfileId(profileOrEncoder);
-  const profile = encoderProfiles[profileId];
+  const profileId = isId ? profileOrEncoder : detectId(profileOrEncoder);
+  const profile = profiles[profileId];
   const board = isId ? undefined : profileOrEncoder;
   const boardName = board?.name ?? profile.name;
   const conflicts: TerminalInspectionIssue[] = [];
@@ -1351,16 +1349,22 @@ export function inspectEncoderTerminals(
     terminalId?: string,
     pinCode?: string,
   ) => {
-    target.push({
+    const issue: Mutable<TerminalInspectionIssue> = {
       code,
       severity,
       connectorId,
-      ...(terminalId !== undefined ? { terminalId } : {}),
-      ...(pinCode !== undefined ? { pinCode } : {}),
       message,
       manualReviewPath,
-    });
+    };
+    if (terminalId !== undefined) issue.terminalId = terminalId;
+    if (pinCode !== undefined) issue.pinCode = pinCode;
+    target.push(issue);
   };
+
+  const boardProvenanceMissing =
+    board !== undefined &&
+    (!board.source.trim() || !board.order.trim() || board.terminals.length === 0);
+  const hasVerifiedPinout = profile.hasVerifiedPinout && !boardProvenanceMissing;
 
   let baseRows: InspectedTerminalRow[];
 
@@ -1386,10 +1390,11 @@ export function inspectEncoderTerminals(
     baseRows = board.terminals.map((t, idx) => {
       const codeKey = normGpio(t.gpio);
       const labelKey = normKey(t.label);
+      const byPin = !codeKey ? specByPin.get(idx + 1) : undefined;
       const spec =
         specById.get(t.id) ??
         (codeKey ? specByCode.get(codeKey) : undefined) ??
-        specByPin.get(idx + 1);
+        (byPin !== undefined && t.label.startsWith(`${idx + 1} · `) ? byPin : undefined);
       const docStatus: TerminalDocStatus = t.status === 'available' ? 'documented' : t.status;
       const role: TerminalRole =
         spec?.role ??
@@ -1407,8 +1412,7 @@ export function inspectEncoderTerminals(
         (spec.status === 'reserved' ||
           spec.status === 'unavailable' ||
           spec.role === 'power' ||
-          spec.role === 'reserved' ||
-          spec.role === 'lighting') &&
+          spec.role === 'reserved') &&
         docStatus === 'documented';
 
       if (dupCode || dupLabel) {
@@ -1442,6 +1446,11 @@ export function inspectEncoderTerminals(
       const pinCode = t.gpio.length > 0 ? t.gpio : (spec?.pinCode ?? t.id);
       const customPinMatch = /^PIN[-_]?([1-9]\d{0,3})$/i.exec(t.gpio.trim());
       const customPinNumber = customPinMatch?.[1] !== undefined ? Number(customPinMatch[1]) : null;
+      const rowStatus: TerminalDocStatus = reservedOverridden
+        ? 'reserved'
+        : !spec || boardProvenanceMissing || (!hasVerifiedPinout && docStatus === 'documented')
+          ? 'unknown'
+          : docStatus;
       const fallbackSpec =
         spec ??
         makeSpec(
@@ -1453,18 +1462,23 @@ export function inspectEncoderTerminals(
           t.label,
           role,
           t.kind,
-          docStatus,
+          rowStatus,
           'Custom terminal',
           board.source || profile.sourceRevision,
           board.firmware || profile.firmwareAssumption,
+          {
+            reason: 'Undocumented terminal; not in profile pinout.',
+            manualReviewPath: 'Verify this terminal physically before assigning.',
+          },
         );
       const autoAssignable =
         !dupCode &&
         !dupLabel &&
         !reservedOverridden &&
-        profile.hasVerifiedPinout &&
-        autoAllowed(role, docStatus) &&
-        (spec === undefined || spec.autoAssignable);
+        hasVerifiedPinout &&
+        spec !== undefined &&
+        spec.autoAssignable &&
+        autoAllowed(role, rowStatus);
 
       return makeInspectedRow(fallbackSpec, orientation, {
         id: t.id,
@@ -1472,7 +1486,7 @@ export function inspectEncoderTerminals(
         signalLabel: spec?.signalLabel ?? t.label,
         role,
         wireKind: t.kind,
-        status: reservedOverridden ? 'reserved' : docStatus,
+        status: rowStatus,
         autoAssignable,
       });
     });
@@ -1502,21 +1516,16 @@ export function inspectEncoderTerminals(
     }
   }
 
-  const hasVerifiedPinout =
-    profile.hasVerifiedPinout &&
-    (board === undefined ||
-      (Boolean(board.source.trim()) && Boolean(board.order.trim()) && board.terminals.length > 0));
-
   if (!hasVerifiedPinout) {
     pushIssue(
       unknowns,
       'missing-pinout',
       'unknown',
       profile.connectors[0]?.id ?? 'custom',
-      profile.kind === 'brook'
+      profile.kind === 'brook' && !profile.hasVerifiedPinout
         ? `${boardName} · ${brookUnverifiedReason(profile)}`
-        : `${boardName} · Missing verified pinout or source.`,
-      profile.kind === 'brook'
+        : `${boardName} · Missing verified pinout, source, or pin order.`,
+      profile.kind === 'brook' && !profile.hasVerifiedPinout
         ? brookUnverifiedReview(profile)
         : 'Record board source, pin order, and verified terminals.',
     );
@@ -1571,12 +1580,11 @@ function brookAccessories(spec: BrookBoardSpec): readonly string[] {
   const acc = spec.optionalAccessories;
   const out = [
     acc.fightingBoardCable === 'direct-20pin-compatible'
-      ? 'Brook Fighting Board Cable (20-pin + 4-pin .110" harness, sold separately).'
+      ? `Brook Fighting Board Cable 20-pin + 4-pin .110" harness${SOLD_SEP}`
       : 'Breakout board or header soldering required for 20-pin harness.',
   ];
-  if (acc.rgbLed === 'documented-header')
-    out.push('Optional WS2812B RGB-LED accessory (sold separately).');
-  if (acc.oledDisplay === 'documented-header') out.push('Optional OLED display (sold separately).');
+  if (acc.rgbLed === 'documented-header') out.push(`Optional WS2812B RGB-LED${SOLD_SEP}`);
+  if (acc.oledDisplay === 'documented-header') out.push(`Optional OLED display${SOLD_SEP}`);
   if (acc.bluetoothModuleNote) out.push(acc.bluetoothModuleNote);
   if (acc.wirelessBatteryNote) out.push(acc.wirelessBatteryNote);
   if (acc.wirelessAntennaNote) out.push(acc.wirelessAntennaNote);
@@ -1585,20 +1593,20 @@ function brookAccessories(spec: BrookBoardSpec): readonly string[] {
 
 const PICO_OPEN_MODES: Readonly<Record<string, string>> = {
   pc: 'GP2040-CE XInput / DirectInput / HID USB mode',
-  'steam-deck': 'GP2040-CE XInput / HID USB mode (SteamOS)',
-  linux: 'GP2040-CE XInput / HID USB mode (Linux)',
-  ubuntu: 'GP2040-CE XInput / HID USB mode (Ubuntu)',
-  batocera: 'GP2040-CE XInput / HID USB mode (Batocera)',
+  'steam-deck': `${PICO_HID} (SteamOS)`,
+  linux: `${PICO_HID} (Linux)`,
+  ubuntu: `${PICO_HID} (Ubuntu)`,
+  batocera: `${PICO_HID} (Batocera)`,
   switch: 'GP2040-CE Nintendo Switch USB mode',
   ps3: 'GP2040-CE PS3 USB mode',
 };
 
-export function checkPlatformCompatibility(
+function checkPlatform(
   profileId: EncoderProfileId,
   targetPlatform: string,
   options?: PlatformCompatibilityOptions,
 ): PlatformCompatibilityResult {
-  if (!isEncoderProfileId(profileId))
+  if (!isProfileId(profileId))
     throw new Error(`Unsupported encoder profile "${String(profileId)}".`);
   const platform = targetPlatform.trim().toLowerCase();
   if (!platform) throw new Error('Target platform must be non-empty.');
@@ -1608,7 +1616,7 @@ export function checkPlatformCompatibility(
     options?.observedHostTrial === true ||
     Boolean(options?.observedPlatforms?.some((p) => p.trim().toLowerCase() === platform));
   const physicalHostTrial: PhysicalHostTrialStatus = observed ? 'user-observed' : 'not-tested';
-  const profile = encoderProfiles[profileId];
+  const profile = profiles[profileId];
 
   let compatible: boolean | 'hold';
   let verdict: CompatibilityVerdict;
@@ -1624,7 +1632,7 @@ export function checkPlatformCompatibility(
     const spec = brookBoardSpecs[profileId];
     prerequisites.push(
       spec.firmwareNote.updaterHostRequirement,
-      `Observed firmware: ${spec.firmwareNote.observedVersions.join(', ')} (never assumes pre-flashed firmware or writes to hardware).`,
+      `Observed firmware: ${spec.firmwareNote.observedVersions.join(', ')} (not pre-flashed; read-only).`,
     );
     optionalAccessories.push(...brookAccessories(spec));
 
@@ -1659,7 +1667,7 @@ export function checkPlatformCompatibility(
     }
     if (spec.ps5BluetoothOffOrModuleRequired) {
       warnings.push(
-        'Mini PS5 requirement: disable PS5 Bluetooth unless an external Bluetooth module is installed.',
+        'Mini PS5: disable PS5 Bluetooth unless an external Bluetooth module is installed.',
       );
     }
     if (spec.wireless) {
@@ -1668,9 +1676,9 @@ export function checkPlatformCompatibility(
       );
     }
   } else if (profileId === 'gp2040-pico-r3') {
-    optionalAccessories.push('External USB-A passthrough + auth dongle for PS4/PS5/Xbox hosts.');
-    const mode = PICO_OPEN_MODES[platform];
-    if (mode) {
+    optionalAccessories.push('External USB-A passthrough + auth dongle for PS4/PS5/Xbox.');
+    const mode = Object.hasOwn(PICO_OPEN_MODES, platform) ? PICO_OPEN_MODES[platform] : undefined;
+    if (mode !== undefined) {
       documentationClaim = 'community-firmware-mode';
       documentedInputMode = mode;
       compatible = true;
@@ -1681,7 +1689,7 @@ export function checkPlatformCompatibility(
       documentedInputMode = 'Requires external auth passthrough or unverified on bare Pico R3';
       compatible = 'hold';
       verdict = 'hold';
-      explanation = `Bare Pico R3 with GP2040-CE cannot verify "${platform}" without external auth hardware or host trial.`;
+      explanation = `Bare Pico R3 cannot verify "${platform}" without external auth hardware or host trial.`;
       warnings.push(explanation);
     }
   } else {
@@ -1700,17 +1708,17 @@ export function checkPlatformCompatibility(
     if (multiStickRole === 'wheel' || multiStickRole === 'pedal') {
       compatible = false;
       verdict = 'unsupported';
-      explanation = `${profile.name} does not support ${multiStickRole}: LS/DPAD/RS stick emulation is mutually exclusive digital switching, not analog/quadrature ${multiStickRole} hardware.`;
+      explanation = `${profile.name} does not support ${multiStickRole}: ${STICK_EMU}analog/quadrature ${multiStickRole} hardware.`;
       warnings.push(explanation);
     } else if (isBrook) {
       compatible = false;
       verdict = 'unsupported';
-      explanation = `${profile.name} does not establish simultaneous twin-stick: Brook LS/DPAD/RS mode switching is mutually exclusive digital stick emulation, not dual-analog hardware.`;
+      explanation = `${profile.name} does not establish twin-stick: ${STICK_EMU}dual-analog hardware.`;
       warnings.push(explanation);
     } else {
       compatible = 'hold';
       verdict = 'hold';
-      explanation = `Analog stick emulation (LS/DPAD/RS) on ${profile.name} cannot establish simultaneous dual-analog twin-stick; review discrete digital switch inputs manually.`;
+      explanation = `${profile.name}: ${STICK_EMU}dual-analog twin-stick; review discrete switches manually.`;
       warnings.push(explanation);
     }
   }
@@ -1739,8 +1747,8 @@ function findWireTerminal(
   profileId: EncoderProfileId,
   action: string,
 ): { readonly terminal?: Terminal; readonly spec?: DocumentedTerminalSpec } {
-  const profile = encoderProfiles[profileId];
-  const canonical = profile.hasVerifiedPinout ? canonicalizeControlAction(action) : undefined;
+  const profile = profiles[profileId];
+  const canonical = profile.hasVerifiedPinout ? canonAction(action) : undefined;
   if (!canonical) return {};
   const matches = profile.terminals.filter(
     (t) => t.role === 'signal' && t.autoAssignable && t.canonicalAction === canonical,
@@ -1768,6 +1776,20 @@ function uniqueTag(base: string, used: Set<string>): string {
   return tag;
 }
 
+function fnvHex(text: string): string {
+  let h = 0x811c9dc5;
+  for (let i = 0; i < text.length; i++) h = Math.imul(h ^ text.charCodeAt(i), 0x01000193);
+  return (h >>> 0).toString(16).padStart(8, '0');
+}
+
+function requestScope(req: ControlMappingRequest, defaultPlug: string): string {
+  const reqPlug = (req.plug ?? defaultPlug).trim();
+  const explicit = req.panelId?.trim();
+  if (explicit) return `${explicit}|${reqPlug}`;
+  const parts = req.targetId.replace(/:mechanism-\d+(?=:[^:]+$)/, '').split(':');
+  return `${parts.length >= 3 ? parts.slice(0, -2).join(':') : ''}|${reqPlug}`;
+}
+
 export function mapControlsToProfile(
   profileId: EncoderProfileId,
   controls: readonly ControlMappingRequest[],
@@ -1776,19 +1798,24 @@ export function mapControlsToProfile(
     readonly commonGroundChain?: boolean;
   },
 ): ProfileControlMappingResult {
-  const board = createCatalogEncoder(profileId, options);
-  const profile = encoderProfiles[profileId];
+  const board = createBoard(profileId, options);
+  const profile = profiles[profileId];
   const plug = options.plug ?? 'P1';
   const chain = options.commonGroundChain ?? profile.commonGround;
+  const idBase =
+    options.id.length > 64 ? `${options.id.slice(0, 55)}-${fnvHex(options.id)}` : options.id;
   const mapped: ControlMappingEntry[] = [];
   const held: ControlMappingEntry[] = [];
   const links: Link[] = [];
   const usedTags = new Set<string>();
   const claimed = new Set<string>();
   const grounds = board.terminals.filter((t) => t.kind === 'ground' && t.status === 'available');
-  let gIdx = 0;
-  let gRoot = '';
-  let gRootSpec: DocumentedTerminalSpec | undefined;
+  const claimedGroundPins = new Set<string>();
+  const scopeFirstGround = new Map<string, Terminal>();
+  const groundRoots = new Map<
+    string,
+    { readonly id: string; readonly spec: DocumentedTerminalSpec | undefined }
+  >();
 
   const hold = (req: ControlMappingRequest, heldReason: string, manualReviewPath: string) =>
     held.push({
@@ -1802,11 +1829,11 @@ export function mapControlsToProfile(
   for (let i = 0; i < controls.length; i++) {
     const req = controls[i];
     if (!req) continue;
-    const linkId = `map-${options.id.slice(0, 80)}-${i + 1}`;
+    const linkId = `map-${idBase}-${i + 1}`;
+    const reqPlug = req.plug ?? plug;
 
     if (!profile.hasVerifiedPinout) {
-      const gen5wTurbo =
-        profileId === 'brook-gen5w-full' && canonicalizeControlAction(req.action) === 'TURBO';
+      const gen5wTurbo = profileId === 'brook-gen5w-full' && canonAction(req.action) === 'TURBO';
       hold(
         req,
         gen5wTurbo
@@ -1827,17 +1854,19 @@ export function mapControlsToProfile(
       continue;
     }
     if (req.kind === 'ground') {
-      const tag = uniqueTag(req.tag ?? `${plug}-G`, usedTags);
-      if (chain && profile.commonGround && gRoot) {
+      const scope = requestScope(req, plug);
+      const tag = uniqueTag(req.tag ?? `${reqPlug}-G`, usedTags);
+      const scopeRoot = groundRoots.get(scope);
+      if (chain && profile.commonGround && scopeRoot) {
         const link = makeLink(
           linkId,
           req.targetId,
           board.id,
           '',
-          gRoot,
+          scopeRoot.id,
           '',
           tag,
-          req.plug ?? plug,
+          reqPlug,
           false,
         );
         links.push(link);
@@ -1845,17 +1874,26 @@ export function mapControlsToProfile(
           targetId: req.targetId,
           action: req.action,
           kind: req.kind,
-          ...(gRootSpec !== undefined ? { terminal: gRootSpec } : {}),
+          ...(scopeRoot.spec !== undefined ? { terminal: scopeRoot.spec } : {}),
           link,
         });
         continue;
       }
-      const gTerm = grounds[gIdx] ?? (profile.commonGround ? grounds[0] : undefined);
+      const gTerm =
+        grounds.find((g) => !claimedGroundPins.has(g.id)) ??
+        (!chain && profile.commonGround ? scopeFirstGround.get(scope) : undefined);
       if (!gTerm) {
-        hold(req, `No available ground on ${profile.name}.`, 'Verify ground returns manually.');
+        hold(
+          req,
+          grounds.length > 0
+            ? 'Do not share one encoder ground chain across separate detachable panels/players.'
+            : `No available ground on ${profile.name}.`,
+          'Assign an independent encoder or dedicated ground return for each detachable panel/plug.',
+        );
         continue;
       }
-      gIdx += 1;
+      claimedGroundPins.add(gTerm.id);
+      if (!scopeFirstGround.has(scope)) scopeFirstGround.set(scope, gTerm);
       const gBoardIdx = board.terminals.indexOf(gTerm);
       const gPinMatch = /^(\d+)\s*·/.exec(gTerm.label);
       const gPinNum =
@@ -1872,21 +1910,8 @@ export function mapControlsToProfile(
         (gTerm.gpio.length > 0
           ? profile.terminals.find((t) => normGpio(t.pinCode) === normGpio(gTerm.gpio))
           : undefined);
-      const link = makeLink(
-        linkId,
-        req.targetId,
-        board.id,
-        gTerm.id,
-        '',
-        '',
-        tag,
-        req.plug ?? plug,
-        false,
-      );
-      if (!gRoot) {
-        gRoot = link.id;
-        gRootSpec = spec;
-      }
+      const link = makeLink(linkId, req.targetId, board.id, gTerm.id, '', '', tag, reqPlug, false);
+      if (!scopeRoot) groundRoots.set(scope, { id: link.id, spec });
       links.push(link);
       mapped.push({
         targetId: req.targetId,
@@ -1917,8 +1942,8 @@ export function mapControlsToProfile(
       terminal.id,
       '',
       req.action,
-      uniqueTag(req.tag ?? `${plug}-S`, usedTags),
-      req.plug ?? plug,
+      uniqueTag(req.tag ?? `${reqPlug}-S`, usedTags),
+      reqPlug,
       true,
     );
     links.push(link);
@@ -1953,6 +1978,17 @@ function inferAction(link: Link, targets: ReadonlyMap<string, WireTarget>): stri
   return /^Coin switch/i.test(t.label) ? 'Coin' : '';
 }
 
+function carryMeta(source: EncoderCatalogMeta, sameProfile: boolean): Partial<EncoderCatalogMeta> {
+  const next: Mutable<Partial<EncoderCatalogMeta>> = {};
+  if (source.harnessIds !== undefined) next.harnessIds = [...source.harnessIds];
+  if (source.adapterIds !== undefined) next.adapterIds = [...source.adapterIds];
+  if (source.usbPassThroughId !== undefined) next.usbPassThroughId = source.usbPassThroughId;
+  if (source.breakoutNote !== undefined) next.breakoutNote = source.breakoutNote;
+  if (sameProfile && source.observedPlatforms !== undefined)
+    next.observedPlatforms = [...source.observedPlatforms];
+  return next;
+}
+
 export function previewEncoderProfileSwap(
   currentWiring: Wiring,
   panels: readonly WirePanel[],
@@ -1960,7 +1996,7 @@ export function previewEncoderProfileSwap(
   targetProfileId: EncoderProfileId,
   options?: EncoderProfileSwapOptions,
 ): EncoderProfileSwapPreview {
-  if (!isEncoderProfileId(targetProfileId))
+  if (!isProfileId(targetProfileId))
     throw new Error(`Unsupported target profile "${String(targetProfileId)}".`);
   const idx = currentWiring.boards.findIndex((b) => b.id === encoderId);
   const origBoard = idx >= 0 ? currentWiring.boards[idx] : undefined;
@@ -1971,39 +2007,65 @@ export function previewEncoderProfileSwap(
   const existing = after.boards[idx];
   if (!existing) throw new Error(`Encoder "${encoderId}" not found in wiring.`);
 
-  const fromProfileId = detectEncoderProfileId(origBoard);
-  const replacementBase = createCatalogEncoder(targetProfileId, {
-    id: encoderId,
-    ...(options?.name !== undefined ? { name: options.name } : {}),
-    ...(options?.player !== undefined ? { player: options.player } : {}),
-    ...(options?.meta !== undefined ? { meta: options.meta } : {}),
-  });
+  const fromProfileId = detectId(origBoard);
+  const sourceMeta = getMeta(origBoard);
+  const createOpts: Mutable<CreateCatalogEncoderOptions> = { id: encoderId };
+  if (options?.name !== undefined) createOpts.name = options.name;
+  if (options?.player !== undefined) createOpts.player = options.player;
+  if (options?.meta !== undefined) createOpts.meta = options.meta;
+  else if (sourceMeta !== undefined)
+    createOpts.meta = carryMeta(sourceMeta, targetProfileId === fromProfileId);
+
+  const replacementBase = createBoard(targetProfileId, createOpts);
+  const keepName =
+    options?.name === undefined && options?.player === undefined && existing.name.trim().length > 0;
+  let terminals = replacementBase.terminals;
+  if (fromProfileId === 'gp2040-pico-r3' && targetProfileId === 'gp2040-pico-r3') {
+    const picoPinByGpio = new Map<string, number>();
+    for (const s of profiles['gp2040-pico-r3'].terminals) {
+      if (s.pinNumber !== null && s.pinCode.startsWith('GP'))
+        picoPinByGpio.set(normGpio(s.pinCode), s.pinNumber);
+    }
+    const idByPin = new Map<number, string>();
+    const usedIds = new Set<string>();
+    existing.terminals.forEach((old, oldIdx) => {
+      const gKey = normGpio(old.gpio);
+      const byGpio = gKey ? picoPinByGpio.get(gKey) : undefined;
+      const m = /^(\d+)\s*·/.exec(old.label);
+      const byLabel = m?.[1] !== undefined ? Number(m[1]) : undefined;
+      const pin =
+        byGpio ??
+        (byLabel !== undefined && byLabel >= 1 && byLabel <= 40 ? byLabel : undefined) ??
+        (existing.terminals.length === terminals.length ? oldIdx + 1 : undefined);
+      if (pin !== undefined && !idByPin.has(pin) && !usedIds.has(old.id)) {
+        idByPin.set(pin, old.id);
+        usedIds.add(old.id);
+      }
+    });
+    terminals = terminals.map((term, i) => {
+      const keptId = idByPin.get(i + 1);
+      return keptId !== undefined ? { ...term, id: keptId } : term;
+    });
+  }
   const replacement: Encoder = {
     ...replacementBase,
-    ...(existing.mount !== undefined ? { mount: structuredClone(existing.mount) } : {}),
+    name: keepName ? existing.name : replacementBase.name,
+    terminals,
   };
-  const replacementMeta = encoderMetaStore.get(replacementBase);
-  if (replacementMeta) encoderMetaStore.set(replacement, structuredClone(replacementMeta));
+  if (existing.mount !== undefined) replacement.mount = structuredClone(existing.mount);
+  if (replacement.meta) encoderMetaStore.set(replacement, replacement.meta);
   after.boards[idx] = replacement;
-  currentWiring.boards.forEach((orig, i) => {
-    const origMeta = encoderMetaStore.get(orig);
-    if (!origMeta) return;
-    const beforeBoard = before.boards[i];
-    if (beforeBoard) encoderMetaStore.set(beforeBoard, structuredClone(origMeta));
-    if (i !== idx) {
-      const afterBoard = after.boards[i];
-      if (afterBoard) encoderMetaStore.set(afterBoard, structuredClone(origMeta));
-    }
-  });
 
-  const targetInspection = inspectEncoderTerminals(replacement, 'front');
+  const targetInspection = inspectTerminals(replacement, 'front');
   const platformCheck =
     options?.targetPlatform !== undefined
-      ? checkPlatformCompatibility(targetProfileId, options.targetPlatform, {
-          ...(options.multiStickRole !== undefined
+      ? checkPlatform(
+          targetProfileId,
+          options.targetPlatform,
+          options.multiStickRole !== undefined
             ? { multiStickRole: options.multiStickRole }
-            : {}),
-        })
+            : undefined,
+        )
       : undefined;
 
   const panelList = [...panels];
@@ -2022,7 +2084,7 @@ export function previewEncoderProfileSwap(
       if (u.code === 'missing-pinout') holdReasons.push(u.message);
   }
   if (targetProfileId === 'brook-gen5w-full')
-    holdReasons.push(...encoderProfiles['brook-gen5w-full'].conflicts);
+    holdReasons.push(...profiles['brook-gen5w-full'].conflicts);
   if (platformCheck && platformCheck.compatible !== true) {
     holdReasons.push(platformCheck.explanation);
     if (platformCheck.compatible === false) {
@@ -2112,8 +2174,7 @@ export function previewEncoderProfileSwap(
     if (!targetInspection.hasVerifiedPinout) {
       link.pin = '';
       if (link.via && !replacement.common) link.via = '';
-      const gen5wTurbo =
-        targetProfileId === 'brook-gen5w-full' && canonicalizeControlAction(action) === 'TURBO';
+      const gen5wTurbo = targetProfileId === 'brook-gen5w-full' && canonAction(action) === 'TURBO';
       addConflict(
         link,
         action,
@@ -2191,7 +2252,7 @@ export function previewEncoderProfileSwap(
     remappedIds.push(link.id);
   }
 
-  return {
+  const out: Mutable<EncoderProfileSwapPreview> = {
     encoderId,
     fromProfileId,
     toProfileId: targetProfileId,
@@ -2203,8 +2264,21 @@ export function previewEncoderProfileSwap(
     conflicts,
     holdReasons: dedupe(holdReasons),
     siblingIdsUntouched,
-    ...(platformCheck !== undefined ? { platformCheck } : {}),
     targetInspection,
     firmwareModified: false,
   };
+  if (platformCheck !== undefined) out.platformCheck = platformCheck;
+  return out;
 }
+
+export {
+  isProfileId as isEncoderProfileId,
+  canonAction as canonicalizeControlAction,
+  validateMeta as validateEncoderMeta,
+  profiles as encoderProfiles,
+  getMeta as getEncoderCatalogMeta,
+  detectId as detectEncoderProfileId,
+  createBoard as createCatalogEncoder,
+  inspectTerminals as inspectEncoderTerminals,
+  checkPlatform as checkPlatformCompatibility,
+};

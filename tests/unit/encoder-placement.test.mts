@@ -14,6 +14,7 @@ import { newCabinet, type Cabinet } from '../../.build/editor/editor/cabinet-mod
 import {
   hardwarePositions,
   matchBoard,
+  mountEncoder,
 } from '../../.build/editor/editor/controller-hardware-model.mjs';
 import {
   addDockConfiguration,
@@ -50,7 +51,8 @@ import {
   inchesToMm,
   mountingCentersWithUnits,
 } from '../../.build/editor/editor/encoder-placement.mjs';
-import { costRevision } from '../../.build/editor/editor/cost-items.mjs';
+import { createCatalogEncoder } from '../../.build/editor/editor/encoder-profiles.mjs';
+import { costItems, costRevision } from '../../.build/editor/editor/cost-items.mjs';
 import { geometry as equipmentGeometry } from '../../.build/editor/editor/equipment-geometry.mjs';
 import { emptyEquipment } from '../../.build/editor/editor/equipment-model.mjs';
 import { buildLegend } from '../../.build/editor/editor/legend-builder.mjs';
@@ -453,6 +455,7 @@ void test('clear, obstructed, and unmeasured scenarios cover Gen-5 clear, Mini +
   const plugReview = analyzeBoardPlacement(plugBoard, enc, { installation: plugInst });
   assert.equal(plugReview.status, 'obstructed');
   assert.equal(plugReview.envelopes.boardFootprint.status, 'clear');
+  assert.equal(plugReview.envelopes.pluggedVolume.status, 'obstructed');
   assert.equal(plugReview.envelopes.insertionPath[0]?.status, 'obstructed');
   assert.equal(plugReview.envelopes.cableBendEnvelope[0]?.status, 'clear');
   assert.ok(
@@ -468,6 +471,7 @@ void test('clear, obstructed, and unmeasured scenarios cover Gen-5 clear, Mini +
   const bendReview = analyzeBoardPlacement(plugBoard, enc, {
     installation: buildInstallation(enc, [plugBoard], [bendBlocker]),
   });
+  assert.equal(bendReview.envelopes.pluggedVolume.status, 'clear');
   assert.equal(bendReview.envelopes.insertionPath[0]?.status, 'clear');
   assert.equal(bendReview.envelopes.cableBendEnvelope[0]?.status, 'obstructed');
   assert.ok(
@@ -561,6 +565,9 @@ void test('clear, obstructed, and unmeasured scenarios cover Gen-5 clear, Mini +
   const partialReview = analyzeBoardPlacement(unmeasuredGen5W, enc);
   assert.equal(partialReview.status, 'unmeasured');
   assert.equal(partialReview.envelopes.accessoryEnvelope?.status, 'unmeasured');
+  assert.equal(partialReview.envelopes.accessoryEnvelope?.direction, null);
+  assert.equal(partialReview.envelopes.accessoryEnvelope?.boundsIn, null);
+  assert.equal(partialReview.envelopes.accessoryEnvelope?.boundsMm, null);
   assert.ok(partialReview.uncheckedDimensions.some((u) => u.includes('rise')));
   assert.ok(partialReview.uncheckedDimensions.some((u) => u.includes('accessoryClearance')));
   assert.ok(partialReview.uncheckedDimensions.some((u) => u.includes('battery')));
@@ -569,23 +576,42 @@ void test('clear, obstructed, and unmeasured scenarios cover Gen-5 clear, Mini +
     partialReview.uncheckedDimensions.some((u) => u.includes('never inherit gen-5-layout.png')),
   );
 
-  // Gen-5W battery/antenna clearance obstruction check
-  const gen5wBlocked = measuredBoard('brook-gen5w-full', {
-    id: 'gen5w-bat',
-    label: 'Gen-5W Battery',
-    x: 1.0,
-    y: 7,
-    z: 0.9,
-    accessoryClearance: 1.2, // reaches left past usableInterior min X (0.5 in)
-  });
-  const gen5wReview = analyzeBoardPlacement(gen5wBlocked, enc);
-  assert.equal(gen5wReview.status, 'obstructed');
-  assert.equal(gen5wReview.envelopes.accessoryEnvelope?.status, 'obstructed');
-  assert.ok(
-    gen5wReview.conflicts.some(
-      (c) => c.volumeId === 'pcb-gen5w-bat-accessory' && c.category === 'accessory-clearance',
-    ),
-  );
+  // Gen-5W battery/antenna clearance never projects onto an assumed board face; it stays unlocated and unmeasured
+  // even when accessoryClearance is entered on a board near a wall or centered in the enclosure.
+  for (const x of [1.0, 6.0]) {
+    const gen5wMeasured = measuredBoard('brook-gen5w-full', {
+      id: 'gen5w-bat',
+      label: 'Gen-5W Battery',
+      x,
+      y: 7,
+      z: 0.9,
+      accessoryClearance: 1.2,
+    });
+    assert.equal(boardLimits(gen5wMeasured).has('pcb-gen5w-bat-accessory'), false);
+    const accVol = required(
+      boardVolumes(gen5wMeasured).find((v) => v.id === 'pcb-gen5w-bat-accessory'),
+    );
+    assert.equal(accVol.state, 'unknown');
+    assert.match(accVol.label, /Battery & antenna \(location unverified\)/);
+
+    const gen5wReview = analyzeBoardPlacement(gen5wMeasured, enc);
+    assert.equal(gen5wReview.status, 'unmeasured');
+    assert.equal(gen5wReview.envelopes.accessoryEnvelope?.status, 'unmeasured');
+    assert.equal(gen5wReview.envelopes.accessoryEnvelope?.direction, null);
+    assert.equal(gen5wReview.envelopes.accessoryEnvelope?.boundsIn, null);
+    assert.equal(gen5wReview.envelopes.accessoryEnvelope?.boundsMm, null);
+    assert.equal(gen5wReview.envelopes.accessoryEnvelope?.lengthIn, 1.2);
+    close(gen5wReview.envelopes.accessoryEnvelope?.lengthMm, inchesToMm(1.2));
+    assert.equal(
+      gen5wReview.conflicts.some((c) => c.volumeId === 'pcb-gen5w-bat-accessory'),
+      false,
+    );
+    assert.ok(
+      gen5wReview.uncheckedDimensions.some(
+        (u) => u.includes('mounting location') && u.includes('physical enclosure'),
+      ),
+    );
+  }
 });
 
 void test('affected installation IDs match across 3D solids, Assembly/Service, analyzeBoardPlacement, printable HTML, sheet-plan, and controller-hardware guard', async () => {
@@ -1109,4 +1135,503 @@ void test('boardChecks skips standoff prompts when mounting holes are unverified
     if (prevDoc === undefined) delete globalRecord['document'];
     else globalRecord['document'] = prevDoc;
   }
+});
+
+void test('matchBoard blocks mismatched Brook variants and cross-family Brook/Pico/OSC pairs before candidate creation or Budget reconciliation', async () => {
+  async function brookHardwareProject(
+    physicalProfile: BoardProfile,
+    electricalVariant: 'brook-gen5-full' | 'brook-gen5w-full' | 'brook-gen5x-full',
+    toEnd: 'bPlug' | 'microPlug' = 'bPlug',
+  ) {
+    const hw = await hardwareFixture(physicalProfile);
+    const wiring = required(hw.wiring);
+    const pos0 = required(hardwarePositions(hw)[0]);
+    const oldEnc = required(pos0.encoder);
+    const catalogEnc = createCatalogEncoder(electricalVariant, { id: oldEnc.id });
+    const verifiedEnc = {
+      ...catalogEnc,
+      terminals: catalogEnc.terminals.map((t) =>
+        t.status === 'unknown' ? { ...t, status: 'available' as const } : t,
+      ),
+    };
+    const signalPins = verifiedEnc.terminals.filter(
+      (t) => t.kind === 'signal' && t.status === 'available',
+    );
+    const groundPin = required(
+      verifiedEnc.terminals.find((t) => t.kind === 'ground' && t.status === 'available'),
+    );
+    wiring.boards = wiring.boards.map((b) => (b.id === oldEnc.id ? verifiedEnc : b));
+    const targetKinds = new Map(pos0.panel.targets.map((t) => [t.id, t.kind]));
+    let sigIdx = 0;
+    for (const link of wiring.links) {
+      if (link.board !== oldEnc.id) continue;
+      const kind = targetKinds.get(link.target);
+      if (kind === 'signal') link.pin = required(signalPins[sigIdx++]).id;
+      else if (kind === 'ground' && !link.via) link.pin = groundPin.id;
+    }
+    const elec = required(hw.cabinet?.electronics);
+    for (const lead of elec.leads) {
+      if (lead.kind !== 'usb' || !lead.usb) continue;
+      const targetDev = elec.devices.find((d) => d.id === lead.to);
+      if (targetDev?.kind === 'encoder') lead.usb.toEnd = toEnd;
+    }
+    return hw;
+  }
+
+  // 1. Brook Gen-5W electrical encoder vs Brook Gen-5 physical PCB (both USB-B): must be blocked!
+  const gen5wOnGen5 = await brookHardwareProject('brook-gen5-full', 'brook-gen5w-full', 'bPlug');
+  const mismatchPos = required(hardwarePositions(gen5wOnGen5)[0]);
+  const mismatchBoard = required(mismatchPos.boards[0]);
+  const mismatchWiring = required(gen5wOnGen5.wiring);
+  assert.deepEqual(mismatchPos.stops, []);
+  const mismatchResult = matchBoard(mismatchPos, mismatchBoard, mismatchWiring);
+  assert.equal(mismatchResult.candidate, undefined);
+  assert.equal(mismatchResult.confirmed, false);
+  assert.ok(
+    mismatchResult.stops.some(
+      (s) =>
+        s.includes('Board identity mismatch') &&
+        s.includes('brook-gen5w-full') &&
+        s.includes('brook-gen5-full'),
+    ),
+  );
+  assert.throws(() => mountEncoder(gen5wOnGen5, mismatchPos.panel.id, mismatchBoard.id));
+  assert.ok(
+    costItems(gen5wOnGen5, 'combined').some(
+      (row) => row.id === 'wiring:board:' + required(mismatchPos.encoder).id,
+    ),
+  );
+
+  // 2. Brook Gen-5X electrical encoder vs Brook Gen-5 physical PCB: blocked!
+  const gen5xOnGen5 = await brookHardwareProject('brook-gen5-full', 'brook-gen5x-full', 'bPlug');
+  const xPos = required(hardwarePositions(gen5xOnGen5)[0]);
+  const xMatch = matchBoard(xPos, required(xPos.boards[0]), required(gen5xOnGen5.wiring));
+  assert.equal(xMatch.candidate, undefined);
+  assert.ok(
+    xMatch.stops.some(
+      (s) =>
+        s.includes('Board identity mismatch') &&
+        s.includes('brook-gen5x-full') &&
+        s.includes('brook-gen5-full'),
+    ),
+  );
+
+  // 3. Brook electrical encoder vs non-Brook OSC USB-B PCB (advanced-53-b) and Pico PCB (pico-r3): blocked!
+  const brookOnOsc = await brookHardwareProject('advanced-53-b', 'brook-gen5-full', 'bPlug');
+  const oscPos = required(hardwarePositions(brookOnOsc)[0]);
+  const oscMatch = matchBoard(oscPos, required(oscPos.boards[0]), required(brookOnOsc.wiring));
+  assert.equal(oscMatch.candidate, undefined);
+  assert.ok(
+    oscMatch.stops.some(
+      (s) =>
+        s.includes('Board identity mismatch') &&
+        s.includes('brook-gen5-full') &&
+        s.includes('advanced-53-b'),
+    ),
+  );
+
+  const brookOnPico = await brookHardwareProject('pico-r3', 'brook-gen5-full', 'microPlug');
+  const picoPcbPos = required(hardwarePositions(brookOnPico)[0]);
+  const picoPcbMatch = matchBoard(
+    picoPcbPos,
+    required(picoPcbPos.boards[0]),
+    required(brookOnPico.wiring),
+  );
+  assert.equal(picoPcbMatch.candidate, undefined);
+  assert.ok(
+    picoPcbMatch.stops.some(
+      (s) =>
+        s.includes('Board identity mismatch') &&
+        s.includes('brook-gen5-full') &&
+        s.includes('pico-r3'),
+    ),
+  );
+
+  // 4. Pico electrical encoder (default GP2040-CE and custom Pico-named) vs Brook PCB: blocked!
+  const picoOnBrook = await hardwareFixture('brook-gen5-full');
+  const picoPos = required(hardwarePositions(picoOnBrook)[0]);
+  required(picoPos.path.at(-1)?.usb).toEnd = 'bPlug';
+  const picoMatch = matchBoard(
+    required(hardwarePositions(picoOnBrook)[0]),
+    required(picoPos.boards[0]),
+    required(picoOnBrook.wiring),
+  );
+  assert.equal(picoMatch.candidate, undefined);
+  assert.ok(picoMatch.stops.some((s) => s.includes('Pico map')));
+
+  const customPicoEnc = required(
+    picoOnBrook.wiring?.boards.find((b) => b.id === picoPos.encoder?.id),
+  );
+  customPicoEnc.source = 'RP-008307-DS-3 custom notes';
+  customPicoEnc.firmware = 'Custom RP2040 firmware';
+  customPicoEnc.revision = 'Custom Pico rev';
+  const customPicoPos = required(hardwarePositions(picoOnBrook)[0]);
+  const customPicoMatch = matchBoard(
+    customPicoPos,
+    required(customPicoPos.boards[0]),
+    required(picoOnBrook.wiring),
+  );
+  assert.equal(customPicoMatch.candidate, undefined);
+  assert.ok(
+    customPicoMatch.stops.some(
+      (s) =>
+        s.includes('Board identity mismatch') &&
+        s.includes('Raspberry Pi Pico') &&
+        s.includes('brook-gen5-full'),
+    ),
+  );
+
+  // 5. Exact matching Brook Gen-5 electrical encoder + Brook Gen-5 PCB with USB-B: confirmed & reconciled!
+  const exactGen5 = await brookHardwareProject('brook-gen5-full', 'brook-gen5-full', 'bPlug');
+  const exactPos = required(hardwarePositions(exactGen5)[0]);
+  const exactBoard = required(exactPos.boards[0]);
+  const exactMatch = matchBoard(exactPos, exactBoard, required(exactGen5.wiring));
+  assert.deepEqual(exactMatch.stops, []);
+  assert.ok(exactMatch.candidate);
+  exactGen5.wiring = mountEncoder(exactGen5, exactPos.panel.id, exactBoard.id);
+  const reconciledPos = required(hardwarePositions(exactGen5)[0]);
+  assert.equal(
+    matchBoard(reconciledPos, required(reconciledPos.boards[0]), exactGen5.wiring).confirmed,
+    true,
+  );
+  assert.equal(
+    costItems(exactGen5, 'combined').some(
+      (row) => row.id === 'wiring:board:' + required(exactPos.encoder).id,
+    ),
+    false,
+  );
+});
+
+void test('explicit allowance: null stays unmeasured without an existing installation and propagates into envelopes and uncheckedDimensions', async () => {
+  const enc = await testEnclosure('hinged-top');
+  const board = measuredBoard('brook-gen5-full', {
+    id: 'allow-null',
+    label: 'Allowance Check',
+    x: 6,
+    y: 7,
+    z: 0.9,
+    headerRise: inch(8),
+    plug: inch(20),
+    bend: inch(15),
+    lift: inch(14),
+  });
+
+  // Omitted override defaults to 0 and clears.
+  const omittedReview = analyzeBoardPlacement(board, enc);
+  assert.equal(omittedReview.status, 'clear');
+
+  // Explicit allowance: null stays null (unmeasured) and prevents clearing any envelope.
+  const nullReview = analyzeBoardPlacement(board, enc, { allowance: null });
+  assert.equal(nullReview.status, 'unmeasured');
+  assert.deepEqual(nullReview.conflicts, []);
+  assert.equal(nullReview.envelopes.boardFootprint.status, 'unmeasured');
+  assert.equal(nullReview.envelopes.pluggedVolume.status, 'unmeasured');
+  assert.equal(nullReview.envelopes.insertionPath[0]?.status, 'unmeasured');
+  assert.equal(nullReview.envelopes.cableBendEnvelope[0]?.status, 'unmeasured');
+  assert.equal(nullReview.envelopes.coverRemovalSweep.status, 'unmeasured');
+  assert.ok(nullReview.uncheckedDimensions.some((u) => u.includes('allowance is unmeasured')));
+});
+
+void test('pluggedVolume status includes constituent USB plug volumes for both unmeasured bounds and conflicts', async () => {
+  const enc = await testEnclosure('hinged-top');
+
+  // Unmeasured USB plug (plug: null) keeps pluggedVolume unmeasured (never clear).
+  const unmeasuredPlug = measuredBoard('brook-gen5-full', {
+    id: 'plug-missing',
+    label: 'Missing USB Plug',
+    x: 6,
+    y: 7,
+    z: 0.9,
+    headerRise: inch(8),
+    plug: null,
+    bend: null,
+    lift: inch(14),
+  });
+  const missingReview = analyzeBoardPlacement(unmeasuredPlug, enc);
+  assert.equal(missingReview.envelopes.boardFootprint.status, 'clear');
+  assert.equal(missingReview.envelopes.insertionPath[0]?.status, 'unmeasured');
+  assert.equal(missingReview.envelopes.pluggedVolume.status, 'unmeasured');
+  assert.equal(missingReview.envelopes.pluggedVolume.boundsIn, null);
+  assert.equal(missingReview.status, 'unmeasured');
+
+  // Interior-wall USB plug conflict with clear body propagates into pluggedVolume.status === 'obstructed'.
+  const wallPlug = measuredBoard('brook-gen5-full', {
+    id: 'plug-wall',
+    label: 'Right Wall Plug',
+    x: 13.4,
+    y: 7,
+    z: 0.9,
+    headerRise: inch(8),
+    plug: inch(15),
+    bend: inch(10),
+    lift: inch(14),
+  });
+  const wallReview = analyzeBoardPlacement(wallPlug, enc);
+  assert.equal(wallReview.envelopes.boardFootprint.status, 'clear');
+  assert.equal(wallReview.envelopes.insertionPath[0]?.status, 'obstructed');
+  assert.equal(wallReview.envelopes.pluggedVolume.status, 'obstructed');
+  assert.equal(wallReview.status, 'obstructed');
+});
+
+void test('unknown service travel, cable slack/bend, and service zone checks keep coverRemovalSweep unmeasured', async () => {
+  const enc = await testEnclosure('hinged-top');
+  const board = measuredBoard('brook-gen5-full', {
+    id: 'svc-unk',
+    label: 'Service Unknowns',
+    x: 6,
+    y: 7,
+    z: 0.9,
+    plug: inch(20),
+    bend: inch(15),
+    lift: inch(14),
+  });
+  const inst = buildInstallation(enc, [board]);
+  const fullBindings = inst.volumes.map((v) => ({
+    id: v.id,
+    role:
+      v.role === 'service'
+        ? ('service' as const)
+        : v.purpose === 'occupied'
+          ? ('fixed' as const)
+          : ('fixed-clearance' as const),
+  }));
+  const hingeMotion = {
+    kind: 'hinge' as const,
+    style: 'continuous' as const,
+    axis: 'x' as const,
+    pivotY: 1,
+    pivotZ: 3.5,
+    openDegrees: 90,
+    stopDegrees: 100,
+  };
+  const clearService: Omit<ServicePlan, 'installation'> = {
+    closedSupportIds: [],
+    bindings: fullBindings,
+    motion: hingeMotion,
+    latchEngaged: 'unknown',
+    holdOpen: 'unknown',
+    pinchReview: 'unknown',
+    cable: { state: 'disconnected' },
+  };
+  assert.equal(
+    analyzeBoardPlacement(board, enc, { installation: inst, service: clearService }).envelopes
+      .coverRemovalSweep.status,
+    'clear',
+  );
+
+  // Unknown motion (null) and unknown hinge stop angle (stopDegrees: null)
+  const noMotion = analyzeBoardPlacement(board, enc, {
+    installation: inst,
+    service: { ...clearService, motion: null },
+  });
+  assert.equal(noMotion.envelopes.coverRemovalSweep.status, 'unmeasured');
+  assert.equal(noMotion.status, 'unmeasured');
+  assert.ok(noMotion.uncheckedDimensions.some((u) => u.includes('motion travel')));
+
+  const noStop = analyzeBoardPlacement(board, enc, {
+    installation: inst,
+    service: { ...clearService, motion: { ...hingeMotion, stopDegrees: null } },
+  });
+  assert.equal(noStop.envelopes.coverRemovalSweep.status, 'unmeasured');
+  assert.equal(noStop.status, 'unmeasured');
+
+  // Unknown cable state and connected cable with unmeasured slack/bend
+  const unknownCable = analyzeBoardPlacement(board, enc, {
+    installation: inst,
+    service: { ...clearService, cable: { state: 'unknown' } },
+  });
+  assert.equal(unknownCable.envelopes.coverRemovalSweep.status, 'unmeasured');
+  assert.equal(unknownCable.status, 'unmeasured');
+  assert.ok(unknownCable.uncheckedDimensions.some((u) => u.includes('harness slack')));
+
+  const partialCable = analyzeBoardPlacement(board, enc, {
+    installation: inst,
+    service: {
+      ...clearService,
+      cable: {
+        state: 'connected',
+        availableSlack: null,
+        requiredSlack: 2.0,
+        minimumBend: 0.75,
+        routedBend: 1.0,
+        strainRelief: 'yes',
+      },
+    },
+  });
+  assert.equal(partialCable.envelopes.coverRemovalSweep.status, 'unmeasured');
+  assert.equal(partialCable.status, 'unmeasured');
+
+  // Service check unknown when no lift volume is bound with role 'service'
+  const noServiceRole = analyzeBoardPlacement(board, enc, {
+    installation: inst,
+    service: {
+      ...clearService,
+      bindings: fullBindings.map((b) =>
+        b.role === 'service' ? { ...b, role: 'fixed-clearance' as const } : b,
+      ),
+    },
+  });
+  assert.equal(noServiceRole.envelopes.coverRemovalSweep.status, 'unmeasured');
+  assert.equal(noServiceRole.status, 'unmeasured');
+
+  // Opening angle exceeding travel stop flags obstruction on coverRemovalSweep
+  const overTravel = analyzeBoardPlacement(board, enc, {
+    installation: inst,
+    service: { ...clearService, motion: { ...hingeMotion, openDegrees: 115, stopDegrees: 100 } },
+  });
+  assert.equal(overTravel.envelopes.coverRemovalSweep.status, 'obstructed');
+  assert.equal(overTravel.status, 'obstructed');
+  assert.ok(overTravel.conflicts.some((c) => c.targetId === '@service-travel'));
+});
+
+void test('unknown installed containment, adjacent obstructions, and control underside references prevent reporting clear', async () => {
+  const enc = await testEnclosure('hinged-top');
+  const board = measuredBoard('brook-gen5-full', {
+    id: 'inst-unk',
+    label: 'Installed Unknowns',
+    x: 6,
+    y: 7,
+    z: 0.9,
+    headerRise: inch(8),
+    plug: inch(20),
+    bend: inch(15),
+    lift: inch(14),
+  });
+
+  // 1. Existing installation with allowance: null
+  const nullAllowanceInst = buildInstallation(enc, [board], [], null);
+  const nullAllowanceReview = analyzeBoardPlacement(board, enc, {
+    installation: nullAllowanceInst,
+  });
+  assert.equal(nullAllowanceReview.status, 'unmeasured');
+  assert.equal(nullAllowanceReview.envelopes.boardFootprint.status, 'unmeasured');
+  assert.equal(nullAllowanceReview.envelopes.pluggedVolume.status, 'unmeasured');
+  assert.ok(
+    nullAllowanceReview.uncheckedDimensions.some((u) => u.includes('allowance is unmeasured')),
+  );
+
+  // 2. Unmeasured adjacent fixed obstruction
+  const unknownObstruction: Volume = {
+    id: 'mystery-psu',
+    label: 'Unmeasured PSU',
+    state: 'unknown',
+    purpose: 'occupied',
+    role: 'fixed-obstruction',
+  };
+  const adjReview = analyzeBoardPlacement(board, enc, {
+    installation: buildInstallation(enc, [board], [unknownObstruction], 0),
+  });
+  assert.equal(adjReview.status, 'unmeasured');
+  assert.equal(adjReview.envelopes.boardFootprint.status, 'unmeasured');
+  assert.equal(adjReview.envelopes.pluggedVolume.status, 'unmeasured');
+  assert.equal(adjReview.envelopes.insertionPath[0]?.status, 'unmeasured');
+  assert.equal(adjReview.envelopes.cableBendEnvelope[0]?.status, 'unmeasured');
+  assert.equal(adjReview.envelopes.coverRemovalSweep.status, 'unmeasured');
+  assert.ok(
+    adjReview.uncheckedDimensions.some(
+      (u) => u.includes('Unmeasured PSU') && u.includes('mystery-psu'),
+    ),
+  );
+
+  // 3. Control part missing underside projection (unknown sourceReference)
+  const design = defaultDesign();
+  const encWithUnknownControl = await current(
+    await createEnclosure(
+      {
+        id: 'ctrl-unk-case',
+        label: 'Control Unknown Case',
+        mountingMode: 'portable',
+        accessStrategy: 'hinged-top',
+        datumLabel: 'Rigid floor',
+        body: {
+          kind: 'rectangular',
+          width: 18,
+          depth: 12,
+          rearTop: 4,
+          frontTop: 4,
+          wallThickness: 0.5,
+          baseThickness: 0.5,
+          usableInterior: { x: 0.5, y: 0.5, z: 0.5, width: 17, depth: 11, height: 3.0 },
+        },
+        pose: { x: 1, y: 1, zRear: 3.5, zFront: 3.5 },
+      },
+      normalizeDesign({
+        ...design,
+        version: 11,
+        panel: { ...design.panel, width: 16, depth: 10, thickness: 0.5 },
+        parts: [
+          {
+            ...createPart('stick', 'lever', 4, 4, 'Measured lever'),
+            underside: { width: 2.2, depth: 3.8, offsetX: 0, offsetY: 0, height: 1.5 },
+          },
+          createPart('button', 'btn2', 12, 4, 'Unmeasured button'),
+        ],
+        groups: [],
+      }),
+    ),
+  );
+  const ctrlReview = analyzeBoardPlacement(board, encWithUnknownControl);
+  assert.equal(ctrlReview.status, 'unmeasured');
+  assert.equal(ctrlReview.envelopes.boardFootprint.status, 'unmeasured');
+  assert.equal(ctrlReview.envelopes.pluggedVolume.status, 'unmeasured');
+  assert.equal(ctrlReview.envelopes.coverRemovalSweep.status, 'unmeasured');
+  assert.ok(ctrlReview.uncheckedDimensions.some((u) => u.includes('btn2')));
+
+  // 4. Missing rigid panel pose (pose: null) keeps control underside projections unknown
+  const noPoseReview = analyzeBoardPlacement(board, { ...enc, pose: null });
+  assert.equal(noPoseReview.status, 'unmeasured');
+  assert.equal(noPoseReview.envelopes.boardFootprint.status, 'unmeasured');
+  assert.ok(noPoseReview.uncheckedDimensions.some((u) => u.includes('Rigid panel pose')));
+});
+
+void test('boardScheduleRows and cabinetPlan include headerRise, breakoutRise, and accessoryClearance and distinguish Mini boards by breakoutRise', async () => {
+  const fmt = (value: number | null) => (value === null ? '—' : String(inchesToMm(value)) + ' mm');
+  const miniShort = measuredBoard('brook-gen5-mini', {
+    id: 'mini-10',
+    label: 'Mini Short',
+    plug: null,
+    bend: null,
+    breakoutRise: inch(10),
+  });
+  const miniTall = measuredBoard('brook-gen5-mini', {
+    id: 'mini-20',
+    label: 'Mini Tall',
+    plug: null,
+    bend: null,
+    breakoutRise: inch(20),
+  });
+  const miniUnknown = measuredBoard('brook-gen5-mini', {
+    id: 'mini-unk',
+    label: 'Mini Unknown',
+    plug: null,
+    bend: null,
+  });
+  const gen5Header = measuredBoard('brook-gen5-full', {
+    id: 'g5-hdr',
+    label: 'Gen-5 Header',
+    headerRise: inch(8),
+  });
+  const gen5wAcc = measuredBoard('brook-gen5w-full', {
+    id: 'g5w-acc',
+    label: 'Gen-5W Acc',
+    accessoryClearance: inch(15),
+  });
+
+  const rows = boardScheduleRows([miniShort, miniTall, miniUnknown, gen5Header, gen5wAcc], fmt);
+  assert.equal(required(rows.clearances[0])[2], '— / 10 mm / —');
+  assert.equal(required(rows.clearances[1])[2], '— / 20 mm / —');
+  assert.equal(required(rows.clearances[2])[2], '— / — / —');
+  assert.equal(required(rows.clearances[3])[2], '8 mm / — / —');
+  assert.equal(required(rows.clearances[4])[2], '— / — / 15 mm');
+  assert.notDeepEqual(rows.clearances[0], rows.clearances[1]);
+
+  const cab: Cabinet = {
+    ...(await newCabinet(true)),
+    schemaVersion: 4,
+    equipment: { ...emptyEquipment(), boards: [miniShort, miniTall] },
+  };
+  const html = await cabinetPlan(cab, 'mm');
+  assert.ok(html.includes('Header / breakout / acc.'));
+  assert.ok(html.includes('Unknown / 10 mm / Unknown'));
+  assert.ok(html.includes('Unknown / 20 mm / Unknown'));
 });

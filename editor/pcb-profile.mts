@@ -619,11 +619,7 @@ export function boardLimits(p: BoardPlacement) {
     add('header', { ...body, bottom: body.top, top: body.top + p.headerRise });
   if (p.breakoutRise != null)
     add('breakout', { ...body, bottom: body.top + headerRise, top: body.top + extraRise });
-  if (p.accessoryClearance != null) {
-    const face = portSide(p, profiles[p.profile].ports.left ? 'front' : 'left');
-    const sign = face === 'left' || face === 'rear' ? -1 : 1;
-    add('accessory', { [face]: body[face] + sign * p.accessoryClearance });
-  }
+  // Accessory clearance has no verified mounting face or location; never emit an assumed single-face limit.
   if (p.lift !== null) add('lift', { top: body.top + extraRise + p.lift });
   for (const { edge, face, plug, bend } of boardRoutes(p)) {
     const sign = face === 'left' || face === 'rear' ? -1 : 1;
@@ -720,12 +716,13 @@ export function boardVolumes(p: BoardPlacement): Volume[] {
     add(edge + 'bend', port + ' cable · ' + face, 'cable-bend', band(body, face, plug, bend));
   }
   if (p.accessoryClearance != null || p.profile === 'brook-gen5w-full') {
-    const face = portSide(p, spec.ports.left ? 'front' : 'left');
     add(
       'accessory',
-      (p.profile === 'brook-gen5w-full' ? 'Battery & antenna · ' : 'Accessory · ') + face,
+      p.profile === 'brook-gen5w-full'
+        ? 'Battery & antenna (location unverified)'
+        : 'Accessory (location unverified)',
       'other-clearance',
-      band(body, face, 0, p.accessoryClearance ?? null),
+      null,
     );
   }
   add(
@@ -768,6 +765,7 @@ export function boardScheduleRows(
     clearances: boards.map((b) => [
       b.label + ' · ' + b.id,
       values(b.rise, b.drop),
+      values(b.headerRise ?? null, b.breakoutRise ?? null, b.accessoryClearance ?? null),
       values(b.left, b.right, b.rear, b.front),
       values(b.postHeight, b.postWidth),
       boardRoutes(b)
@@ -776,4 +774,83 @@ export function boardScheduleRows(
       m(b.lift),
     ]),
   };
+}
+
+export interface EncoderIdentity {
+  id: string;
+  name: string;
+  revision: string;
+  firmware: string;
+  source: string;
+  meta?: { variantId?: string | null | undefined } | undefined;
+  terminals: readonly { id: string }[];
+}
+
+const brookIdPatterns = brookBoardKeys.map(
+  (id) => [id, new RegExp('(?:^|[^a-z0-9-])' + id + '(?:$|[^a-z0-9-])')] as const,
+);
+
+function brookVariant(b: EncoderIdentity): BrookBoardProfile | 'brook-unknown' | null {
+  const metaVariant = b.meta?.variantId;
+  if (metaVariant === 'gp2040-pico-r3') return null;
+  if (metaVariant) {
+    const matched = brookBoardKeys.find((id) => id === metaVariant);
+    if (matched) return matched;
+  }
+  for (const field of [b.revision, b.id, b.source, b.name, b.firmware]) {
+    const lower = field.toLowerCase();
+    for (const [id, pattern] of brookIdPatterns) {
+      if (pattern.test(lower)) return id;
+    }
+  }
+  const text = [b.revision, b.name, b.source, b.firmware].join(' ').toLowerCase();
+  const has20Pin = b.terminals.some((t) => t.id.startsWith('j-20pin-'));
+  const isMini =
+    b.terminals.some((t) => t.id.startsWith('pads-main-')) || (!has20Pin && /\bmini\b/.test(text));
+  if (
+    b.terminals.some((t) => t.id === 'j-battery-1') ||
+    /\bgen[- ]?5w\b/.test(text) ||
+    text.includes('gen5w')
+  )
+    return 'brook-gen5w-full';
+  if (/\bgen[- ]?5x\b/.test(text) || text.includes('gen5x'))
+    return isMini ? 'brook-gen5x-mini' : 'brook-gen5x-full';
+  if (/\bgen[- ]?5\b/.test(text) || text.includes('gen5series') || /\bzpm0054\b/.test(text))
+    return isMini ? 'brook-gen5-mini' : 'brook-gen5-full';
+  if (/\bbrook\b/.test(text)) return 'brook-unknown';
+  return null;
+}
+
+function isPicoNamed(b: EncoderIdentity): boolean {
+  if (b.meta?.variantId === 'gp2040-pico-r3') return true;
+  const text = [b.revision, b.name, b.firmware, b.source].join(' ').toLowerCase();
+  return /\bpico\b/.test(text) || /\brp2040\b/.test(text);
+}
+
+export function encoderBoardMismatch(
+  encoder: EncoderIdentity,
+  boardProfile: BoardProfile,
+  picoStop: boolean,
+): string | null {
+  const brook = brookVariant(encoder);
+  if (brook && brook !== boardProfile) {
+    const declared = brook === 'brook-unknown' ? encoder.name.trim() || 'Brook' : brook;
+    return (
+      'Board identity mismatch: electrical encoder ' +
+      declared +
+      ' does not match physical PCB ' +
+      boardProfile +
+      '.'
+    );
+  }
+  if (!brook && !picoStop && isBrookProfile(boardProfile) && isPicoNamed(encoder)) {
+    return (
+      'Board identity mismatch: electrical encoder ' +
+      (encoder.name.trim() || 'Pico') +
+      ' does not match physical PCB ' +
+      boardProfile +
+      '.'
+    );
+  }
+  return null;
 }

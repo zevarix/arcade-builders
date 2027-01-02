@@ -1003,3 +1003,346 @@ void test('#784 validateEncoderMeta accepts valid metadata and rejects malformed
   assert.equal(canonicalizeControlAction('Touchpad'), 'TP');
   assert.equal(canonicalizeControlAction('Unknown Action'), undefined);
 });
+
+void test('#784 review #6: Encoder.meta persists losslessly through structuredClone, validateWiring, and JSON save/reload', () => {
+  const fullMeta = {
+    harnessIds: ['brook-fighting-board-cable', 'fa-usa-wire-bundle'],
+    adapterIds: ['fa-187-to-5pin-adapter'],
+    usbPassThroughId: 'neutrik-nausb-w',
+    observedPlatforms: ['ps5', 'pc'],
+    breakoutNote: 'Verified on 20-pin breakout rev 2 with multimeter.',
+  } as const;
+
+  const enc = createCatalogEncoder('brook-gen5-mini', {
+    id: 'enc-meta-roundtrip',
+    name: 'P1 · Mini Deck',
+    meta: fullMeta,
+  });
+  const expectedMeta = { variantId: 'brook-gen5-mini' as const, ...fullMeta };
+  assert.deepEqual(enc.meta, expectedMeta);
+  assert.deepEqual(getEncoderCatalogMeta(enc), expectedMeta);
+
+  // Customize revision/source to confirm detectEncoderProfileId relies on persisted meta after reload.
+  enc.revision = 'custom-rev';
+  enc.source = 'https://example.invalid/custom';
+  enc.terminals = [];
+
+  const cloned = structuredClone(enc);
+  assert.deepEqual(cloned.meta, expectedMeta);
+  assert.deepEqual(getEncoderCatalogMeta(cloned), expectedMeta);
+  assert.equal(detectEncoderProfileId(cloned), 'brook-gen5-mini');
+
+  const validated = validateWiring({ boards: [enc], links: [] });
+  const reloaded = validateWiring(JSON.parse(JSON.stringify(validated)));
+  const reloadedBoard = required(reloaded.boards[0]);
+  assert.deepEqual(reloadedBoard.meta, expectedMeta);
+  assert.deepEqual(getEncoderCatalogMeta(reloadedBoard), expectedMeta);
+  assert.equal(detectEncoderProfileId(reloadedBoard), 'brook-gen5-mini');
+
+  // validateWiring rejects invalid board.meta payloads at the read/save boundary.
+  const badMetaBoard = JSON.parse(JSON.stringify(enc)) as Record<string, unknown>;
+  assert.throws(() =>
+    validateWiring({
+      boards: [{ ...badMetaBoard, meta: { variantId: 'brook-gen5-mini', bogus: true } }],
+      links: [],
+    }),
+  );
+  assert.throws(() =>
+    validateWiring({
+      boards: [
+        {
+          ...badMetaBoard,
+          meta: { variantId: 'brook-gen5-mini', breakoutNote: '<script>alert(1)</script>' },
+        },
+      ],
+      links: [],
+    }),
+  );
+  const sparseHarness: unknown[] = [];
+  sparseHarness[1] = 'brook-fighting-board-cable';
+  assert.throws(() =>
+    validateEncoderMeta({ variantId: 'brook-gen5-full', harnessIds: sparseHarness }),
+  );
+});
+
+void test('#784 review #7: inspectEncoderTerminals blocks undocumented user terminals and cleared source/order provenance', () => {
+  // Undocumented user-added terminal on verified Brook board must be unknown and non-auto-assignable.
+  const brookWithCustom = createCatalogEncoder('brook-gen5-full', { id: 'enc-custom-brook' });
+  brookWithCustom.terminals.push({
+    id: 'user-extra-pad',
+    label: 'User Aux 99',
+    gpio: 'AUX-99',
+    kind: 'signal',
+    status: 'available',
+  });
+  const brookInspected = inspectEncoderTerminals(brookWithCustom, 'front');
+  const customRow = required(brookInspected.rows.find((r) => r.id === 'user-extra-pad'));
+  assert.equal(customRow.status, 'unknown');
+  assert.equal(customRow.autoAssignable, false);
+  assert.ok(
+    brookInspected.unknowns.some(
+      (u) => u.code === 'unknown-pin' && u.terminalId === 'user-extra-pad',
+    ),
+  );
+
+  // Undocumented user-added terminal on Pico must also be unknown and non-auto-assignable.
+  const picoWithCustom = createCatalogEncoder('gp2040-pico-r3', { id: 'enc-custom-pico' });
+  picoWithCustom.terminals.push({
+    id: 'pico-user-extra',
+    label: 'Solder Pad Extra',
+    gpio: 'AUX-41',
+    kind: 'signal',
+    status: 'available',
+  });
+  const picoCustomRow = required(
+    inspectEncoderTerminals(picoWithCustom, 'front').rows.find((r) => r.id === 'pico-user-extra'),
+  );
+  assert.equal(picoCustomRow.status, 'unknown');
+  assert.equal(picoCustomRow.autoAssignable, false);
+
+  // Cleared source on brook-gen5-full downgrades all terminals to unknown and autoAssignable: false.
+  const clearedSource = createCatalogEncoder('brook-gen5-full', { id: 'enc-no-source' });
+  clearedSource.source = '';
+  const sourceCheck = inspectEncoderTerminals(clearedSource, 'front');
+  assert.equal(sourceCheck.hasVerifiedPinout, false);
+  assert.equal(sourceCheck.autoAssignableCount, 0);
+  assert.ok(sourceCheck.unknowns.some((u) => u.code === 'missing-pinout'));
+  for (const row of sourceCheck.rows) {
+    assert.equal(row.autoAssignable, false);
+    assert.equal(row.status, 'unknown');
+  }
+
+  // Cleared pin order on gp2040-pico-r3 downgrades all terminals to unknown and autoAssignable: false.
+  const clearedOrder = createCatalogEncoder('gp2040-pico-r3', { id: 'enc-no-order' });
+  clearedOrder.order = '   ';
+  const orderCheck = inspectEncoderTerminals(clearedOrder, 'front');
+  assert.equal(orderCheck.hasVerifiedPinout, false);
+  assert.equal(orderCheck.autoAssignableCount, 0);
+  assert.ok(orderCheck.unknowns.some((u) => u.code === 'missing-pinout'));
+  for (const row of orderCheck.rows) {
+    assert.equal(row.autoAssignable, false);
+    assert.equal(row.status, 'unknown');
+  }
+});
+
+void test('#784 review #8 & #19: Pico platform check rejects prototype keys and bare Pico R3 marks 40-pin rows solder-pads-only', () => {
+  // #8: Object.prototype properties must never report Pico compatibility.
+  for (const protoKey of ['constructor', '__proto__', 'toString', 'valueOf', 'hasOwnProperty']) {
+    const check = checkPlatformCompatibility('gp2040-pico-r3', protoKey);
+    assert.equal(check.compatible, 'hold', `${protoKey} must hold on Pico`);
+    assert.equal(check.verdict, 'hold');
+    assert.equal(check.documentationClaim, 'unverified');
+  }
+
+  // #19: Bare Raspberry Pi Pico R3 has unpopulated pin rows (matching pcb-profile.mts:248-251).
+  const pico = encoderProfiles['gp2040-pico-r3'];
+  assert.equal(pico.breakoutOrSolderingRequired, true);
+  const header = required(pico.connectors.find((c) => c.id === 'pico-header'));
+  assert.equal(header.installed, 'solder-pads-only');
+  assert.ok(header.notes.includes('unpopulated'));
+  assert.ok(header.notes.includes('Pico H'));
+});
+
+void test('#784 review #9: long encoder IDs sharing 80-char prefix produce unique deterministic link IDs <= 96 chars', () => {
+  const sharedPrefix = 'enc-' + 'a'.repeat(76);
+  const idP1 = `${sharedPrefix}-player-01`;
+  const idP2 = `${sharedPrefix}-player-02`;
+  assert.equal(idP1.length, 90);
+  assert.equal(idP2.length, 90);
+  assert.equal(idP1.slice(0, 80), idP2.slice(0, 80));
+
+  const p1 = buildStandardSixButtonControls('players:p1');
+  const p2 = buildStandardSixButtonControls('players:p2');
+  const map1 = mapControlsToProfile('brook-gen5-full', p1.requests, { id: idP1, plug: 'P1' });
+  const map2 = mapControlsToProfile('brook-gen5-full', p2.requests, { id: idP2, plug: 'P2' });
+  const map1Again = mapControlsToProfile('brook-gen5-full', p1.requests, { id: idP1, plug: 'P1' });
+
+  // Deterministic across repeated runs.
+  assert.deepEqual(
+    map1.links.map((l) => l.id),
+    map1Again.links.map((l) => l.id),
+  );
+  // Zero link ID collisions when combining both boards into one Wiring.
+  const combinedLinks = [...map1.links, ...map2.links];
+  const ids = combinedLinks.map((l) => l.id);
+  assert.equal(new Set(ids).size, ids.length);
+  for (const linkId of ids) {
+    assert.ok(linkId.length <= 96, `link id ${linkId} exceeds 96 chars`);
+  }
+  const combined = validateWiring({
+    boards: [map1.board, map2.board],
+    links: combinedLinks,
+  });
+  assert.deepEqual(wiringChecks(combined, [p1.panel, p2.panel]), []);
+});
+
+void test('#784 review #10: mapControlsToProfile isolates ground roots across detachable panels/plugs and holds when ground pins exhaust', () => {
+  const dock1Id = 'dock:cab1:d1:slot1:enc1';
+  const dock2Id = 'dock:cab1:d1:slot2:enc2';
+  const dock1Panel: WirePanel = {
+    id: dock1Id,
+    name: 'Dock · Slot 1',
+    width: 12,
+    depth: 8,
+    removalCable: 'disconnected',
+    targets: [
+      makeTarget(dock1Id, 'stick', 'up', 'Joystick', 'Up', 'signal', 'Up'),
+      makeTarget(dock1Id, 'stick', 'ground', 'Joystick', 'Ground', 'ground'),
+      makeTarget(dock1Id, 'b1', 'input', 'LP', 'Signal', 'signal', 'LP'),
+      makeTarget(dock1Id, 'b1', 'ground', 'LP', 'Ground', 'ground'),
+    ],
+  };
+  const dock2Panel: WirePanel = {
+    id: dock2Id,
+    name: 'Dock · Slot 2',
+    width: 12,
+    depth: 8,
+    removalCable: 'disconnected',
+    targets: [
+      makeTarget(dock2Id, 'b2', 'input', 'MP', 'Signal', 'signal', 'MP'),
+      makeTarget(dock2Id, 'b2', 'ground', 'MP', 'Ground', 'ground'),
+      makeTarget(dock2Id, 'b3', 'input', 'HP', 'Signal', 'signal', 'HP'),
+      makeTarget(dock2Id, 'b3', 'ground', 'HP', 'Ground', 'ground'),
+    ],
+  };
+
+  const mixedRequests: readonly ControlMappingRequest[] = [
+    { targetId: `${dock1Id}:stick:up`, action: 'Up', kind: 'signal', plug: 'P1' },
+    { targetId: `${dock1Id}:stick:ground`, action: '', kind: 'ground', plug: 'P1' },
+    { targetId: `${dock1Id}:b1:input`, action: 'LP', kind: 'signal', plug: 'P1' },
+    { targetId: `${dock1Id}:b1:ground`, action: '', kind: 'ground', plug: 'P1' },
+    { targetId: `${dock2Id}:b2:input`, action: 'MP', kind: 'signal', plug: 'P2' },
+    { targetId: `${dock2Id}:b2:ground`, action: '', kind: 'ground', plug: 'P2' },
+    { targetId: `${dock2Id}:b3:input`, action: 'HP', kind: 'signal', plug: 'P2' },
+    { targetId: `${dock2Id}:b3:ground`, action: '', kind: 'ground', plug: 'P2' },
+  ];
+
+  const mapped = mapControlsToProfile('brook-gen5-full', mixedRequests, {
+    id: 'enc-shared-docks',
+    plug: 'P1',
+  });
+  assert.equal(mapped.held.length, 0);
+
+  const d1g1 = required(mapped.links.find((l) => l.target === `${dock1Id}:stick:ground`));
+  const d1g2 = required(mapped.links.find((l) => l.target === `${dock1Id}:b1:ground`));
+  const d2g1 = required(mapped.links.find((l) => l.target === `${dock2Id}:b2:ground`));
+  const d2g2 = required(mapped.links.find((l) => l.target === `${dock2Id}:b3:ground`));
+
+  // Each detachable dock has its own independent physical ground pin & chain root.
+  assert.ok(d1g1.pin.length > 0 && d1g1.via === '');
+  assert.equal(d1g2.via, d1g1.id);
+  assert.ok(d2g1.pin.length > 0 && d2g1.via === '');
+  assert.notEqual(d2g1.pin, d1g1.pin);
+  assert.equal(d2g2.via, d2g1.id);
+  assert.notEqual(d2g2.via, d1g1.id);
+
+  // Zero ground-chain conflicts in wire-checks.mts even with removalCable: 'disconnected'.
+  const checks = wiringChecks(validateWiring(mapped.wiring), [dock1Panel, dock2Panel]);
+  assert.deepEqual(
+    checks.filter((c) => c.level === 'conflict'),
+    [],
+  );
+
+  // Explicit panelId also isolates ground roots; exceeding available board ground pins holds overflow scope.
+  const sixScopes: ControlMappingRequest[] = [1, 2, 3, 4, 5, 6].map((n) => ({
+    targetId: `controller:s${n}:ground`,
+    action: '',
+    kind: 'ground',
+    panelId: `panel-${n}`,
+  }));
+  const overflow = mapControlsToProfile('brook-gen5-full', sixScopes, { id: 'enc-overflow' });
+  assert.equal(overflow.mapped.length, 5); // Brook Gen-5 has 5 documented GND pins
+  assert.equal(overflow.held.length, 1);
+  assert.equal(overflow.held[0]?.targetId, 'controller:s6:ground');
+  assert.ok(required(overflow.held[0]?.heldReason).includes('separate detachable panels/players'));
+});
+
+void test('#784 review #11, #20 & #21: previewEncoderProfileSwap preserves Pico terminal IDs, carries forward meta without cross-board observedPlatforms, and preserves user board name', () => {
+  const { panel, requests } = buildStandardSixButtonControls('players:p1');
+  const picoMapped = mapControlsToProfile('gp2040-pico-r3', requests, {
+    id: 'enc-pico-p1',
+    name: 'P1 · Left Fightstick Deck',
+    plug: 'P1',
+    meta: {
+      harnessIds: ['discrete-leads'],
+      adapterIds: ['fa-187-to-5pin-adapter'],
+      usbPassThroughId: 'neutrik-nausb-w',
+      observedPlatforms: ['pc', 'linux'],
+      breakoutNote: '20-pin screw breakout on standoffs.',
+    },
+  });
+
+  // Lock Up signal, Start signal, and root ground on Pico.
+  const lockedUp = required(picoMapped.links.find((l) => l.action === 'Up'));
+  const lockedStart = required(picoMapped.links.find((l) => l.action === 'Start'));
+  const lockedGnd = required(picoMapped.links.find((l) => l.target === 'players:p1:stick:ground'));
+  for (const l of [lockedUp, lockedStart, lockedGnd]) {
+    l.installed = 'deadbeef';
+    l.length = 12;
+    l.slack = 2;
+  }
+
+  // #11 + #20 + #21: Pico -> Pico without overrides preserves terminal IDs, name, and all meta including observedPlatforms.
+  const picoToPico = previewEncoderProfileSwap(
+    picoMapped.wiring,
+    [panel],
+    'enc-pico-p1',
+    'gp2040-pico-r3',
+  );
+  assert.deepEqual(picoToPico.preservedLockedIds, [lockedUp.id, lockedGnd.id, lockedStart.id]);
+  assert.deepEqual(picoToPico.conflictIds, []);
+  assert.deepEqual(picoToPico.conflicts, []);
+  const rebuiltPico = required(picoToPico.after.boards[0]);
+  assert.equal(rebuiltPico.name, 'P1 · Left Fightstick Deck');
+  assert.deepEqual(
+    rebuiltPico.terminals.map((t) => t.id),
+    picoMapped.board.terminals.map((t) => t.id),
+  );
+  assert.deepEqual(getEncoderCatalogMeta(rebuiltPico), {
+    variantId: 'gp2040-pico-r3',
+    harnessIds: ['discrete-leads'],
+    adapterIds: ['fa-187-to-5pin-adapter'],
+    usbPassThroughId: 'neutrik-nausb-w',
+    observedPlatforms: ['pc', 'linux'],
+    breakoutNote: '20-pin screw breakout on standoffs.',
+  });
+  assert.deepEqual(wiringChecks(validateWiring(picoToPico.after), [panel]), []);
+
+  // #20 + #21: Cross-profile swap (Pico -> Brook Gen-5) without options.meta or name/player:
+  // preserves user board name & installation metadata, and drops hardware-specific observedPlatforms.
+  const picoToBrook = previewEncoderProfileSwap(
+    picoMapped.wiring,
+    [panel],
+    'enc-pico-p1',
+    'brook-gen5-full',
+  );
+  const swappedBrook = required(picoToBrook.after.boards[0]);
+  assert.equal(swappedBrook.name, 'P1 · Left Fightstick Deck');
+  assert.deepEqual(getEncoderCatalogMeta(swappedBrook), {
+    variantId: 'brook-gen5-full',
+    harnessIds: ['discrete-leads'],
+    adapterIds: ['fa-187-to-5pin-adapter'],
+    usbPassThroughId: 'neutrik-nausb-w',
+    breakoutNote: '20-pin screw breakout on standoffs.',
+  });
+  assert.equal(getEncoderCatalogMeta(swappedBrook)?.observedPlatforms, undefined);
+
+  // Explicit name or player override still takes precedence over existing.name.
+  const renamedSwap = previewEncoderProfileSwap(
+    picoMapped.wiring,
+    [panel],
+    'enc-pico-p1',
+    'brook-gen5-full',
+    { name: 'P1 · Upgraded Gen-5' },
+  );
+  assert.equal(required(renamedSwap.after.boards[0]).name, 'P1 · Upgraded Gen-5');
+
+  const playerSwap = previewEncoderProfileSwap(
+    picoMapped.wiring,
+    [panel],
+    'enc-pico-p1',
+    'brook-gen5-full',
+    { player: 'P2' },
+  );
+  assert.equal(required(playerSwap.after.boards[0]).name, 'P2 · Brook Gen-5 Fighting Board');
+});

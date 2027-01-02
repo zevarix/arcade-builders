@@ -22,7 +22,6 @@ import {
   boardVolumes,
   isPico,
   mountingCenters,
-  portSide,
   profileEvidenceBoundary,
   profiles,
   type BoardPlacement,
@@ -53,7 +52,7 @@ export interface ClearanceEnvelope {
   readonly status: PlacementStatus;
   readonly boundsIn: Bounds3 | null;
   readonly boundsMm: BoundsMm | null;
-  readonly direction?: 'left' | 'right' | 'rear' | 'front' | 'up';
+  readonly direction?: 'left' | 'right' | 'rear' | 'front' | 'up' | null;
   readonly lengthIn: number | null;
   readonly lengthMm: number | null;
   readonly note: string;
@@ -283,7 +282,7 @@ function effectivePlanForBoard(
       enclosureId: base.id,
       sourceSha256: base.source.sha256,
       datumLabel: base.datumLabel,
-      allowance: allowanceOverride ?? 0,
+      allowance: allowanceOverride === undefined ? 0 : allowanceOverride,
       boards: [board],
       volumes: generated,
       supports: [],
@@ -368,7 +367,16 @@ export function analyzeBoardPlacement(
     conflicts.push(entry);
   }
 
-  // 1. Interior boundary conflicts (including partial boardLimits rejections).
+  const unknownVolumeIds = new Set<string>();
+  const unknownNotes: string[] = [];
+  const addUnknownNote = (text: string) => {
+    if (!unknownNotes.includes(text)) unknownNotes.push(text);
+  };
+
+  // 1. Interior boundary checks (including partial boardLimits rejections and unknown containment).
+  if (installed.allowance === null) {
+    addUnknownNote('Explicit interior and separation allowance (allowance is unmeasured)');
+  }
   for (const id of volumeIds) {
     const vol = byId.get(id);
     if (vol?.interior.status === 'conflict') {
@@ -382,10 +390,15 @@ export function analyzeBoardPlacement(
         gapMm: null,
         message: vol.label + ': ' + vol.interior.message,
       });
+    } else if (vol?.interior.status === 'unknown') {
+      unknownVolumeIds.add(id);
+      if (vol.state === 'measured' && interiorBounds && installed.allowance !== null) {
+        addUnknownNote(vol.label + ' interior containment (' + vol.interior.message + ')');
+      }
     }
   }
 
-  // 2. Installed pair conflicts (fixed parts, other boards, control undersides, standoff drop).
+  // 2. Installed pair conflicts and unknown separations (fixed parts, other boards, control undersides, standoff drop).
   function recordPair(
     pair: PairCheck,
     fallbackCategory: ServiceRemovalConflict['category'],
@@ -417,7 +430,54 @@ export function analyzeBoardPlacement(
     });
   }
 
-  for (const pair of installed.pairs) recordPair(pair, 'adjacent-part');
+  for (const pair of installed.pairs) {
+    recordPair(pair, 'adjacent-part');
+    if (pair.status === 'unknown') {
+      const firstOwned = ownedIds.has(pair.firstId);
+      const secondOwned = ownedIds.has(pair.secondId);
+      if (firstOwned || secondOwned) {
+        const volumeId = firstOwned ? pair.firstId : pair.secondId;
+        const targetId = firstOwned ? pair.secondId : pair.firstId;
+        unknownVolumeIds.add(volumeId);
+        const ownVol = byId.get(volumeId);
+        const otherVol = byId.get(targetId);
+        if (otherVol && !otherVol.bounds) {
+          addUnknownNote(
+            'Adjacent volume "' +
+              otherVol.label +
+              '" (' +
+              targetId +
+              ') bounds (separation from board unverified)',
+          );
+        } else if (installed.allowance !== null && ownVol?.bounds) {
+          addUnknownNote(
+            'Separation between ' +
+              ownVol.label +
+              ' and "' +
+              (otherVol?.label ?? targetId) +
+              '" (' +
+              pair.message +
+              ')',
+          );
+        }
+      }
+    }
+  }
+
+  // Control underside source references: unknown projections prevent claiming clearance.
+  const unknownSourceRefs = installed.sourceReferences.filter((ref) => ref.status === 'unknown');
+  const hasUnknownControlUnderside = unknownSourceRefs.length > 0;
+  if (hasUnknownControlUnderside) {
+    if (!base.pose) {
+      addUnknownNote('Rigid panel pose for control underside clearance checks');
+    } else {
+      for (const ref of unknownSourceRefs) {
+        addUnknownNote(
+          'Control underside projection for "' + ref.partId + '" (' + ref.message + ')',
+        );
+      }
+    }
+  }
 
   // Direct standoff drop check even for boards without verified mounting holes.
   if (board.postHeight !== null && board.drop !== null && board.drop > board.postHeight) {
@@ -435,12 +495,34 @@ export function analyzeBoardPlacement(
   }
 
   // 3. Service motion, lid sweep, open/closed lid checks, and connected cable check.
+  let hasUnknownServiceMotionPair = false;
+  let hasUnknownServiceZonePair = false;
   if (serviceReport) {
     for (const pair of serviceReport.closed) recordPair(pair, 'lid-or-harness-sweep');
     for (const pair of serviceReport.opened) recordPair(pair, 'lid-or-harness-sweep');
     for (const pair of serviceReport.sweep)
       recordPair(pair, 'lid-or-harness-sweep', pair.interval ?? undefined);
     for (const pair of serviceReport.service) recordPair(pair, 'cover-removal');
+    const touchesBoard = (pair: PairCheck) =>
+      pair.status === 'unknown' && (ownedIds.has(pair.firstId) || ownedIds.has(pair.secondId));
+    hasUnknownServiceMotionPair = [
+      ...serviceReport.closed,
+      ...serviceReport.opened,
+      ...serviceReport.sweep,
+    ].some(touchesBoard);
+    hasUnknownServiceZonePair = serviceReport.service.some(touchesBoard);
+    if (serviceReport.checks.travel === 'conflict') {
+      pushConflict({
+        boardId: board.id,
+        volumeId: 'pcb-' + board.id + '-lift',
+        targetId: '@service-travel',
+        category: 'lid-or-harness-sweep',
+        axis: null,
+        gapIn: null,
+        gapMm: null,
+        message: 'Lid/cover opening travel exceeds the configured opening stop angle.',
+      });
+    }
     if (serviceReport.checks.cable === 'conflict') {
       pushConflict({
         boardId: board.id,
@@ -455,6 +537,13 @@ export function analyzeBoardPlacement(
       });
     }
   }
+  const serviceCheckUnknown =
+    serviceReport !== null &&
+    (serviceReport.checks.service === 'unknown' ||
+      serviceReport.checks.travel === 'unknown' ||
+      serviceReport.checks.cable === 'unknown' ||
+      hasUnknownServiceMotionPair ||
+      hasUnknownServiceZonePair);
 
   // 4. Optional explicit harness clearance envelopes checked against all measured board volumes.
   for (const harness of options?.harnessClearanceBoxes ?? []) {
@@ -480,12 +569,19 @@ export function analyzeBoardPlacement(
           gapMm: check.axisGap === null ? null : inchesToMm(check.axisGap),
           message: vol.label + ' collides with ' + harness.label + '.',
         });
+      } else if (check.status === 'unknown') {
+        unknownVolumeIds.add(id);
+        if (plan.allowance !== null) {
+          addUnknownNote('Harness clearance check against "' + harness.label + '"');
+        }
       }
     }
   }
 
   const hasConflictFor = (ids: readonly string[]) =>
     conflicts.some((c) => ids.includes(c.volumeId));
+  const hasUnknownFor = (ids: readonly string[]) =>
+    hasUnknownControlUnderside || ids.some((id) => unknownVolumeIds.has(id));
 
   // Build the six separate clearance envelopes.
   const spec = profiles[board.profile];
@@ -504,7 +600,7 @@ export function analyzeBoardPlacement(
   const bodyMeasured = bodyVol?.state === 'measured' && bodyVol.bounds !== null;
   const footprintStatus: PlacementStatus = hasConflictFor([bodyId])
     ? 'obstructed'
-    : !bodyMeasured || !interiorBounds
+    : !bodyMeasured || !interiorBounds || hasUnknownFor([bodyId])
       ? 'unmeasured'
       : 'clear';
   const boardFootprint: ClearanceEnvelope = {
@@ -527,24 +623,25 @@ export function analyzeBoardPlacement(
   const breakoutVol = byId.get(breakoutId);
   const routes = boardRoutes(board);
   const plugIds = routes.map((r) => 'pcb-' + board.id + '-' + r.edge + 'plug');
-  const pluggedStackBounds = bodyMeasured
-    ? unionBounds([
-        bodyVol.bounds,
-        headerVol?.bounds,
-        breakoutVol?.bounds,
-        ...plugIds.map((id) => byId.get(id)?.bounds),
-      ])
-    : null;
   const pluggedIds = [
     bodyId,
     ...(headerVol ? [headerId] : []),
     ...(breakoutVol ? [breakoutId] : []),
+    ...plugIds,
   ];
+  const pluggedConstituentsMeasured = pluggedIds.every((id) => {
+    const v = byId.get(id);
+    return v?.state === 'measured' && v.bounds !== null;
+  });
+  const pluggedStackBounds = pluggedConstituentsMeasured
+    ? unionBounds(pluggedIds.map((id) => byId.get(id)?.bounds))
+    : null;
   const pluggedVolumeId = breakoutVol ? breakoutId : headerVol ? headerId : bodyId;
   const pluggedMissing =
-    !bodyMeasured ||
+    !pluggedConstituentsMeasured ||
     !interiorBounds ||
-    (boundary.requiresExternalBreakout && board.breakoutRise == null);
+    (boundary.requiresExternalBreakout && board.breakoutRise == null) ||
+    hasUnknownFor(pluggedIds);
   const pluggedStatus: PlacementStatus = hasConflictFor(pluggedIds)
     ? 'obstructed'
     : pluggedMissing
@@ -553,6 +650,10 @@ export function analyzeBoardPlacement(
   const pluggedHeight = pluggedStackBounds
     ? pluggedStackBounds.max.z - pluggedStackBounds.min.z
     : null;
+  const plugUnmeasured = plugIds.some((id) => {
+    const v = byId.get(id);
+    return v?.state !== 'measured' || v.bounds === null;
+  });
   const pluggedVolume: ClearanceEnvelope = {
     kind: 'plugged-volume',
     volumeId: pluggedVolumeId,
@@ -566,9 +667,11 @@ export function analyzeBoardPlacement(
       ? board.breakoutRise != null
         ? 'Includes populated PCB and external breakout + cable vertical stack.'
         : 'External breakout + cable vertical height (breakoutRise) is unmeasured.'
-      : board.headerRise != null
-        ? 'Includes populated PCB, mated header rise, and plugged socket envelopes.'
-        : 'Populated PCB volume; enter headerRise if mated 20-pin/harness height exceeds rise.',
+      : plugUnmeasured
+        ? 'USB plug volume is unmeasured; measure every fitted plug before clearing plugged volume.'
+        : board.headerRise != null
+          ? 'Includes populated PCB, mated header rise, and plugged socket envelopes.'
+          : 'Populated PCB and plugged socket envelopes; enter headerRise if mated 20-pin/harness height exceeds rise.',
   };
 
   const insertionPath: ClearanceEnvelope[] = routes.map((r) => {
@@ -576,7 +679,7 @@ export function analyzeBoardPlacement(
     const vol = byId.get(id);
     const status: PlacementStatus = hasConflictFor([id])
       ? 'obstructed'
-      : !vol?.bounds || r.plug === null || !interiorBounds
+      : !vol?.bounds || r.plug === null || !interiorBounds || hasUnknownFor([id])
         ? 'unmeasured'
         : 'clear';
     return {
@@ -601,7 +704,7 @@ export function analyzeBoardPlacement(
     const vol = byId.get(id);
     const status: PlacementStatus = hasConflictFor([id])
       ? 'obstructed'
-      : !vol?.bounds || r.bend === null || r.plug === null || !interiorBounds
+      : !vol?.bounds || r.bend === null || r.plug === null || !interiorBounds || hasUnknownFor([id])
         ? 'unmeasured'
         : 'clear';
     return {
@@ -632,7 +735,8 @@ export function analyzeBoardPlacement(
         board.lift === null ||
         !interiorBounds ||
         serviceBindingsIncomplete ||
-        serviceReport?.checks.service === 'unknown'
+        serviceCheckUnknown ||
+        hasUnknownFor([liftId])
       ? 'unmeasured'
       : 'clear';
   const coverRemovalSweep: ClearanceEnvelope = {
@@ -650,34 +754,30 @@ export function analyzeBoardPlacement(
         ? 'Measure vertical removal clearance above the populated board and headers.'
         : serviceBindingsIncomplete
           ? 'Service-motion bindings incomplete for board volumes; refresh bindings before clearing lid/removal travel.'
-          : 'Vertical removal sweep above PCB/header/breakout stack' +
-            (serviceReport ? ' including lid/cover motion check.' : '.'),
+          : serviceCheckUnknown
+            ? 'Service travel, cable slack/bend, or lid-motion checks are incomplete; resolve unknowns before clearing cover removal.'
+            : 'Vertical removal sweep above PCB/header/breakout stack' +
+              (serviceReport ? ' including lid/cover motion check.' : '.'),
   };
 
   const accessoryId = 'pcb-' + board.id + '-accessory';
   const accessoryVol = byId.get(accessoryId);
   let accessoryEnvelope: ClearanceEnvelope | null = null;
   if (accessoryVol) {
-    const face = portSide(board, spec.ports.left ? 'front' : 'left');
     const len = board.accessoryClearance ?? null;
-    const status: PlacementStatus = hasConflictFor([accessoryId])
-      ? 'obstructed'
-      : !accessoryVol.bounds || len === null || !interiorBounds
-        ? 'unmeasured'
-        : 'clear';
     accessoryEnvelope = {
       kind: 'accessory',
       volumeId: accessoryId,
       label: accessoryVol.label,
-      status,
-      boundsIn: accessoryVol.bounds,
-      boundsMm: boundsToMm(accessoryVol.bounds),
-      direction: face,
+      status: hasConflictFor([accessoryId]) ? 'obstructed' : 'unmeasured',
+      boundsIn: null,
+      boundsMm: null,
+      direction: null,
       lengthIn: len,
       lengthMm: len === null ? null : inchesToMm(len),
       note: boundary.requiresBatteryAndAntennaClearance
-        ? 'Brook Gen-5W 3.7 V (>= 1800 mAh) JST 2.0 mm battery / 18650 holder and wireless antenna clearance.'
-        : 'Optional accessory or shield clearance along the ' + face + ' face.',
+        ? 'Brook Gen-5W 3.7 V (>= 1800 mAh) JST 2.0 mm battery / 18650 holder and wireless antenna clearance; mounting face and location are unverified by layout evidence and must be measured on the physical enclosure.'
+        : 'Optional accessory or shield clearance; mounting face and location are unverified and must be measured on the physical enclosure.',
     };
   }
 
@@ -698,8 +798,17 @@ export function analyzeBoardPlacement(
   }
   if (boundary.requiresExternalBreakout && board.breakoutRise == null)
     addUnchecked('External breakout board and cable height (breakoutRise)');
-  if (boundary.requiresBatteryAndAntennaClearance && board.accessoryClearance == null)
-    addUnchecked('Gen-5W battery and wireless antenna envelope clearance (accessoryClearance)');
+  if (boundary.requiresBatteryAndAntennaClearance) {
+    if (board.accessoryClearance == null)
+      addUnchecked('Gen-5W battery and wireless antenna envelope clearance (accessoryClearance)');
+    addUnchecked(
+      'Gen-5W battery and wireless antenna mounting location (no Gen-5W layout establishes face or position; locate and measure bounds on the physical enclosure)',
+    );
+  } else if (accessoryVol) {
+    addUnchecked(
+      'Accessory clearance mounting location (face and position are not established; locate and measure bounds on the physical enclosure)',
+    );
+  }
   for (const r of routes) {
     if (r.plug === null) addUnchecked(r.port + ' plug insertion length on ' + r.face + ' face');
     if (r.bend === null) addUnchecked(r.port + ' cable bend clearance on ' + r.face + ' face');
@@ -709,10 +818,15 @@ export function analyzeBoardPlacement(
     addUnchecked(
       'Service-motion bindings incomplete for board volumes (refresh bindings before clearing lid/removal travel)',
     );
+  if (serviceReport?.checks.service === 'unknown')
+    addUnchecked('Service removal clearance against moving/open lid geometry');
   if (serviceReport?.checks.travel === 'unknown')
     addUnchecked('Lid/cover motion travel or opening stop angle');
   if (serviceReport?.checks.cable === 'unknown')
     addUnchecked('Connected harness slack, minimum bend, and strain relief during removal');
+  if (hasUnknownServiceMotionPair)
+    addUnchecked('Closed, opened, or swept lid/cover clearance against board volumes');
+  for (const note of unknownNotes) addUnchecked(note);
   for (const item of boundary.uncheckedDimensions) addUnchecked(item);
 
   const allEnvelopes: ClearanceEnvelope[] = [
@@ -725,10 +839,14 @@ export function analyzeBoardPlacement(
   ];
   const postsMissing =
     spec.holes.length > 0 && (board.postHeight === null || board.postWidth === null);
+  const hasAnyUnknownVolume = volumeIds.some((id) => unknownVolumeIds.has(id));
   const status: PlacementStatus =
     conflicts.length > 0
       ? 'obstructed'
-      : postsMissing || allEnvelopes.some((e) => e.status === 'unmeasured')
+      : postsMissing ||
+          hasUnknownControlUnderside ||
+          hasAnyUnknownVolume ||
+          allEnvelopes.some((e) => e.status === 'unmeasured')
         ? 'unmeasured'
         : 'clear';
 

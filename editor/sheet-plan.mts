@@ -219,6 +219,7 @@ function equipment(c: Cabinet, m: Length) {
       [
         'Board',
         'Rise / drop',
+        'Header / breakout / acc.',
         'Source overhangs L / R / rear / front',
         'Post height / diameter',
         'Plug / bend',
