@@ -7,3 +7,15 @@ import AdSlot from './AdSlot.astro';
   <slot />
 </MarkdownContent>
 <AdSlot />
+
+<dialog id="diagram-viewer" aria-label="Enlarged diagram">
+  <form method="dialog">
+    <button type="submit">Close diagram</button>
+  </form>
+  <div tabindex="0" role="region" aria-label="Scroll enlarged diagram"></div>
+</dialog>
+
+<script>
+  import { initializeDiagramViewer } from '../scripts/diagram-viewer';
+  initializeDiagramViewer();
+</script>

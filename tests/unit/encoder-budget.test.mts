@@ -115,7 +115,7 @@ function makeLink(overrides: Partial<Link> & Pick<Link, 'id' | 'target' | 'board
     action: '',
     tag: 'W-' + overrides.id.toUpperCase(),
     color: '#2467bb',
-    plug: 'J1-J20',
+    plug: 'J1-J9',
     route: [],
     length: 10,
     slack: 2,
@@ -276,13 +276,13 @@ void test('Thread #17: per-link coverage leaves unknown terminals and discrete s
           id: 'u-sig',
           target: 'controller:b1:input',
           board: gen5x.id,
-          pin: 'j-20pin-13',
+          pin: 'j9-8',
         }),
         makeLink({
           id: 'u-gnd',
           target: 'controller:b1:ground',
           board: gen5x.id,
-          pin: 'j-20pin-3',
+          pin: 'j9-18',
         }),
         makeLink({
           id: 'u-blank',
@@ -298,10 +298,10 @@ void test('Thread #17: per-link coverage leaves unknown terminals and discrete s
   assert.equal(unknownCosts.find((r) => r.id === 'wiring:ends')?.quantity, 6);
 
   // (b) Verified Gen-5 with 20-pin cable + discrete-leads:
-  // - b1: J20 signal + J20 ground -> BOTH covered
-  // - b2: J20 signal ONLY (return missing) -> signal covered (NOT double-counted!)
-  // - b3: J20 signal + discrete j-screw-gnd return -> signal covered, return UNCOVERED
-  // - b4: J20 signal + blank-pin unresolved return -> signal covered, return UNCOVERED
+  // - b1: J9 signal + J9 ground -> BOTH covered
+  // - b2: J9 signal ONLY (return missing) -> signal covered (NOT double-counted!)
+  // - b3: J9 signal + discrete j-screw-gnd return -> signal covered, return UNCOVERED
+  // - b4: J9 signal + blank-pin unresolved return -> signal covered, return UNCOVERED
   // - b5: preserved discrete j-screw-1k signal + j-screw-gnd chained return -> BOTH UNCOVERED
   const gen5 = createCatalogEncoder('brook-gen5-full', {
     id: 'enc-controller',
@@ -315,10 +315,10 @@ void test('Thread #17: per-link coverage leaves unknown terminals and discrete s
     wiring: validateWiring({
       boards: [gen5],
       links: [
-        makeLink({ id: 'b1-s', target: 'controller:b1:input', board: gen5.id, pin: 'j-20pin-13' }),
-        makeLink({ id: 'b1-g', target: 'controller:b1:ground', board: gen5.id, pin: 'j-20pin-3' }),
-        makeLink({ id: 'b2-s', target: 'controller:b2:input', board: gen5.id, pin: 'j-20pin-12' }),
-        makeLink({ id: 'b3-s', target: 'controller:b3:input', board: gen5.id, pin: 'j-20pin-11' }),
+        makeLink({ id: 'b1-s', target: 'controller:b1:input', board: gen5.id, pin: 'j9-8' }),
+        makeLink({ id: 'b1-g', target: 'controller:b1:ground', board: gen5.id, pin: 'j9-18' }),
+        makeLink({ id: 'b2-s', target: 'controller:b2:input', board: gen5.id, pin: 'j9-9' }),
+        makeLink({ id: 'b3-s', target: 'controller:b3:input', board: gen5.id, pin: 'j9-10' }),
         makeLink({
           id: 'b3-g',
           target: 'controller:b3:ground',
@@ -328,7 +328,7 @@ void test('Thread #17: per-link coverage leaves unknown terminals and discrete s
           length: 9,
           slack: 3,
         }),
-        makeLink({ id: 'b4-s', target: 'controller:b4:input', board: gen5.id, pin: 'j-20pin-10' }),
+        makeLink({ id: 'b4-s', target: 'controller:b4:input', board: gen5.id, pin: 'j9-11' }),
         makeLink({
           id: 'b4-g',
           target: 'controller:b4:ground',
@@ -369,7 +369,7 @@ void test('Thread #17: per-link coverage leaves unknown terminals and discrete s
   assert.equal(hybridCosts.find((r) => r.id === 'wiring:wire')?.quantity, 4);
   assert.equal(reconcileWiringById(hybridProj, 'in').allConsistent, true);
 
-  // (c) fa-ufb20pin-harness covers j-20pin-* ONLY, leaving j-4pin-aux-* links uncovered.
+  // (c) fa-ufb20pin-harness covers j9-* ONLY, leaving j4-* links uncovered.
   const fa20Board = createCatalogEncoder('brook-gen5-full', {
     id: 'enc-controller',
     meta: {
@@ -383,22 +383,22 @@ void test('Thread #17: per-link coverage leaves unknown terminals and discrete s
       boards: [fa20Board],
       links: [
         makeLink({
-          id: 'j20-s',
+          id: 'j9-s',
           target: 'controller:b1:input',
           board: fa20Board.id,
-          pin: 'j-20pin-13',
+          pin: 'j9-8',
         }),
         makeLink({
           id: 'j4-s',
           target: 'controller:start:input',
           board: fa20Board.id,
-          pin: 'j-4pin-aux-4',
+          pin: 'j4-2',
         }),
       ],
     }),
   };
   const fa20Cov = coveredCatalogLinkIds(fa20Proj, 'controller');
-  assert.equal(fa20Cov.has('j20-s'), true);
+  assert.equal(fa20Cov.has('j9-s'), true);
   assert.equal(fa20Cov.has('j4-s'), false);
 
   // (d) fa-usa-wire-bundle covers auto-allocated screw links while leaving preserved manual (!auto) screw leads uncovered.
@@ -555,8 +555,8 @@ void test('Thread #19 & #20: mixed premade/discrete honors Electronics cut/route
     id: 'p1-s',
     target: p1Sig.id,
     board: p1Board.id,
-    pin: 'j-20pin-13',
-    plug: 'P1-J20',
+    pin: 'j9-8',
+    plug: 'P1-J9',
     length: 10,
     slack: 2,
   });
@@ -564,8 +564,8 @@ void test('Thread #19 & #20: mixed premade/discrete honors Electronics cut/route
     id: 'p1-g',
     target: p1Gnd.id,
     board: p1Board.id,
-    pin: 'j-20pin-3',
-    plug: 'P1-J20',
+    pin: 'j9-18',
+    plug: 'P1-J9',
     length: 10,
     slack: 2,
   });
@@ -633,7 +633,7 @@ void test('Thread #19 & #20: mixed premade/discrete honors Electronics cut/route
   assert.equal(
     cutCosts.find((r) => r.id === 'wiring:plugs')?.quantity,
     1,
-    'Covered P1-J20 and Electronics-mapped P2-PICO must both be excluded, leaving only P2-AUX',
+    'Covered P1-J9 and Electronics-mapped P2-PICO must both be excluded, leaving only P2-AUX',
   );
   assert.equal(cutCosts.find((r) => r.id === 'electronics:connector:JST-XH')?.quantity, 1);
 

@@ -367,7 +367,10 @@ export async function checkAssetBudget(output: string): Promise<void> {
     (await stat(join(output, 'hardware/supplier-schema.mjs'))).size +
     (await stat(join(output, 'hardware/supplier-catalog.mjs'))).size;
   const americanPartsBytes = (await stat(join(output, 'hardware/american-parts.mjs'))).size;
-  const brookEncodersBytes = (await stat(join(output, 'hardware/brook-encoders.mjs'))).size;
+  // Include both the model evidence and the electrical map in the Brook allowance.
+  const brookEncodersBytes =
+    (await stat(join(output, 'hardware/brook-encoders.mjs'))).size +
+    (await stat(join(output, 'editor/encoder-brook.mjs'))).size;
   const supplierOffersBytes = (await stat(join(output, 'hardware/supplier-offers.mjs'))).size;
   const catalogBrowserBytes =
     (await stat(join(output, 'editor/catalog-browser.mjs'))).size +

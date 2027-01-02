@@ -175,9 +175,40 @@ void test('opens from Wiring Studio and Controller Hardware, verifies preview/ca
     await dialog.waitFor();
 
     // Verify front vs underside (reversed) orientation toggle, platform matrix, and analog non-equivalence warning.
-    assert.match(await page.locator('#es-pinout-table').innerText(), /J20-1/);
+    const headerCodes = () =>
+      page
+        .locator('#es-pinout-table tbody tr')
+        .evaluateAll((rows) =>
+          rows
+            .map((r) => r.querySelectorAll('td')[1]?.textContent?.split(' ')[0])
+            .filter((c) => c?.startsWith('J9-')),
+        );
+    assert.deepEqual((await headerCodes()).slice(0, 10), [
+      'J9-19',
+      'J9-17',
+      'J9-15',
+      'J9-13',
+      'J9-11',
+      'J9-9',
+      'J9-7',
+      'J9-5',
+      'J9-3',
+      'J9-1',
+    ]);
     await page.click('#es-orient-underside');
     await page.locator('#es-underside-notice').waitFor();
+    assert.deepEqual((await headerCodes()).slice(0, 10), [
+      'J9-1',
+      'J9-3',
+      'J9-5',
+      'J9-7',
+      'J9-9',
+      'J9-11',
+      'J9-13',
+      'J9-15',
+      'J9-17',
+      'J9-19',
+    ]);
     await page.click('#es-orient-front');
 
     await page.selectOption('#es-platform', 'xbox-series-xs');
@@ -227,7 +258,11 @@ void test('opens from Wiring Studio and Controller Hardware, verifies preview/ca
     assert.match(await page.locator('#es-preview-status').innerText(), /DUPLICATE_HEADER_CONFLICT/);
     await page.uncheck('#es-opt-fa-ufb20pin-harness');
     await page.check('#es-opt-neutrik-nausb-w-ab');
-    await page.fill('#es-plug-prefix', 'CTRL-J20');
+    const preview = await page.locator('#es-preview-diff').innerText();
+    assert.match(preview, /Joystick · Up\s+J9-1 · Up/);
+    assert.match(preview, /Joystick · Down\s+J9-2 · Down/);
+    assert.doesNotMatch(preview, /J9-(?:19|20)\b/);
+    await page.fill('#es-plug-prefix', 'CTRL-J9');
     await page.locator('#es-preview-diff').waitFor();
     assert.equal(await page.locator('#es-apply').isDisabled(), false);
     await page.click('#es-apply');
@@ -243,7 +278,7 @@ void test('opens from Wiring Studio and Controller Hardware, verifies preview/ca
     assert.equal(getEncoderCatalogMeta(appliedBoard)?.variantId, 'brook-gen5-full');
     assert.equal(getEncoderCatalogMeta(appliedBoard)?.usbPassThroughId, 'neutrik-nausb-w-ab');
     assert.ok((afterApply.wiring?.links.length ?? 0) > 0);
-    assert.ok(afterApply.wiring?.links.every((l) => l.plug === 'CTRL-J20'));
+    assert.ok(afterApply.wiring?.links.every((l) => l.plug === 'CTRL-J9'));
 
     // Second open with same settings -> Apply disabled (idempotent: 0 changes)!
     await page.click('#wire-encoder-studio');
@@ -532,7 +567,7 @@ void test('renders power-only USB check warnings, marks only the upstream extern
         groupId: p1.id,
         profileId: 'brook-gen5-full',
         harnessIds: ['brook-fighting-board-cable', 'neutrik-nausb-w-ab'],
-        plugPrefix: 'P1-J20',
+        plugPrefix: 'P1-J9',
       },
       {
         groupId: p2.id,

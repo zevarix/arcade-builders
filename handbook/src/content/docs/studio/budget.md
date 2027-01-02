@@ -46,13 +46,13 @@ When a cabinet models a [rear TV stand](../../cabinet/display-and-ventilation/#p
 
 ## Compare shopping plans and reconcile baskets
 
-![Local-first procurement pipeline showing demand subtraction, whole-pack rounding for 12 buttons, consolidated versus split delivered-cost basket comparison and the default privacy boundary.](../../../assets/diagrams/procurement-basket-reconciliation.svg)
+![After stock and orders, one four-pack covers the last button. Compare delivered costs and keep order details private.](../../../assets/diagrams/procurement-basket-reconciliation.svg)
 
-Use Shopping & Procurement Studio offline to hold multiple dated quotes per requirement (`catalog-reference` alongside your own `private-quote` entries), compare consolidated versus split baskets by delivered cost and export supplier-grouped order lists without creating an account or sending your design to a retailer.
+First count the packs you still need. Then compare what each basket costs **after shipping**. Shopping & Procurement Studio keeps dated catalog prices (`catalog-reference`) and your own quotes (`private-quote`) offline. You can export an order list by supplier without sending your design to a retailer. Shared designs omit prices and orders by default.
 
 ### Worked pack-rounding, partial-receipt and cancellation arithmetic
 
-Every active requirement calculates remaining units once before rounding up to whole packs:
+Subtract stock, matched kit contents and confirmed orders once. Count received items as part of their original order. Planned orders, cancelled quantities and unknown kit contents give no credit. Round the remaining demand up to whole packs.
 
 1. **Gross demand minus existing supply:** On a two-stick dock build calling for **12 action buttons** (`gross = 12`) with **3 on hand**, `12 − 3 = 9` units remain. At **4 buttons per pack**, `9 ÷ 4` rounds up to **3 packs** (`12` units bought, **3 surplus**).
 2. **Manual order recorded:** Placing an order for **2 packs** commits `8` units (`2 × 4`) at their frozen pack size and pack price. `12 − 3 − 8 = 1` unit remains, which rounds up to **1 pack left** (`+3` surplus).

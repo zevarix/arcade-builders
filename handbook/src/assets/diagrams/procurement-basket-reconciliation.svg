@@ -1,120 +1,61 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="740" height="744" viewBox="0 0 740 744" role="img" aria-labelledby="title desc">
-  <title id="title">Local-first procurement pipeline: demand subtraction, pack rounding, basket comparison and privacy boundary</title>
-  <desc id="desc">Conceptual five-stage schematic of the offline Shopping and Procurement Studio workflow. Stage 1 derives design and harness demand from sourced controls, encoders, harnesses and cables. Stage 2 subtracts on-hand stock, matched kit credits, and open committed or received orders while warning never to count delivered packs again in On hand, freezing order pack sizes when ordered, and keeping installed status separate. Stage 3 illustrates whole-pack rounding using the worked 12-button example: 12 needed minus 3 on hand minus 8 ordered equals 1 unit left, which rounds to 1 pack of 4 with 3 surplus units; receiving 1 of 2 ordered packs shifts 4 units from committed to received while still leaving 1 pack to buy. Stage 4 compares consolidated versus split baskets offline by adding merchandise subtotals, discounts, per-supplier shipping, free-shipping thresholds, minimum orders and tax without converting across currencies. Stage 5 shows the privacy boundary separating default shared design exports (requirements, variants and quantities only; no private quotes, suppliers, prices, orders or URLs) from explicit private order lists and full backup ZIP archives kept locally. A footer notes that the studio works offline and requires verifying live SKU, price, stock and shipping directly with each seller.</desc>
-  <rect width="740" height="744" rx="14" fill="#fbfbf6" stroke="#cdd8de" stroke-width="2"/>
-  <g font-family="system-ui, -apple-system, Arial, sans-serif" fill="#183646">
-    <text x="370" y="32" font-size="17.5" font-weight="700" text-anchor="middle">Local-first procurement pipeline &amp; privacy boundary</text>
-
-    <!-- Stage 1: Design & Harness Demand -->
-    <g transform="translate(20, 46)">
-      <rect width="700" height="76" rx="10" fill="#ffffff" stroke="#0d6b5f" stroke-width="2"/>
-      <rect width="142" height="76" rx="10" fill="#e6f5f2"/>
-      <rect x="128" width="14" height="76" fill="#e6f5f2"/>
-      <line x1="142" y1="0" x2="142" y2="76" stroke="#0d6b5f" stroke-width="1.4"/>
-      <text x="71" y="34" font-size="12.5" font-weight="700" fill="#0b4a42" text-anchor="middle">1 · Demand</text>
-      <text x="71" y="52" font-size="10.5" fill="#355161" text-anchor="middle">Design &amp; wiring</text>
-      <text x="158" y="25" font-size="12" font-weight="700" fill="#183646">Canonical design controls, encoders, harnesses &amp; cables</text>
-      <text x="158" y="45" font-size="10.8" fill="#355161">Grouped by exact variant ID &amp; unit · Custom sizes stay separate</text>
-      <text x="158" y="64" font-size="10.5" font-weight="600" fill="#0b4a42">Example: Twin dock (2 sticks) → 12× OBSF-30 + Brook Gen-5 + Pico R3</text>
+<svg xmlns="http://www.w3.org/2000/svg" width="680" height="646" viewBox="0 0 680 646" role="img" aria-labelledby="title desc">
+  <title id="title">Buying buttons by the pack and comparing delivered prices</title>
+  <desc id="desc">Three buttons on hand and two packs of four already ordered cover eleven of twelve positions. One more pack fills the gap with three spares. In a separate basket example one supplier saves $12.45 after shipping. Prices and orders stay private by default.</desc>
+  <defs>
+    <g id="button" stroke="currentColor" stroke-width="3">
+      <circle r="18" fill="#ffffff"/>
+      <circle r="12" fill="currentColor"/>
+      <path d="M-6 -4Q-4 -8 2 -7" stroke="#ffffff" fill="none" stroke-linecap="round"/>
     </g>
-
-    <!-- Arrow 1 -> 2 -->
-    <path d="M370 122V142M364 135L370 143L376 135" fill="none" stroke="#2c5266" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
-
-    <!-- Stage 2: Subtract Stock, Kit Credits & Orders -->
-    <g transform="translate(20, 146)">
-      <rect width="700" height="106" rx="10" fill="#ffffff" stroke="#1e4d82" stroke-width="2"/>
-      <rect width="142" height="106" rx="10" fill="#e8f1fb"/>
-      <rect x="128" width="14" height="106" fill="#e8f1fb"/>
-      <line x1="142" y1="0" x2="142" y2="106" stroke="#1e4d82" stroke-width="1.4"/>
-      <text x="71" y="47" font-size="12.5" font-weight="700" fill="#163963" text-anchor="middle">2 · Supply</text>
-      <text x="71" y="65" font-size="10.5" fill="#355161" text-anchor="middle">Subtract once</text>
-      <text x="158" y="24" font-size="11.6" font-weight="700" fill="#183646">Remaining = Gross − On hand − Matched kit − (Committed + Received)</text>
-      <text x="158" y="43" font-size="10.5" fill="#355161">Unknown kit contents &amp; planned/cancelled orders give 0 credit</text>
-      <rect x="158" y="53" width="526" height="40" rx="6" fill="#fde4e7" stroke="#a62639" stroke-width="1.4"/>
-      <text x="421" y="69" font-size="10.3" font-weight="700" fill="#851c2c" text-anchor="middle">No double-count: never add delivered packs back into On hand</text>
-      <text x="421" y="85" font-size="10" fill="#6b1a26" text-anchor="middle">Order pack sizes freeze on order · Installed status stays separate</text>
+    <g id="pack">
+      <rect x="-26" y="-27" width="196" height="54" rx="10" fill="#eef5ff" stroke="#1e4d82" stroke-width="2"/>
+      <use href="#button" color="#1e4d82"/>
+      <use href="#button" x="48" color="#1e4d82"/>
+      <use href="#button" x="96" color="#1e4d82"/>
+      <use href="#button" x="144" color="#1e4d82"/>
     </g>
-
-    <!-- Arrow 2 -> 3 -->
-    <path d="M370 252V272M364 265L370 273L376 265" fill="none" stroke="#2c5266" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
-
-    <!-- Stage 3: Worked Pack Rounding (#715 12-button example) -->
-    <g transform="translate(20, 276)">
-      <rect width="700" height="96" rx="10" fill="#ffffff" stroke="#9c5308" stroke-width="2"/>
-      <rect width="142" height="96" rx="10" fill="#fff5e3"/>
-      <rect x="128" width="14" height="96" fill="#fff5e3"/>
-      <line x1="142" y1="0" x2="142" y2="96" stroke="#9c5308" stroke-width="1.4"/>
-      <text x="71" y="42" font-size="12.5" font-weight="700" fill="#733900" text-anchor="middle">3 · Packs</text>
-      <text x="71" y="60" font-size="10.5" fill="#355161" text-anchor="middle">Round up + surplus</text>
-      <text x="158" y="24" font-size="12" font-weight="700" fill="#733900">Worked 12-button arithmetic (pack size = 4)</text>
-      <rect x="158" y="34" width="162" height="25" rx="5" fill="#fff8ea" stroke="#c88a32" stroke-width="1.2"/>
-      <text x="239" y="51" font-size="10.4" font-weight="700" fill="#183646" text-anchor="middle">12 need − 3 stock = 9</text>
-      <text x="330" y="51" font-size="12" font-weight="700" fill="#733900" text-anchor="middle">→</text>
-      <rect x="340" y="34" width="162" height="25" rx="5" fill="#fff8ea" stroke="#c88a32" stroke-width="1.2"/>
-      <text x="421" y="51" font-size="10.4" font-weight="700" fill="#183646" text-anchor="middle">2 pk ord (8) → 1 unit</text>
-      <text x="512" y="51" font-size="12" font-weight="700" fill="#733900" text-anchor="middle">→</text>
-      <rect x="522" y="34" width="162" height="25" rx="5" fill="#e6f5f2" stroke="#0d6b5f" stroke-width="1.3"/>
-      <text x="603" y="51" font-size="10.4" font-weight="700" fill="#0b4a42" text-anchor="middle">1 pk left (+3 spare)</text>
-      <text x="158" y="80" font-size="10.3" fill="#355161">Partial receipt (1 of 2 pk): 4 committed + 4 received = 8 → still 1 pack left.</text>
+  </defs>
+  <rect x="1" y="1" width="678" height="644" rx="14" fill="#fbfbf6" stroke="#cdd8de" stroke-width="2"/>
+  <g font-family="system-ui, -apple-system, Arial, sans-serif" fill="#183646" font-size="24" text-anchor="middle">
+    <text x="340" y="45" font-size="31" font-weight="700">How many packs for 12 buttons?</text>
+    <g font-weight="700">
+      <text x="103" y="99" fill="#0d6b5f">3 on hand</text>
+      <text x="384" y="99" fill="#1e4d82">8 already ordered</text>
+      <text x="610" y="99" fill="#9c5308">1 left</text>
     </g>
-
-    <!-- Arrow 3 -> 4 -->
-    <path d="M370 372V392M364 385L370 393L376 385" fill="none" stroke="#2c5266" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
-
-    <!-- Stage 4: Compare Consolidated vs Split Baskets -->
-    <g transform="translate(20, 396)">
-      <rect width="700" height="128" rx="10" fill="#ffffff" stroke="#2c5266" stroke-width="2"/>
-      <text x="350" y="23" font-size="13" font-weight="700" fill="#183646" text-anchor="middle">4 · Compare Consolidated vs Split Baskets Offline (Delivered Cost)</text>
-
-      <!-- Consolidated card -->
-      <rect x="16" y="34" width="314" height="62" rx="7" fill="#e6f5f2" stroke="#0d6b5f" stroke-width="1.6"/>
-      <text x="173" y="52" font-size="11.5" font-weight="700" fill="#0b4a42" text-anchor="middle">Consolidated (1 supplier)</text>
-      <text x="173" y="70" font-size="10.5" fill="#183646" text-anchor="middle">Items + 1 shipping fee (or free threshold)</text>
-      <text x="173" y="86" font-size="10.5" font-weight="600" fill="#0b4a42" text-anchor="middle">Can win even with higher item subtotal</text>
-
-      <text x="350" y="70" font-size="11.5" font-weight="700" fill="#355161" text-anchor="middle">vs</text>
-
-      <!-- Split card -->
-      <rect x="370" y="34" width="314" height="62" rx="7" fill="#e8f1fb" stroke="#1e4d82" stroke-width="1.6"/>
-      <text x="527" y="52" font-size="11.5" font-weight="700" fill="#163963" text-anchor="middle">Split (2+ suppliers)</text>
-      <text x="527" y="70" font-size="10.5" fill="#183646" text-anchor="middle">Cheapest per line + separate shipping &amp; mins</text>
-      <text x="527" y="86" font-size="10.5" font-weight="600" fill="#163963" text-anchor="middle">Wins only when savings beat extra shipping</text>
-
-      <text x="350" y="115" font-size="10.5" fill="#355161" text-anchor="middle">Applies discounts, min-order shortfalls, tax &amp; contingency · Separate currencies never mix</text>
+    <g color="#0d6b5f">
+      <use href="#button" x="55" y="144"/>
+      <use href="#button" x="103" y="144"/>
+      <use href="#button" x="151" y="144"/>
     </g>
-
-    <!-- Arrow 4 -> 5 -->
-    <path d="M370 524V544M364 537L370 545L376 537" fill="none" stroke="#2c5266" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
-
-    <!-- Stage 5: Privacy Boundary -->
-    <g transform="translate(20, 548)">
-      <rect width="700" height="148" rx="10" fill="#ffffff" stroke="#436070" stroke-width="2"/>
-      <text x="350" y="23" font-size="13" font-weight="700" fill="#183646" text-anchor="middle">5 · Export &amp; Privacy Boundary (Safe Share Default vs Private Order List)</text>
-
-      <!-- Left: Default Shared Design -->
-      <rect x="16" y="34" width="290" height="102" rx="8" fill="#f4faf8" stroke="#0d6b5f" stroke-width="1.8"/>
-      <text x="161" y="53" font-size="11.5" font-weight="700" fill="#0b4a42" text-anchor="middle">Default · Shared Design Export</text>
-      <text x="28" y="72" font-size="10.3" fill="#183646">• JSON, Shareable ZIP, CSV &amp; Print sheet</text>
-      <text x="28" y="89" font-size="10.3" fill="#183646">• Requirements, variants &amp; pack counts</text>
-      <text x="28" y="106" font-size="10.3" font-weight="700" fill="#851c2c">• Excludes private quotes, suppliers,</text>
-      <text x="36" y="122" font-size="10.3" font-weight="700" fill="#851c2c">prices, orders, notes &amp; URLs</text>
-
-      <!-- Vertical privacy barrier -->
-      <line x1="350" y1="36" x2="350" y2="134" stroke="#a62639" stroke-width="2.2" stroke-dasharray="5 4"/>
-      <rect x="318" y="72" width="64" height="24" rx="12" fill="#fde4e7" stroke="#a62639" stroke-width="1.4"/>
-      <text x="350" y="88" font-size="10" font-weight="700" fill="#851c2c" text-anchor="middle">OPT-IN</text>
-
-      <!-- Right: Explicit Private Order List -->
-      <rect x="394" y="34" width="290" height="102" rx="8" fill="#fff8ea" stroke="#9c5308" stroke-width="1.8"/>
-      <text x="539" y="53" font-size="11.5" font-weight="700" fill="#733900" text-anchor="middle">Explicit · Private Order List &amp; Backup</text>
-      <text x="406" y="72" font-size="10.3" fill="#183646">• Full Backup ZIP, Private CSV &amp; Print</text>
-      <text x="406" y="89" font-size="10.3" fill="#183646">• SKUs, source kind, quotes &amp; charges</text>
-      <text x="406" y="106" font-size="10.3" fill="#183646">• Orders, partial receipts &amp; revision</text>
-      <text x="406" y="122" font-size="10.3" font-weight="700" fill="#733900">• Formula-safe CSV &amp; https:// links</text>
+    <use href="#pack" x="207" y="144"/>
+    <use href="#pack" x="417" y="144"/>
+    <circle cx="624" cy="144" r="19" fill="#fff5e3" stroke="#9c5308" stroke-width="3" stroke-dasharray="6 4"/>
+    <path d="M624 173V199M613 188L624 199L635 188" fill="none" stroke="#9c5308" stroke-width="4" stroke-linejoin="round"/>
+    <rect x="28" y="210" width="624" height="102" rx="12" fill="#fff5e3" stroke="#9c5308" stroke-width="2"/>
+    <g text-anchor="start">
+      <text x="50" y="248" font-size="27" font-weight="700" fill="#7d3a00">Buy one more four-pack</text>
+      <text x="50" y="291">Use one and keep three spares.</text>
     </g>
-
-    <!-- Footer disclaimer -->
-    <text x="370" y="724" font-size="10.5" font-weight="600" fill="#436070" text-anchor="middle">Conceptual schematic — offline planning only; verify SKU, price, stock &amp; shipping with each seller.</text>
+    <g color="#9c5308">
+      <use href="#button" x="480" y="260"/>
+      <use href="#button" x="528" y="260"/>
+      <use href="#button" x="576" y="260"/>
+    </g>
+    <use href="#button" x="624" y="260" color="#0d6b5f"/>
+    <path d="M29 339H651" stroke="#637986" stroke-width="2" stroke-dasharray="8 7"/>
+    <text x="340" y="385" font-size="29" font-weight="700">Basket example with shipping</text>
+    <rect x="28" y="407" width="300" height="139" rx="12" fill="#e6f5f2" stroke="#0d6b5f" stroke-width="3"/>
+    <rect x="352" y="407" width="300" height="139" rx="12" fill="#ffffff" stroke="#637986" stroke-width="2"/>
+    <text x="178" y="439" font-weight="700">One supplier</text>
+    <text x="502" y="439" font-weight="700">Two suppliers</text>
+    <text x="178" y="480">$106 + $0</text>
+    <text x="502" y="480">$98 + $20.45</text>
+    <g font-size="29" font-weight="700">
+      <text x="178" y="526" fill="#0d6b5f">$106.00</text>
+      <text x="502" y="526">$118.45</text>
+    </g>
+    <text x="340" y="584" font-weight="700" fill="#0d6b5f">One shipment saves $12.45 here.</text>
+    <text x="340" y="626">Shared designs omit prices and orders by default.</text>
   </g>
 </svg>

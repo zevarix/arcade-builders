@@ -1025,10 +1025,12 @@ void test('combined Pages build has working handbook navigation, local assets an
       'The rear Micro-B socket sits between two mounting holes. A 9 mm pin and harness projection extends 2 mm past a 7 mm post.';
     const lengthImage =
       'A switch at (1, 6) and an encoder entry at (4, 2) are 5 inches apart across a 3 by 4 inch offset.';
+    const catalogImage =
+      'A button model leads to two switch variants. The selected variant links to supplier offers and a private build record.';
     const disconnectImage =
-      'Two-player removable fight-stick disconnect boundary showing isolated per-player switch and ground chains crossing only through each Neutrik NAUSB-W USB feed-through.';
+      'Each removable stick keeps its switch returns inside the shell and has its own USB cable to the shared hub.';
     const boardOrientationImage =
-      'Component-side front view and horizontally mirrored underside view of the Brook 20-pin header with +5V VCC reserved pins and Focus Attack numbering callout.';
+      'Brook Gen-5 front and underside with J9 pin 1 at Up, J9 pins 19 and 20 at +5 V, and J4 pin 1 at TP.';
     const electronicsImage =
       'One USB hub feeds two removable sticks. Port 1 reaches Encoder A through the Player 1 plug. Port 2 reaches Encoder B through the Player 2 plug.';
     const harnessImage =
@@ -1045,7 +1047,7 @@ void test('combined Pages build has working handbook navigation, local assets an
       'A horizontal dado starts one inch from the rear. A quarter inch recess leaves half an inch of stock.';
     const budgetRoute = docs + 'studio/budget/';
     const procurementImage =
-      'Local-first procurement pipeline showing demand subtraction, whole-pack rounding for 12 buttons, consolidated versus split delivered-cost basket comparison and the default privacy boundary.';
+      'After stock and orders, one four-pack covers the last button. Compare delivered costs and keep order details private.';
     const projectGuide = docs + 'studio/project/';
     const requiredText = new Map<string, string[]>([
       [
@@ -1393,8 +1395,9 @@ void test('combined Pages build has working handbook navigation, local assets an
           'physical pin 4',
           'solder-pads-only',
           'USB-A to USB Micro-B',
-          'Pins 1–2 at the +5V VCC end',
-          'Pins 19–20 = +5V VCC',
+          'J9 pins 1 and 2 are Up and Down',
+          'J9 pins 19 and 20 carry +5 V',
+          'J4 pin 1 is TP',
           'FA-USA-WIRE-BUNDLE',
           '2–3 mm',
           'D449-V3AA',
@@ -1549,10 +1552,7 @@ void test('combined Pages build has working handbook navigation, local assets an
             'The rear insert is left of the center and above it. Its blind bore starts at the underside.',
             'deck-inserts',
           ],
-          [
-            'Four-layer hardware catalog identity diagram separating manufacturer parts, exact variants, curated supplier offers, and private build records',
-            'catalog-identity-flow',
-          ],
+          [catalogImage, 'catalog-identity-flow'],
         ],
       ],
       [
@@ -2372,6 +2372,7 @@ void test('combined Pages build has working handbook navigation, local assets an
       [wiringRoute, [lengthImage, disconnectImage]],
       [buildWiringRoute, [boardOrientationImage]],
       [budgetRoute, [procurementImage]],
+      [docs + 'build/hardware/', [catalogImage]],
       [boardRoute, [picoImage]],
       [geometryRoute, [geometryImage, cornerConstructionImage]],
       [workshopRoute, [statesImage, sampleImage]],
@@ -2397,6 +2398,31 @@ void test('combined Pages build has working handbook navigation, local assets an
             assert.ok(await image.isVisible());
             const bounds = required(await image.boundingBox());
             assert.ok(bounds.width > 240 && bounds.x >= 0 && bounds.x + bounds.width <= width + 1);
+            if (
+              [catalogImage, boardOrientationImage, disconnectImage, procurementImage].includes(
+                name,
+              )
+            ) {
+              const trigger = page.getByRole('button', {
+                name: 'Enlarge diagram — ' + name,
+                exact: true,
+              });
+              await trigger.press('Enter');
+              const viewer = page.getByRole('dialog', { name: 'Enlarged diagram' });
+              const detail = viewer.getByRole('img', { name, exact: true });
+              await detail.evaluate(async (el) => {
+                if (el instanceof HTMLImageElement) await el.decode();
+              });
+              assert.ok(required(await detail.boundingBox()).width > bounds.width);
+              if (width === 320) {
+                const region = viewer.getByRole('region');
+                assert.ok(await region.evaluate((el) => el.scrollWidth > el.clientWidth));
+                await region.focus();
+                await page.keyboard.press('Escape');
+              } else await viewer.getByRole('button', { name: 'Close diagram' }).click();
+              await viewer.waitFor({ state: 'hidden' });
+              assert.ok(await trigger.evaluate((el) => document.activeElement === el));
+            }
           }
           if (width === 320 && route === legendsRoute)
             await checkAccessibility(page, 'Cabinet Legends II mobile ' + mode);

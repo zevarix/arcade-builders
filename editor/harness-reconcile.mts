@@ -5,6 +5,7 @@ import { isBrookBoardVariantId } from '../hardware/brook-encoders.mjs';
 import { supplierCatalog } from '../hardware/supplier-catalog.mjs';
 import type { SwitchIncludedState, TerminalType } from '../hardware/supplier-schema.mjs';
 import type { Design } from '../model.mjs';
+import { matchesBrookContact } from './encoder-brook.mjs';
 import type { ArtProject } from './art-model.mjs';
 import { specialtyRequirement } from './auto-wire-catalog.mjs';
 import { isLocked, picoAction, wireGroups, type WireGroup } from './auto-wire-model.mjs';
@@ -18,6 +19,7 @@ import {
   checkPlatformCompatibility,
   createCatalogEncoder,
   detectEncoderProfileId,
+  hasLegacyBrookPins,
   encoderProfiles,
   getEncoderCatalogMeta,
   inspectEncoderTerminals,
@@ -382,7 +384,7 @@ function deterministicBoard(
   existing?: Encoder,
 ): Encoder {
   const sameProfile = existing !== undefined && detectEncoderProfileId(existing) === profileId;
-  if (sameProfile) {
+  if (sameProfile && !hasLegacyBrookPins(existing)) {
     return {
       ...existing,
       name: boardName,
@@ -427,7 +429,7 @@ function defaultPlugFor(
       ? `P${playerIndex + 1}`
       : `J${groups.indexOf(group) + 1}`;
   const suffix = harnessIds.includes('brook-fighting-board-cable')
-    ? 'J20'
+    ? 'J9'
     : harnessIds.includes('fa-ufb20pin-harness')
       ? 'FA20'
       : harnessIds.includes('fa-usa-wire-bundle')
@@ -472,7 +474,7 @@ function preferredBrookPin(
     const spec = matches.find((m) => m.connectorId === cid);
     if (!spec) continue;
     const term = board.terminals.find((t) => t.id === spec.id);
-    if (term?.kind === 'signal' && term.status === 'available') return term;
+    if (term?.status === 'available' && matchesBrookContact(term, spec)) return term;
   }
   return undefined;
 }
@@ -482,25 +484,29 @@ function preferredBrookGrounds(
   harnessIds: readonly HarnessOptionId[],
   mode: BrookConnectorMode,
 ): Terminal[] {
-  const avail = board.terminals.filter((t) => t.kind === 'ground' && t.status === 'available');
+  const profile = encoderProfiles[detectEncoderProfileId(board)];
+  const avail = board.terminals.filter(
+    (t) =>
+      t.kind === 'ground' &&
+      t.status === 'available' &&
+      profile.terminals.some(
+        (spec) => spec.role === 'ground' && spec.autoAssignable && matchesBrookContact(t, spec),
+      ),
+  );
   if (mode === 'discrete-screw') {
     return avail.filter((t) => t.id.startsWith('j-screw-'));
   }
   if (mode === 'premade-20pin') {
     const allow4Pin = harnessIds.includes('brook-fighting-board-cable');
     return avail
-      .filter((t) => t.id.startsWith('j-20pin-') || (allow4Pin && t.id.startsWith('j-4pin-aux-')))
+      .filter((t) => t.id.startsWith('j9-') || (allow4Pin && t.id.startsWith('j4-')))
       .sort((a, b) =>
-        a.id.startsWith('j-20pin-') === b.id.startsWith('j-20pin-')
-          ? 0
-          : a.id.startsWith('j-20pin-')
-            ? -1
-            : 1,
+        a.id.startsWith('j9-') === b.id.startsWith('j9-') ? 0 : a.id.startsWith('j9-') ? -1 : 1,
       );
   }
   if (mode === 'usa-bundle') {
     return avail
-      .filter((t) => t.id.startsWith('j-screw-') || t.id.startsWith('j-4pin-aux-'))
+      .filter((t) => t.id.startsWith('j-screw-') || t.id.startsWith('j4-'))
       .sort((a, b) =>
         a.id.startsWith('j-screw-') === b.id.startsWith('j-screw-')
           ? 0
@@ -510,8 +516,8 @@ function preferredBrookGrounds(
       );
   }
   const rank = (id: string): number => {
-    if (id.startsWith('j-20pin-')) return 0;
-    if (id.startsWith('j-4pin-aux-')) return 1;
+    if (id.startsWith('j9-')) return 0;
+    if (id.startsWith('j4-')) return 1;
     if (id.startsWith('j-screw-')) return 2;
     return 3;
   };
