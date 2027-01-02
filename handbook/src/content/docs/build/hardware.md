@@ -54,6 +54,41 @@ For each joystick, record the exact SKU, plate orientation, bolt positions, shaf
 
 These are purchasing checks, not interchangeable specifications. Compare the actual piece against its drawing when it arrives.
 
+## Catalog identity and evidence boundaries
+
+![Four-layer hardware catalog identity diagram separating manufacturer parts, exact variants, curated supplier offers, and private build records](../../../assets/diagrams/catalog-identity-flow.svg)
+
+Arcade Builders separates public hardware evidence from personal project records across four layers so variants are never merged by name, finish or visual appearance:
+
+1. **Manufacturer part:** Identifies brand, family, model, official evidence records and explicit unresolved dimensions (for example, Sanwa `OBSF-30`, Industrias Lorenzo `PSL-L (A0211)` or a specific Brook board).
+2. **Exact variant:** Keys every mechanical and electrical build by canonical ID — MPN, drawing revision, whether a microswitch is included or excluded, terminal type (`.110"`, `.187"`, `.250"`, `5-pin-jst-ph`, `20-pin-header`, `screw-terminal` or `solder-pad`), nominal opening and machining hold. Bare `il-psl-l-bare` stays separate from Cherry-fitted `il-psl-l-d44x-187`; ZF `R1` (`cherry-d44x-187`, `.187"`) stays separate from `V3` (`cherry-d44x-250`, `.250"`); full-size `brook-gen5-full` stays separate from solder-pad `brook-gen5-mini`.
+3. **Curated supplier offers:** Multiple stores (Focus Attack, Retro Arcade Crafts, Brook Official Store) can link to one exact canonical `variantId` while recording `selectedOptions`, dated offline `catalog-public` price snapshots, availability (`in-stock`, `sold-out`, `unverified`, `discontinued`) and whether each accessory is `default-included`, `paid-addon` or `sold-separately`. Lookups stay strictly offline with no live scraping, tracking parameters or automatic carts.
+4. **Local build records (separate from the catalog):** Your caliper readings, scrap tests and `Sample JSON` stay in **Builder Measurements** without altering catalog records. Your personal vendor quotes (`private-quote`), custom sellers and orders stay in **Private Quotes & Orders** and remain excluded from shared project exports unless you opt in.
+
+## Brook Gen-5 fighting board series
+
+Keep each Brook Gen-5 model isolated — never transfer console lists, mounting drawings or connector assumptions between models. No Brook board bundles a wiring harness or USB cable, all physical host trials remain **not tested**, and Brook Fighting Board Center firmware updates require Windows or macOS with Google Chrome (Linux and mobile browsers are unsupported).
+
+| Board variant | Size and connections | Vendor-claimed hosts and model caveats |
+| --- | --- | --- |
+| `brook-gen5-full` | 96.01 × 45.01 mm, 33 g; 20-pin header, screw blocks, 4-pin JST PH, USB-B | PS5, PS4, Switch 2, Switch, PC (XInput). **Only** model linked to `gen-5-layout.png`; verify mounting centers physically and enable PS5 USB communication mode. |
+| `brook-gen5-mini` | 40.64 × 40.64 mm, 4 g; solder pads only | PS5, PS4, Switch 2, Switch, PC (XInput). Requires soldering or a breakout board; PS5 Bluetooth must be turned off unless an optional Bluetooth module is installed. |
+| `brook-gen5x-full` | 96.01 × 45.01 mm, 33 g; 20-pin header, screw blocks, 4-pin JST PH, USB-B | PS5, Xbox Series X\|S, Switch 2, Switch, PC (XInput). Excludes PS4 and Steam Deck; does **not** inherit `gen-5-layout.png`. |
+| `brook-gen5x-mini` | 40.64 × 40.64 mm, 4 g; solder pads only | PS5, Xbox Series X\|S, Switch 2, Switch, PC (XInput). Requires soldering/breakout and PS5 Bluetooth off (or optional BT module); excludes PS4. |
+| `brook-gen5w-full` | 96.01 × 45.01 mm, 33 g; 20-pin header, 4-pin JST PH, USB-B, JST 2.0 mm battery, antenna | Wireless + wired for PS5, PC and Steam Deck only (excludes PS4, Xbox Series X\|S, Switch and Switch 2). **Preserved battery conflict:** hero copy mentions an included battery while the spec table omits it and the FAQ specifies a separate 3.7 V (≥ 1800 mAh) JST 2.0 mm lithium battery (check polarity) or 18650 holder. |
+
+The standalone [Brook Fighting Board Cable](https://store.brookgaming.com/products/fighting-board-cable) (`brook-fighting-board-cable`) supplies 20-pin and 4-pin `.110"` harnesses for full-size headers only. It does not crimp onto `.187"` American switches or plug directly into Mini solder pads.
+
+## Fight-stick reference fit assumptions
+
+Five editable reference layouts in the [example gallery](../../../examples/) illustrate common hardware stacks. Every example is an independent digital starting point — never an exact commercial replica or a qualified drilling template:
+
+- **American arcade (`american-fight-stick`):** 18 × 12 × 0.75 in wood/composite panel inside the IL `PSL-L` (`il-a0211`) and `PSL-L/CV` (`il-a0213`) 1–25 mm range, 28.5 mm M28 openings (distinct from Suzo-Happ 28.575 mm), `.187"` Cherry D44X (`R1`) switch notes and discrete wire termination into screw blocks. IL `A03442` PDF p. 2 has a right half-span discrepancy, so verify lever holes on the actual plate.
+- **Japanese snap-in (`japanese-fight-stick`):** Reuses the neon six-button `fight-stick` layout on a 0.125 in (3.175 mm) panel with Sanwa `OBSF-30` and `OBSF-24` `.110"` profiles (≤ 3.9 mm max; minimum thickness and flange unstated). Substituting Seimitsu `PS-14-G` (1.2–3.0 mm max) requires a thinner plate or threaded `PS-14-GN` / `PS-14-DN`.
+- **Korean grommet lever (`korean-fight-stick`):** 17 × 11 × 0.125 in deck pairing Crown `SDB-203-30` actions (English 10 mm vs Korean 16 mm thickness conflict keeps allowed stack **unknown**) with a 35 mm illustrative IST `Alpha 49S` opening (Crown `CWL-309MJ` specifies a 4.90 mm collar height with no opening diameter). Mating four `.187"` lever switches to a 5-pin cable requires a lever-only `.187"`-to-5-pin conversion harness (`fa-187-to-5pin-lever-adapter`).
+- **Leverless (`leverless-fight-stick`):** 16 × 9 × 0.125 in layout with independent **Directions** (three 24 mm movement buttons + 30 mm thumb Up/Jump) and **Actions** (eight 24 mm buttons) groups so changing actions never shifts directions. Plan a 5-pin-to-leverless directional harness or screw-terminal wiring, and verify SOCD behavior in firmware.
+- **Hybrid (`hybrid-fight-stick`):** 18 × 11.5 × 0.125 in deck combining `.110"` 30 mm Qanba Gravity KS actions (30.2 mm measured opening inside 30.0–30.5 mm, 1–5 mm panel) and 24 mm Sanwa auxiliaries with `.187"` IL `PSL-L` Start/Coin buttons. A 0.125 in plate sits inside the thickness overlap of all three families, whereas a 0.75 in wood top requires underside pockets; plan mixed `.110"`/`.187"` wiring and check deeper under-panel clearance under the long-stem rear row.
+
 The [manufacturer hardware profiles](../../reference/hardware-profiles/) contain our manufacturer-documented dimensional records, including documented snap-in thickness limits. They remain physically untested.
 
 See [clearance examples](../panel-and-mounting/) and the [hardware sources](../../reference/sources/). For historical terminology and measurements, Slagcoin's [component anatomy](https://www.slagcoin.com/joystick/joystick_components.html) and [Paik4Life FAQ archive](https://archive.supercombo.gg/t/the-sanwa-and-seimitsu-faq/18028) remain useful reading.

@@ -29,7 +29,10 @@ export function openMountDialog({ getDesign, getPart, commit, safe }: Actions): 
   let candidate: Design | null = null;
   const rows: { element: HTMLFieldSetElement; read: () => MountingHole }[] = [];
   container.replaceChildren();
-  $('mount-context').textContent =
+  const profileId = part.deckReference
+    ? part.deckReference.profileId + '/' + part.deckReference.optionId
+    : (part.catalogVariantId ?? part.hardwareProfileId);
+  const baseContext =
     part.label +
     ' · measurements in ' +
     units() +
@@ -37,6 +40,46 @@ export function openMountDialog({ getDesign, getPart, commit, safe }: Actions): 
     shown(source.panel.thickness) +
     ' ' +
     units();
+  $('mount-context').textContent = profileId
+    ? baseContext + ' · Catalog ID: ' + profileId
+    : baseContext;
+  if (profileId) {
+    void import('./catalog-browser.mjs')
+      .then(({ canonicalCatalogIdentity }) => {
+        if (controller.signal.aborted) return;
+        const id = canonicalCatalogIdentity(profileId);
+        $('mount-context').textContent =
+          baseContext +
+          ' · Catalog ID: ' +
+          (id.status === 'unknown' ? id.displayLabel : id.canonicalId);
+      })
+      .catch(() => undefined);
+  }
+  document.getElementById('mount-compare-catalog')?.remove();
+  const catalogBtn = document.createElement('button');
+  catalogBtn.type = 'button';
+  catalogBtn.id = 'mount-compare-catalog';
+  catalogBtn.textContent = 'Compare in catalog';
+  catalogBtn.addEventListener(
+    'click',
+    () => {
+      void import('./catalog-browser.mjs')
+        .then(({ openCatalogBrowser }) =>
+          safe(() => {
+            void openCatalogBrowser({
+              ...(profileId ? { profileId } : {}),
+              kind: part.kind,
+              trigger: catalogBtn,
+            });
+          }),
+        )
+        .catch(() => {
+          $('mount-feedback').textContent = 'Unable to load the hardware catalog. Try again.';
+        });
+    },
+    options,
+  );
+  $('mount-context').after(catalogBtn);
   function draw(next: Design): void {
     const drawing = $('mount-preview'),
       mounts = projectedMounts(next).filter((m) => m.partId === part.id);
@@ -259,7 +302,14 @@ export function openMountDialog({ getDesign, getPart, commit, safe }: Actions): 
       }),
     options,
   );
-  dialog.addEventListener('close', () => controller.abort(), { once: true });
+  dialog.addEventListener(
+    'close',
+    () => {
+      controller.abort();
+      catalogBtn.remove();
+    },
+    { once: true },
+  );
   preview();
   showDialog(dialog);
 }

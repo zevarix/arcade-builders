@@ -1,0 +1,186 @@
+{
+  "version": 7,
+  "title": "Korean grommet-lever fight stick reference",
+  "panel": {
+    "width": 17,
+    "depth": 11,
+    "thickness": 0.125,
+    "radius": 0.25,
+    "color": "#182436",
+    "trim": "#0f1622"
+  },
+  "parts": [
+    {
+      "id": "stick",
+      "kind": "stick",
+      "label": "Korean grommet lever",
+      "x": 3.9,
+      "y": 5.95,
+      "diameter": 2.2,
+      "hole": 1.378,
+      "color": "#e63946",
+      "rim": "#0f1622"
+    },
+    {
+      "id": "b1",
+      "kind": "button",
+      "label": "Action 1",
+      "x": 8.975,
+      "y": 5.5092,
+      "diameter": 1.299212598425197,
+      "hole": 1.1811023622047245,
+      "color": "#2b7fff",
+      "rim": "#0f1622",
+      "hardwareProfileId": "crown-sdb-203-30",
+      "legend": { "kind": "text", "text": "1", "ink": "auto" }
+    },
+    {
+      "id": "b2",
+      "kind": "button",
+      "label": "Action 2",
+      "x": 10.425,
+      "y": 5.2509,
+      "diameter": 1.299212598425197,
+      "hole": 1.1811023622047245,
+      "color": "#2b7fff",
+      "rim": "#0f1622",
+      "hardwareProfileId": "crown-sdb-203-30",
+      "legend": { "kind": "text", "text": "2", "ink": "auto" }
+    },
+    {
+      "id": "b3",
+      "kind": "button",
+      "label": "Action 3",
+      "x": 11.875,
+      "y": 5.0959,
+      "diameter": 1.299212598425197,
+      "hole": 1.1811023622047245,
+      "color": "#2b7fff",
+      "rim": "#0f1622",
+      "hardwareProfileId": "crown-sdb-203-30",
+      "legend": { "kind": "text", "text": "3", "ink": "auto" }
+    },
+    {
+      "id": "b4",
+      "kind": "button",
+      "label": "Action 4",
+      "x": 13.325,
+      "y": 5.0442,
+      "diameter": 1.299212598425197,
+      "hole": 1.1811023622047245,
+      "color": "#2b7fff",
+      "rim": "#0f1622",
+      "hardwareProfileId": "crown-sdb-203-30",
+      "legend": { "kind": "text", "text": "4", "ink": "auto" }
+    },
+    {
+      "id": "b5",
+      "kind": "button",
+      "label": "Action 5",
+      "x": 8.975,
+      "y": 7.0592,
+      "diameter": 1.299212598425197,
+      "hole": 1.1811023622047245,
+      "color": "#e63946",
+      "rim": "#0f1622",
+      "hardwareProfileId": "crown-sdb-203-30",
+      "legend": { "kind": "text", "text": "5", "ink": "auto" }
+    },
+    {
+      "id": "b6",
+      "kind": "button",
+      "label": "Action 6",
+      "x": 10.425,
+      "y": 6.8009,
+      "diameter": 1.299212598425197,
+      "hole": 1.1811023622047245,
+      "color": "#e63946",
+      "rim": "#0f1622",
+      "hardwareProfileId": "crown-sdb-203-30",
+      "legend": { "kind": "text", "text": "6", "ink": "auto" }
+    },
+    {
+      "id": "b7",
+      "kind": "button",
+      "label": "Action 7",
+      "x": 11.875,
+      "y": 6.6459,
+      "diameter": 1.299212598425197,
+      "hole": 1.1811023622047245,
+      "color": "#e63946",
+      "rim": "#0f1622",
+      "hardwareProfileId": "crown-sdb-203-30",
+      "legend": { "kind": "text", "text": "7", "ink": "auto" }
+    },
+    {
+      "id": "b8",
+      "kind": "button",
+      "label": "Action 8",
+      "x": 13.325,
+      "y": 6.5942,
+      "diameter": 1.299212598425197,
+      "hole": 1.1811023622047245,
+      "color": "#e63946",
+      "rim": "#0f1622",
+      "hardwareProfileId": "crown-sdb-203-30",
+      "legend": { "kind": "text", "text": "8", "ink": "auto" }
+    },
+    {
+      "id": "start",
+      "kind": "auxiliary",
+      "label": "Start",
+      "x": 11,
+      "y": 1.6,
+      "diameter": 1.063,
+      "hole": 0.9448818897637796,
+      "color": "#f2f0e9",
+      "rim": "#0f1622",
+      "hardwareProfileId": "sanwa-obsf-24",
+      "legend": { "kind": "icon", "id": "player-one", "ink": "auto" }
+    },
+    {
+      "id": "select",
+      "kind": "auxiliary",
+      "label": "Select",
+      "x": 12.75,
+      "y": 1.6,
+      "diameter": 1.063,
+      "hole": 0.9448818897637796,
+      "color": "#303840",
+      "rim": "#0f1622",
+      "hardwareProfileId": "sanwa-obsf-24",
+      "legend": { "kind": "icon", "id": "select", "ink": "auto" }
+    },
+    {
+      "id": "home",
+      "kind": "auxiliary",
+      "label": "Home",
+      "x": 14.5,
+      "y": 1.6,
+      "diameter": 1.063,
+      "hole": 0.9448818897637796,
+      "color": "#303840",
+      "rim": "#0f1622",
+      "hardwareProfileId": "sanwa-obsf-24",
+      "legend": { "kind": "icon", "id": "home", "ink": "auto" }
+    }
+  ],
+  "groups": [
+    {
+      "id": "action-buttons",
+      "label": "Action buttons",
+      "members": ["b1", "b2", "b3", "b4", "b5", "b6", "b7", "b8"]
+    }
+  ],
+  "panelPattern": {
+    "kind": "bands",
+    "background": "#182436",
+    "angle": 41,
+    "offset": 3.5,
+    "bands": [
+      { "color": "#2b7fff", "width": 1.6, "gap": 0.4, "opacity": 0.82 },
+      { "color": "#e63946", "width": 1.2, "gap": 0.4, "opacity": 0.86 },
+      { "color": "#d9e6f5", "width": 0.45, "gap": 11.2, "opacity": 0.65 }
+    ]
+  }
+}

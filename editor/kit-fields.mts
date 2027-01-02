@@ -214,6 +214,64 @@ interface Prepared {
   budget: Budget;
   id: string;
 }
+function budgetCatalogDetails(
+  host: HTMLElement,
+  line: CostLine | undefined,
+  inDialog = false,
+): void {
+  if (!line || line.orphan || line.removed) return;
+  const isControl = line.id.startsWith('control:');
+  const isBoard =
+    line.id.startsWith('wiring:board:') ||
+    line.id.startsWith('pcb:') ||
+    line.id.startsWith('board:') ||
+    line.id.startsWith('electronics:');
+  const isKitHardware =
+    line.kit !== undefined && (line.category === 'controls' || line.category === 'electronics');
+  if (!isControl && !isBoard && !isKitHardware) return;
+  let refId = '';
+  if (isControl) {
+    const sizeIdx = line.id.indexOf(':size:');
+    const base = sizeIdx === -1 ? line.id : line.id.slice(0, sizeIdx);
+    const parts = base.split(':');
+    const kind = parts[1] ?? '';
+    const rest = parts.slice(2);
+    if (rest.length && rest[0] !== 'pcb') {
+      refId =
+        rest.length >= 2 && (kind === 'trackball' || kind === 'spinner')
+          ? rest[0] + '/' + rest.slice(1).join(':')
+          : rest.join(':');
+    }
+  }
+  const box = node('div', '', 'cost-catalog');
+  box.dataset['budgetCatalog'] = line.id;
+  if (refId) {
+    const pair = node('div', '', 'cost-pair');
+    const value = node('strong', refId);
+    value.id = inDialog ? 'cost-dialog-catalog-id' : 'cost-catalog-id';
+    pair.append(node('span', 'Catalog ID'), value);
+    box.append(pair);
+    void import('./catalog-browser.mjs')
+      .then(({ canonicalCatalogIdentity }) => {
+        if (!value.isConnected) return;
+        const id = canonicalCatalogIdentity(line.id);
+        value.textContent = id.status === 'unknown' ? id.displayLabel : id.canonicalId;
+      })
+      .catch(() => undefined);
+  }
+  const compare = control(
+    inDialog ? 'dialog-catalog' : 'catalog-compare',
+    'Compare in catalog',
+    () => {
+      void import('./catalog-browser.mjs')
+        .then(({ openCatalogBrowser }) => openCatalogBrowser({ itemId: line.id, trigger: compare }))
+        .catch(() => undefined);
+    },
+  );
+  box.append(group(compare));
+  host.append(box);
+}
+
 export function componentFields(
   form: HTMLFormElement,
   b: Budget,
@@ -222,6 +280,7 @@ export function componentFields(
   revision: string,
   owned: HTMLInputElement,
 ) {
+  budgetCatalogDetails(form, line, true);
   const kit = b.kit;
   if (!kit) return;
   if (!line) {
@@ -338,6 +397,8 @@ export function kitDetails(
   question: (title: string, detail: string, label: string, apply: () => void) => void,
   commit: (next: Budget, id: string) => void,
 ) {
+  budgetCatalogDetails(host, line);
+  if (!line.kit) return;
   const part = b.kit?.parts.find((x) => 'kit:' + x.id === line.id);
   if (!part || line.orphan) return;
   if (part.id === 'door') {

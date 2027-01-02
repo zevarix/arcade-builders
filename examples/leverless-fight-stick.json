@@ -1,0 +1,228 @@
+{
+  "version": 7,
+  "title": "Leverless fight stick reference",
+  "panel": {
+    "width": 16,
+    "depth": 9,
+    "thickness": 0.125,
+    "radius": 0.25,
+    "color": "#1f262e",
+    "trim": "#11161c"
+  },
+  "parts": [
+    {
+      "id": "p1-left",
+      "kind": "button",
+      "label": "P1: Left",
+      "x": 2.75,
+      "y": 4.4,
+      "diameter": 1.0511811023622049,
+      "hole": 0.9448818897637796,
+      "color": "#17191c",
+      "rim": "#17191c",
+      "hardwareProfileId": "sanwa-obsf-24",
+      "legend": { "kind": "icon", "id": "left", "ink": "auto" }
+    },
+    {
+      "id": "p1-down",
+      "kind": "button",
+      "label": "P1: Down",
+      "x": 4.15,
+      "y": 4.15,
+      "diameter": 1.0511811023622049,
+      "hole": 0.9448818897637796,
+      "color": "#17191c",
+      "rim": "#17191c",
+      "hardwareProfileId": "sanwa-obsf-24",
+      "legend": { "kind": "icon", "id": "down", "ink": "auto" }
+    },
+    {
+      "id": "p1-right",
+      "kind": "button",
+      "label": "P1: Right",
+      "x": 5.55,
+      "y": 4.4,
+      "diameter": 1.0511811023622049,
+      "hole": 0.9448818897637796,
+      "color": "#17191c",
+      "rim": "#17191c",
+      "hardwareProfileId": "sanwa-obsf-24",
+      "legend": { "kind": "icon", "id": "right", "ink": "auto" }
+    },
+    {
+      "id": "p1-up",
+      "kind": "button",
+      "label": "P1: Up / Jump",
+      "x": 6.35,
+      "y": 6.05,
+      "diameter": 1.299212598425197,
+      "hole": 1.1811023622047245,
+      "color": "#bd252b",
+      "rim": "#17191c",
+      "hardwareProfileId": "sanwa-obsf-30",
+      "legend": { "kind": "icon", "id": "up", "ink": "auto" }
+    },
+    {
+      "id": "p1-action-1",
+      "kind": "button",
+      "label": "P1: Action 1",
+      "x": 8.9,
+      "y": 4.125,
+      "diameter": 1.0511811023622049,
+      "hole": 0.9448818897637796,
+      "color": "#17191c",
+      "rim": "#17191c",
+      "hardwareProfileId": "sanwa-obsf-24",
+      "legend": { "kind": "text", "text": "1", "ink": "auto" }
+    },
+    {
+      "id": "p1-action-2",
+      "kind": "button",
+      "label": "P1: Action 2",
+      "x": 10.3,
+      "y": 3.875,
+      "diameter": 1.0511811023622049,
+      "hole": 0.9448818897637796,
+      "color": "#17191c",
+      "rim": "#17191c",
+      "hardwareProfileId": "sanwa-obsf-24",
+      "legend": { "kind": "text", "text": "2", "ink": "auto" }
+    },
+    {
+      "id": "p1-action-3",
+      "kind": "button",
+      "label": "P1: Action 3",
+      "x": 11.7,
+      "y": 3.725,
+      "diameter": 1.0511811023622049,
+      "hole": 0.9448818897637796,
+      "color": "#17191c",
+      "rim": "#17191c",
+      "hardwareProfileId": "sanwa-obsf-24",
+      "legend": { "kind": "text", "text": "3", "ink": "auto" }
+    },
+    {
+      "id": "p1-action-4",
+      "kind": "button",
+      "label": "P1: Action 4",
+      "x": 13.1,
+      "y": 3.675,
+      "diameter": 1.0511811023622049,
+      "hole": 0.9448818897637796,
+      "color": "#17191c",
+      "rim": "#17191c",
+      "hardwareProfileId": "sanwa-obsf-24",
+      "legend": { "kind": "text", "text": "4", "ink": "auto" }
+    },
+    {
+      "id": "p1-action-5",
+      "kind": "button",
+      "label": "P1: Action 5",
+      "x": 8.9,
+      "y": 5.625,
+      "diameter": 1.0511811023622049,
+      "hole": 0.9448818897637796,
+      "color": "#bd252b",
+      "rim": "#17191c",
+      "hardwareProfileId": "sanwa-obsf-24",
+      "legend": { "kind": "text", "text": "5", "ink": "auto" }
+    },
+    {
+      "id": "p1-action-6",
+      "kind": "button",
+      "label": "P1: Action 6",
+      "x": 10.3,
+      "y": 5.375,
+      "diameter": 1.0511811023622049,
+      "hole": 0.9448818897637796,
+      "color": "#bd252b",
+      "rim": "#17191c",
+      "hardwareProfileId": "sanwa-obsf-24",
+      "legend": { "kind": "text", "text": "6", "ink": "auto" }
+    },
+    {
+      "id": "p1-action-7",
+      "kind": "button",
+      "label": "P1: Action 7",
+      "x": 11.7,
+      "y": 5.225,
+      "diameter": 1.0511811023622049,
+      "hole": 0.9448818897637796,
+      "color": "#bd252b",
+      "rim": "#17191c",
+      "hardwareProfileId": "sanwa-obsf-24",
+      "legend": { "kind": "text", "text": "7", "ink": "auto" }
+    },
+    {
+      "id": "p1-action-8",
+      "kind": "button",
+      "label": "P1: Action 8",
+      "x": 13.1,
+      "y": 5.175,
+      "diameter": 1.0511811023622049,
+      "hole": 0.9448818897637796,
+      "color": "#bd252b",
+      "rim": "#17191c",
+      "hardwareProfileId": "sanwa-obsf-24",
+      "legend": { "kind": "text", "text": "8", "ink": "auto" }
+    },
+    {
+      "id": "p1-menu",
+      "kind": "auxiliary",
+      "label": "P1: Menu / Start",
+      "x": 6,
+      "y": 1.25,
+      "diameter": 1.0511811023622049,
+      "hole": 0.9448818897637796,
+      "color": "#f2f0e9",
+      "rim": "#17191c",
+      "hardwareProfileId": "sanwa-obsf-24",
+      "legend": { "kind": "icon", "id": "menu", "ink": "auto" }
+    },
+    {
+      "id": "p1-select",
+      "kind": "auxiliary",
+      "label": "P1: Select",
+      "x": 8,
+      "y": 1.25,
+      "diameter": 1.0511811023622049,
+      "hole": 0.9448818897637796,
+      "color": "#f2f0e9",
+      "rim": "#17191c",
+      "hardwareProfileId": "sanwa-obsf-24",
+      "legend": { "kind": "icon", "id": "select", "ink": "auto" }
+    }
+  ],
+  "groups": [
+    {
+      "id": "p1-directions",
+      "label": "Player 1 directions",
+      "members": ["p1-left", "p1-down", "p1-right", "p1-up"]
+    },
+    {
+      "id": "p1-actions",
+      "label": "Player 1 actions",
+      "members": [
+        "p1-action-1",
+        "p1-action-2",
+        "p1-action-3",
+        "p1-action-4",
+        "p1-action-5",
+        "p1-action-6",
+        "p1-action-7",
+        "p1-action-8"
+      ]
+    }
+  ],
+  "panelPattern": {
+    "kind": "bands",
+    "background": "#1f262e",
+    "angle": 41,
+    "offset": 3.5,
+    "bands": [
+      { "color": "#13a89e", "width": 1.4, "gap": 0.35, "opacity": 0.82 },
+      { "color": "#e65c4f", "width": 0.9, "gap": 0.35, "opacity": 0.86 },
+      { "color": "#d6e2ea", "width": 0.35, "gap": 10.8, "opacity": 0.6 }
+    ]
+  }
+}

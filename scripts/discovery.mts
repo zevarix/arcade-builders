@@ -129,7 +129,17 @@ export async function writeDiscovery(output: string): Promise<void> {
     new URL('examples/switch-2-two-player.json', siteRoot).href +
     '): Nintendo-style controls and cyan/coral artwork.\n- [Editable example](' +
     new URL('examples/fight-stick.json', siteRoot).href +
-    '): A version-seven fight stick with six grouped action buttons and editable diagonal bands.\n- [JSON schema](' +
+    '): A version-seven fight stick with six grouped action buttons and editable diagonal bands.\n- [American arcade fight stick reference](' +
+    new URL('examples/american-fight-stick.json', siteRoot).href +
+    '): 18 × 12 × 0.75 in long-stem reference with Industrias Lorenzo PSL-L/PSL-L/CV profiles and .187" switch assumptions.\n- [Japanese snap-in fight stick reference](' +
+    new URL('examples/japanese-fight-stick.json', siteRoot).href +
+    '): Reuses the neon six-button fight stick on a 0.125 in panel with Sanwa OBSF-30/OBSF-24 .110" snap-in profiles.\n- [Korean grommet-lever fight stick reference](' +
+    new URL('examples/korean-fight-stick.json', siteRoot).href +
+    '): 17 × 11 × 0.125 in layout with Crown SDB-203-30 buttons, 35 mm lever opening and .187"-to-5-pin conversion assumptions.\n- [Leverless fight stick reference](' +
+    new URL('examples/leverless-fight-stick.json', siteRoot).href +
+    '): 16 × 9 × 0.125 in all-button reference with separate 24 mm Directions/Actions groups and a 30 mm thumb jump.\n- [Hybrid fight stick reference](' +
+    new URL('examples/hybrid-fight-stick.json', siteRoot).href +
+    '): 18 × 11.5 × 0.125 in mixed-hardware layout combining .110" Qanba Gravity KS / Sanwa 24 mm buttons with .187" IL PSL-L auxiliaries.\n- [JSON schema](' +
     new URL('design.schema.json', siteRoot).href +
     '): Version-one shape and range constraints. Application validation also checks cross-field and membership rules.\n- [Version-two JSON schema](' +
     new URL('design-v2.schema.json', siteRoot).href +

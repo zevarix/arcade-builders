@@ -238,7 +238,20 @@ void test('Xbox-style showcase has two matched complete stations and canonical p
     } else assert.deepEqual(firstLegend, secondLegend);
   }
   const files = await verifyShowcases();
-  assert.equal(files.size, 9);
+  assert.equal(files.size, 19);
+  for (const slug of [
+    'american-fight-stick',
+    'japanese-fight-stick',
+    'korean-fight-stick',
+    'leverless-fight-stick',
+    'hybrid-fight-stick',
+  ] as const) {
+    assert.ok(files.has(slug + '.json'), 'Missing showcase JSON: ' + slug);
+    assert.ok(files.has(slug + '.svg'), 'Missing showcase SVG: ' + slug);
+    const parsed: unknown = JSON.parse(files.get(slug + '.json') ?? '');
+    assert.equal(typeof parsed, 'object');
+    assert.ok(files.get(slug + '.svg')?.includes('<?xml version="1.0" encoding="UTF-8"?>'));
+  }
 });
 
 void test('PS5 and Switch 2 examples carry complete matched digital control sets', () => {

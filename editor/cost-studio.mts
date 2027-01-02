@@ -268,7 +268,7 @@ export async function installBudget(h: Host) {
         remove: () => remove(line),
         restore: () => commit(updateLine(budget, line, { removed: false })),
       });
-      if (line.kit) kitDetails(host, budget, line, h.question, applyKit);
+      kitDetails(host, budget, line, h.question, applyKit);
     }
     if (current === 'Costs')
       chargeDetails(host, budget, result, () => costsDialog(budget, (b) => commit(b)));

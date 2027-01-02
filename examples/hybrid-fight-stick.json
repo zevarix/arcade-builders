@@ -1,0 +1,199 @@
+{
+  "version": 7,
+  "title": "Hybrid fight stick reference",
+  "panel": {
+    "width": 18,
+    "depth": 11.5,
+    "thickness": 0.125,
+    "radius": 0.25,
+    "color": "#20262b",
+    "trim": "#14181c"
+  },
+  "parts": [
+    {
+      "id": "stick",
+      "kind": "stick",
+      "label": "Swappable lever bay",
+      "x": 4,
+      "y": 6.2,
+      "diameter": 2.2,
+      "hole": 1.125,
+      "color": "#f4a261",
+      "rim": "#14181c"
+    },
+    {
+      "id": "b1",
+      "kind": "button",
+      "label": "Light Punch",
+      "x": 9.33,
+      "y": 5.756,
+      "diameter": 1.3228346456692914,
+      "hole": 1.188976377952756,
+      "color": "#2a9d8f",
+      "rim": "#14181c",
+      "hardwareProfileId": "qanba-gravity-ks-30",
+      "legend": { "kind": "text", "text": "LP", "ink": "auto" }
+    },
+    {
+      "id": "b2",
+      "kind": "button",
+      "label": "Medium Punch",
+      "x": 10.81,
+      "y": 5.496,
+      "diameter": 1.3228346456692914,
+      "hole": 1.188976377952756,
+      "color": "#2a9d8f",
+      "rim": "#14181c",
+      "hardwareProfileId": "qanba-gravity-ks-30",
+      "legend": { "kind": "text", "text": "MP", "ink": "auto" }
+    },
+    {
+      "id": "b3",
+      "kind": "button",
+      "label": "Heavy Punch",
+      "x": 12.29,
+      "y": 5.34,
+      "diameter": 1.3228346456692914,
+      "hole": 1.188976377952756,
+      "color": "#2a9d8f",
+      "rim": "#14181c",
+      "hardwareProfileId": "qanba-gravity-ks-30",
+      "legend": { "kind": "text", "text": "HP", "ink": "auto" }
+    },
+    {
+      "id": "b4",
+      "kind": "button",
+      "label": "Shoulder L1",
+      "x": 13.77,
+      "y": 5.288,
+      "diameter": 1.3228346456692914,
+      "hole": 1.188976377952756,
+      "color": "#264653",
+      "rim": "#14181c",
+      "hardwareProfileId": "qanba-gravity-ks-30",
+      "legend": { "kind": "text", "text": "L1", "ink": "auto" }
+    },
+    {
+      "id": "b5",
+      "kind": "button",
+      "label": "Light Kick",
+      "x": 9.33,
+      "y": 7.316,
+      "diameter": 1.3228346456692914,
+      "hole": 1.188976377952756,
+      "color": "#e76f51",
+      "rim": "#14181c",
+      "hardwareProfileId": "qanba-gravity-ks-30",
+      "legend": { "kind": "text", "text": "LK", "ink": "auto" }
+    },
+    {
+      "id": "b6",
+      "kind": "button",
+      "label": "Medium Kick",
+      "x": 10.81,
+      "y": 7.056,
+      "diameter": 1.3228346456692914,
+      "hole": 1.188976377952756,
+      "color": "#e76f51",
+      "rim": "#14181c",
+      "hardwareProfileId": "qanba-gravity-ks-30",
+      "legend": { "kind": "text", "text": "MK", "ink": "auto" }
+    },
+    {
+      "id": "b7",
+      "kind": "button",
+      "label": "Heavy Kick",
+      "x": 12.29,
+      "y": 6.9,
+      "diameter": 1.3228346456692914,
+      "hole": 1.188976377952756,
+      "color": "#e76f51",
+      "rim": "#14181c",
+      "hardwareProfileId": "qanba-gravity-ks-30",
+      "legend": { "kind": "text", "text": "HK", "ink": "auto" }
+    },
+    {
+      "id": "b8",
+      "kind": "button",
+      "label": "Shoulder L2",
+      "x": 13.77,
+      "y": 6.848,
+      "diameter": 1.3228346456692914,
+      "hole": 1.188976377952756,
+      "color": "#264653",
+      "rim": "#14181c",
+      "hardwareProfileId": "qanba-gravity-ks-30",
+      "legend": { "kind": "text", "text": "L2", "ink": "auto" }
+    },
+    {
+      "id": "start",
+      "kind": "auxiliary",
+      "label": "Start (IL PSL-L)",
+      "x": 9.8,
+      "y": 1.75,
+      "diameter": 1.3188976377952757,
+      "hole": 1.1220472440944882,
+      "color": "#f2f0e9",
+      "rim": "#14181c",
+      "hardwareProfileId": "il-a0211",
+      "legend": { "kind": "icon", "id": "player-one", "ink": "auto" }
+    },
+    {
+      "id": "coin",
+      "kind": "auxiliary",
+      "label": "Coin (IL PSL-L)",
+      "x": 11.7,
+      "y": 1.75,
+      "diameter": 1.3188976377952757,
+      "hole": 1.1220472440944882,
+      "color": "#e9c46a",
+      "rim": "#14181c",
+      "hardwareProfileId": "il-a0211",
+      "legend": { "kind": "icon", "id": "coin", "ink": "auto" }
+    },
+    {
+      "id": "select",
+      "kind": "auxiliary",
+      "label": "Select (24 mm)",
+      "x": 13.7,
+      "y": 1.75,
+      "diameter": 1.063,
+      "hole": 0.9448818897637796,
+      "color": "#303840",
+      "rim": "#14181c",
+      "hardwareProfileId": "sanwa-obsf-24",
+      "legend": { "kind": "icon", "id": "select", "ink": "auto" }
+    },
+    {
+      "id": "home",
+      "kind": "auxiliary",
+      "label": "Home (24 mm)",
+      "x": 15.3,
+      "y": 1.75,
+      "diameter": 1.063,
+      "hole": 0.9448818897637796,
+      "color": "#303840",
+      "rim": "#14181c",
+      "hardwareProfileId": "sanwa-obsf-24",
+      "legend": { "kind": "icon", "id": "home", "ink": "auto" }
+    }
+  ],
+  "groups": [
+    {
+      "id": "action-buttons",
+      "label": "Action buttons",
+      "members": ["b1", "b2", "b3", "b4", "b5", "b6", "b7", "b8"]
+    }
+  ],
+  "panelPattern": {
+    "kind": "bands",
+    "background": "#20262b",
+    "angle": 41,
+    "offset": 3.5,
+    "bands": [
+      { "color": "#2a9d8f", "width": 1.5, "gap": 0.35, "opacity": 0.82 },
+      { "color": "#e9c46a", "width": 0.7, "gap": 0.35, "opacity": 0.85 },
+      { "color": "#e76f51", "width": 1.1, "gap": 11.6, "opacity": 0.84 }
+    ]
+  }
+}

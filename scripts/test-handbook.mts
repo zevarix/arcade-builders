@@ -808,7 +808,7 @@ void test('combined Pages build has working handbook navigation, local assets an
     const openGallery = async (slug: string) => {
       await followMenuLink('File', 'Browse examples', origin + mount + '/examples/index.html');
       await page.waitForURL(origin + mount + '/examples/index.html');
-      assert.equal(await page.locator('article[data-example]').count(), 4);
+      assert.equal(await page.locator('article[data-example]').count(), 9);
       assert.ok(
         await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
         'Gallery must fit the viewport',
@@ -874,6 +874,25 @@ void test('combined Pages build has working handbook navigation, local assets an
         await page.evaluate(() => localStorage.getItem('arcade-planner/design-v7')),
         previous,
       );
+    }
+    for (const [slug, count] of [
+      ['american-fight-stick', 10],
+      ['japanese-fight-stick', 9],
+      ['korean-fight-stick', 12],
+      ['leverless-fight-stick', 14],
+      ['hybrid-fight-stick', 13],
+    ] as const) {
+      const referenceDesign = normalizeDesign(
+        (await (await discovery('examples/' + slug + '.json')).json()) as unknown,
+      );
+      assert.equal(referenceDesign.version, 7);
+      assert.equal(referenceDesign.parts.length, count);
+      assert.deepEqual(inspectDesign(referenceDesign), []);
+      assert.equal(
+        await (await discovery('examples/' + slug + '.svg')).text(),
+        svgDocument(referenceDesign),
+      );
+      assert.ok((await llms.text()).includes(publicRoot + 'examples/' + slug + '.json'));
     }
     await page.setViewportSize({ width: 1440, height: 1000 });
     const ads = await discovery('ads.txt');
@@ -1239,7 +1258,21 @@ void test('combined Pages build has working handbook navigation, local assets an
           'Service and reassembly',
         ],
       ],
-      [docs + 'build/hardware/', ['81.32 mm', '6.35 mm', '12 mm', 'blind depth']],
+      [
+        docs + 'build/hardware/',
+        [
+          '81.32 mm',
+          '6.35 mm',
+          '12 mm',
+          'blind depth',
+          'brook-gen5-full',
+          'brook-gen5w-full',
+          'american-fight-stick',
+          'hybrid-fight-stick',
+          'Builder Measurements',
+          'Private Quotes',
+        ],
+      ],
       [
         docs + 'build/panel-and-mounting/',
         [
@@ -1439,6 +1472,10 @@ void test('combined Pages build has working handbook navigation, local assets an
           [
             'The rear insert is left of the center and above it. Its blind bore starts at the underside.',
             'deck-inserts',
+          ],
+          [
+            'Four-layer hardware catalog identity diagram separating manufacturer parts, exact variants, curated supplier offers, and private build records',
+            'catalog-identity-flow',
           ],
         ],
       ],

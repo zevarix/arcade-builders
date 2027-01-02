@@ -120,6 +120,13 @@ If Hardware shows **Custom dimensions**, Budget separates that control from matc
 
 Restore the reference dimensions to use the original quote again. When a quoted size disappears, its saved price moves to **Excluded** with the label **Outside build**. It stays out of totals until that size returns. Check **Review changes** for any quantity overrides when a group changes.
 
+### Catalog references, curated offers and private quotes
+
+Canonical part and variant IDs selected in [Hardware](../components/#hardware-catalog-browser-and-comparable-parts) or Mounting carry into Budget rows without overwriting manually added rows or user-entered quotes:
+
+- **Offline curated offer snapshots:** Public seller links (Focus Attack, Retro Arcade Crafts, Brook Official Store) link strictly by canonical `variantId`, label what ships by default versus `paid-addon` or `sold-separately`, and show dated `catalog-public` reference prices only where directly verified. The studio runs offline with no live price refresh, tracking parameters or automatic cart creation.
+- **Manual entries and private quotes stay local:** Custom supplier rows, personal pricing (`private-quote`) and order notes remain in your local browser storage and stay omitted from shared project exports unless **Include budget prices and notes** is enabled.
+
 ### Save and share
 
 Use **Project → Save on device** to keep the build, artwork and private budget together. **Open saved** restores the latest local save. **Previous revision** retrieves the preceding save. Browser storage is local to this device.

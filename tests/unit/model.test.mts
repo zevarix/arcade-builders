@@ -579,6 +579,61 @@ void test('documented button geometry is explicit, exact, isolated and backward-
     /Invalid button hardware reference/,
   );
   assert.equal(component(normalizeDesign(defaultDesign()), 'b1').hardwareProfileId, undefined);
+  assert.equal(component(normalizeDesign(defaultDesign()), 'b1').catalogVariantId, undefined);
+  const withVariant = normalizeDesign({
+    ...initial,
+    parts: initial.parts.map((p) =>
+      p.id === 'b1'
+        ? { ...p, hardwareProfileId: 'il-a0211', catalogVariantId: 'il-psl-l-bare' }
+        : p,
+    ),
+  });
+  assert.equal(component(withVariant, 'b1').catalogVariantId, 'il-psl-l-bare');
+  assert.equal(
+    component(clearButtonReference(withVariant, 'b1'), 'b1').catalogVariantId,
+    undefined,
+  );
+  assert.equal(
+    component(applyButtonProfile(withVariant, 'b1', 'sanwa-obsf-30'), 'b1').catalogVariantId,
+    undefined,
+  );
+  for (const invalid of [
+    null,
+    42,
+    '',
+    'https://invalid.example',
+    '<svg>',
+    'x'.repeat(65),
+    'bad--id',
+  ]) {
+    assert.throws(
+      () =>
+        normalizeDesign({
+          ...initial,
+          parts: [{ ...original, hardwareProfileId: 'il-a0211', catalogVariantId: invalid }],
+          groups: [],
+        }),
+      /Invalid catalog variant reference/,
+    );
+  }
+  assert.throws(
+    () =>
+      normalizeDesign({
+        ...initial,
+        parts: [{ ...original, catalogVariantId: 'il-psl-l-bare' }],
+        groups: [],
+      }),
+    /Invalid catalog variant reference/,
+  );
+  assert.throws(
+    () =>
+      normalizeDesign({
+        ...initial,
+        parts: [{ ...component(initial, 'stick'), catalogVariantId: 'il-psl-l-bare' }],
+        groups: [],
+      }),
+    /Invalid catalog variant reference/,
+  );
 });
 
 void test('extended controls preserve version-one designs and require explicit version two', () => {

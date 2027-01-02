@@ -1,6 +1,6 @@
 ---
-title: "Components and positioning"
-description: "Add, duplicate, edit, move and remove controls."
+title: 'Components and positioning'
+description: 'Add, duplicate, edit, move and remove controls.'
 sidebar:
   order: 2
 ---
@@ -23,10 +23,10 @@ Duplicate creates a separate component that can be changed independently. It doe
 
 Choose **+ Aux 24 mm** to add a compact auxiliary using the existing documented Seimitsu PS-14-DN reference (24 mm nominal mounting hole, 26.7 mm outer flange). The drawing does not establish allowable panel thickness or minimum thread engagement. Verify the actual part, nut and effective mounting stack; adding a compact control is not a fit approval. **+ Generic aux** retains its existing illustrative size. For another model, choose a documented reference or enter actual measured dimensions. For smaller controls, select **Choose hardware reference** and compare the E-Switch configurations. **Compare a sample** opens a [private worksheet for disputed hardware](../../reference/sources/#compare-a-sample).
 
-| Model | Panel opening | Outside flange | Cap | Thread |
-| --- | --- | --- | --- | --- |
-| [PV0H240SS](https://configured-product-images.s3.amazonaws.com/2D/specs/PV0H240SS.pdf) | 12–12.2 mm | 14 mm | 9 mm | M12 × 0.75 |
-| [PV2F240SS](https://configured-product-images.s3.amazonaws.com/Datasheets/PV2.pdf) | 16–16.2 mm | 18 mm | 12 mm | M16 × 1.0 |
+| Model                                                                                  | Panel opening | Outside flange | Cap   | Thread     |
+| -------------------------------------------------------------------------------------- | ------------- | -------------- | ----- | ---------- |
+| [PV0H240SS](https://configured-product-images.s3.amazonaws.com/2D/specs/PV0H240SS.pdf) | 12–12.2 mm    | 14 mm          | 9 mm  | M12 × 0.75 |
+| [PV2F240SS](https://configured-product-images.s3.amazonaws.com/Datasheets/PV2.pdf)     | 16–16.2 mm    | 18 mm          | 12 mm | M16 × 1.0  |
 
 Both specify **1–6 mm** mounting thickness. A 19.05 mm panel exceeds that range. Measure the local stack, usable thread, seal, nut and soldered wire clearance. The terminal depth alone leaves wiring unaccounted for.
 
@@ -47,6 +47,14 @@ Select an action or auxiliary button and choose **Choose hardware reference** in
 **Apply reference** updates the selected button’s documented or entered opening, any documented flange and the reference ID in one undoable edit. It never changes centers, groups or colors. A panel outside the documented mounting range is a planning warning, not a fit check: a routed or layered panel may require a different mounting arrangement. Confirm the actual mounting stack, retained hardware and connector clearance before cutting.
 
 You can edit the dimensions afterward. If they differ from the known reference, the inspector flags the difference. **Clear reference** removes the reference ID while keeping your dimensions. Saved dimensions are never silently recalculated, even if a catalog record changes. A reference with an unknown ID remains visible but inert. See the [hardware profile library](../../reference/hardware-profiles/) for sources and limits.
+
+### Hardware catalog browser and comparable parts
+
+When choosing or comparing parts offline, search by model or SKU and filter by control/part category, connector/terminal type (`.110"`, `.187"`, `.250"`, `5-pin-jst-ph`, `20-pin-header`), mounting opening (`24 mm`, `28.5 mm`, `30 mm` or unstated) or curated seller (with branded vs unbranded/style badges shown in results and details) to inspect exact canonical variants before changing your design:
+
+- **Compare before applying:** Side-by-side variant comparison lists exact differences in switch inclusion (`included`, `optional`, `excluded`, `unknown`), terminal blades, nominal opening or range, panel thickness limits, unresolved dimensions and machining holds. Variants never merge by display name or finish.
+- **Preview, Cancel, Apply and Undo:** Previewing a comparable part inspects opening and thickness changes without modifying the open controller. **Cancel** leaves every control unchanged; **Apply** commits one undoable edit to the targeted control only, leaving sibling controls and other players' stations untouched; **Undo** restores the previous dimensions and reference ID cleanly.
+- **Shared canonical IDs with manual preservation:** Canonical part and variant IDs reconcile consistently across Controller Hardware, Mounting / Enclosure checks and [Build budget](../budget/) rows. Manual controls, custom measured openings (**Custom dimensions**) and unlinked parts remain untouched — catalog lookups never overwrite user measurements.
 
 ### Printable OSB button profiles
 
@@ -112,21 +120,21 @@ Drag a component with a pointer, or focus it and use the arrow keys <kbd>←</kb
 
 Choose **Help → Keyboard shortcuts**. Undo and redo work outside form fields and dialogs.
 
-| Action | Shortcut |
-| --- | --- |
-| Save design JSON (desktop) | <kbd>Ctrl</kbd> / <kbd><span aria-hidden="true">⌘</span> Command</kbd> + <kbd>S</kbd> |
-| Select tool (desktop) | <kbd>V</kbd> |
-| Measure tool (desktop) | <kbd>M</kbd> |
-| Undo the last design edit | <kbd>Ctrl</kbd> / <kbd><span aria-hidden="true">⌘</span> Command</kbd> + <kbd>Z</kbd> |
-| Redo | <kbd>Ctrl</kbd> / <kbd><span aria-hidden="true">⌘</span> Command</kbd> + <kbd>Shift</kbd> + <kbd>Z</kbd> <span>or <kbd>Ctrl</kbd> + <kbd>Y</kbd></span> |
-| Move the control or group | <kbd>←</kbd> <kbd>↑</kbd> <kbd>↓</kbd> <kbd>→</kbd> |
-| Move four times the normal step | <kbd>Shift</kbd> + <kbd>←</kbd> <kbd>↑</kbd> <kbd>↓</kbd> <kbd>→</kbd> |
-| Select the focused control | <kbd>Enter</kbd> / <kbd>Space</kbd> |
-| Change the temporary selection | <kbd>Shift</kbd> + click <span>or <kbd>Shift</kbd> + <kbd>Space</kbd></span> |
-| Exit temporary multi-selection | <kbd>Esc</kbd> |
-| Open the focused control's inspector | <kbd>F2</kbd> |
-| Duplicate the focused control | <kbd>D</kbd> |
-| Remove the focused control | <kbd>Delete</kbd> / <kbd>Backspace</kbd> |
+| Action                               | Shortcut                                                                                                                                                |
+| ------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Save design JSON (desktop)           | <kbd>Ctrl</kbd> / <kbd><span aria-hidden="true">⌘</span> Command</kbd> + <kbd>S</kbd>                                                                   |
+| Select tool (desktop)                | <kbd>V</kbd>                                                                                                                                            |
+| Measure tool (desktop)               | <kbd>M</kbd>                                                                                                                                            |
+| Undo the last design edit            | <kbd>Ctrl</kbd> / <kbd><span aria-hidden="true">⌘</span> Command</kbd> + <kbd>Z</kbd>                                                                   |
+| Redo                                 | <kbd>Ctrl</kbd> / <kbd><span aria-hidden="true">⌘</span> Command</kbd> + <kbd>Shift</kbd> + <kbd>Z</kbd> <span>or <kbd>Ctrl</kbd> + <kbd>Y</kbd></span> |
+| Move the control or group            | <kbd>←</kbd> <kbd>↑</kbd> <kbd>↓</kbd> <kbd>→</kbd>                                                                                                     |
+| Move four times the normal step      | <kbd>Shift</kbd> + <kbd>←</kbd> <kbd>↑</kbd> <kbd>↓</kbd> <kbd>→</kbd>                                                                                  |
+| Select the focused control           | <kbd>Enter</kbd> / <kbd>Space</kbd>                                                                                                                     |
+| Change the temporary selection       | <kbd>Shift</kbd> + click <span>or <kbd>Shift</kbd> + <kbd>Space</kbd></span>                                                                            |
+| Exit temporary multi-selection       | <kbd>Esc</kbd>                                                                                                                                          |
+| Open the focused control's inspector | <kbd>F2</kbd>                                                                                                                                           |
+| Duplicate the focused control        | <kbd>D</kbd>                                                                                                                                            |
+| Remove the focused control           | <kbd>Delete</kbd> / <kbd>Backspace</kbd>                                                                                                                |
 
 Single-key editing shortcuts apply only to a focused drawing component, not to an arbitrary selected inspector row. The editor leaves text input, number fields, selects, composition input and dialogs to their native behavior, and does not edit during pointer dragging. <kbd>Ctrl</kbd> / <kbd><span aria-hidden="true">⌘</span> Command</kbd> + <kbd>D</kbd> and <kbd><span aria-hidden="true">⌘</span> Command</kbd> + <kbd>Y</kbd> remain available to the browser. Duplicating and removing use the normal undoable component operations, preserve existing group-pocket ownership and restore drawing focus (or the empty-workspace actions). Repeated duplicate/remove key events do not trigger additional changes. Copy/paste is not included. Duplicate and Remove shortcuts act on a single focused control only, outside temporary multi-selection.
 
