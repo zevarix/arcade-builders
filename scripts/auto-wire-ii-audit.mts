@@ -25,7 +25,9 @@ import {
   type WireGroup,
 } from '../.build/editor/editor/auto-wire-model.mjs';
 import { reconcileWiringById } from '../.build/editor/editor/auto-wire-reconcile.mjs';
+import { cabinetGeometry, geometryChange } from '../.build/editor/editor/cabinet-geometry.mjs';
 import type { Cabinet } from '../.build/editor/editor/cabinet-model.mjs';
+import { inspectCorners } from '../.build/editor/editor/corner-geometry.mjs';
 import {
   addDockConfiguration,
   ensureConfigurations,
@@ -38,6 +40,7 @@ import {
   validateMeasuredEnclosure,
   type MeasuredEnclosure,
 } from '../.build/editor/editor/enclosure-measurements.mjs';
+import { canonicalJson, enclosureDigest } from '../.build/editor/editor/enclosure-model.mjs';
 import {
   analyzeBoardPlacement,
   checkSwapBoardPlacements,
@@ -45,6 +48,7 @@ import {
 } from '../.build/editor/editor/encoder-placement.mjs';
 import {
   checkPlatformCompatibility,
+  getEncoderProfile,
   inspectEncoderTerminals,
   mapControlsToProfile,
   previewEncoderProfileSwap,
@@ -65,8 +69,11 @@ import {
 } from '../.build/editor/editor/harness-matcher.mjs';
 import { buildLegend } from '../.build/editor/editor/legend-builder.mjs';
 import { legends } from '../.build/editor/editor/legend-catalog.mjs';
+import { cutCorner } from '../.build/editor/editor/outline-math.mjs';
+import { outlineSolids } from '../.build/editor/editor/outline-solids.mjs';
 import {
   boardDraft,
+  boardScheduleRows,
   boardVolumes,
   type BoardPlacement,
   type BoardProfile,
@@ -107,6 +114,8 @@ const AUTO_WIRING_I_BASELINE: Record<string, number> = {
   'dial-deck': 2,
 };
 
+// Explicit per-part catalog variant IDs for all 5 fight-stick reference archetypes
+// (hardwareProfileId never silently infers switch terminal width after #786 review).
 const FIGHT_STICK_RESOLVED_OVERRIDES: Readonly<
   Record<FightStickArchetypeId, Readonly<Record<string, string>>>
 > = {
@@ -118,18 +127,65 @@ const FIGHT_STICK_RESOLVED_OVERRIDES: Readonly<
     b4: 'il-psl-l-d44x-187',
     b5: 'il-psl-l-d44x-187',
     b6: 'il-psl-l-d44x-187',
+    coin: 'il-psl-lcv-d44x-187',
+    start: 'il-psl-lcv-d44x-187',
+    select: 'il-psl-lcv-d44x-187',
   },
   'japanese-fight-stick': {
     stick: 'sanwa-jlf-tp-8yt-5pin',
+    b1: 'sanwa-obsf-30-110',
+    b2: 'sanwa-obsf-30-110',
+    b3: 'sanwa-obsf-30-110',
+    b4: 'sanwa-obsf-30-110',
+    b5: 'sanwa-obsf-30-110',
+    b6: 'sanwa-obsf-30-110',
+    coin: 'sanwa-obsf-24-110',
+    start: 'sanwa-obsf-24-110',
   },
   'korean-fight-stick': {
     stick: 'crown-309mj-187',
+    b1: 'crown-sdb-203-30-110',
+    b2: 'crown-sdb-203-30-110',
+    b3: 'crown-sdb-203-30-110',
+    b4: 'crown-sdb-203-30-110',
+    b5: 'crown-sdb-203-30-110',
+    b6: 'crown-sdb-203-30-110',
+    b7: 'crown-sdb-203-30-110',
+    b8: 'crown-sdb-203-30-110',
+    start: 'sanwa-obsf-24-110',
+    select: 'sanwa-obsf-24-110',
+    home: 'sanwa-obsf-24-110',
   },
-  'leverless-fight-stick': {},
+  'leverless-fight-stick': {
+    'p1-left': 'sanwa-obsf-24-110',
+    'p1-down': 'sanwa-obsf-24-110',
+    'p1-right': 'sanwa-obsf-24-110',
+    'p1-up': 'sanwa-obsf-30-110',
+    'p1-action-1': 'sanwa-obsf-24-110',
+    'p1-action-2': 'sanwa-obsf-24-110',
+    'p1-action-3': 'sanwa-obsf-24-110',
+    'p1-action-4': 'sanwa-obsf-24-110',
+    'p1-action-5': 'sanwa-obsf-24-110',
+    'p1-action-6': 'sanwa-obsf-24-110',
+    'p1-action-7': 'sanwa-obsf-24-110',
+    'p1-action-8': 'sanwa-obsf-24-110',
+    'p1-menu': 'sanwa-obsf-24-110',
+    'p1-select': 'sanwa-obsf-24-110',
+  },
   'hybrid-fight-stick': {
     stick: 'sanwa-jlf-tp-8yt-5pin',
+    b1: 'qanba-gravity-ks-30-110',
+    b2: 'qanba-gravity-ks-30-110',
+    b3: 'qanba-gravity-ks-30-110',
+    b4: 'qanba-gravity-ks-30-110',
+    b5: 'qanba-gravity-ks-30-110',
+    b6: 'qanba-gravity-ks-30-110',
+    b7: 'qanba-gravity-ks-30-110',
+    b8: 'qanba-gravity-ks-30-110',
     start: 'il-psl-l-d44x-187',
     coin: 'il-psl-l-d44x-187',
+    select: 'sanwa-obsf-24-110',
+    home: 'sanwa-obsf-24-110',
   },
 };
 
@@ -206,7 +262,8 @@ function groupToControlRequests(group: WireGroup, plug: string): ControlMappingR
   const requests: ControlMappingRequest[] = [];
   for (const t of group.targets) {
     if (t.optional || (t.kind !== 'signal' && t.kind !== 'ground')) continue;
-    const rawAction = t.role?.trim() || t.label;
+    const roleText = t.role?.trim();
+    const rawAction = roleText !== undefined && roleText.length > 0 ? roleText : t.label;
     const action = /^Coin switch( [12])?$/.test(rawAction) ? 'Coin' : rawAction;
     requests.push({
       targetId: t.id,
@@ -400,6 +457,44 @@ async function auditDockCampaign3(
       `${legendId} ${modeLabel}: P2 conflict after P1 removed`,
     );
 
+    // Independent edits on either player leave the sibling's links byte-identical.
+    const editedP2Wiring: Wiring = {
+      boards: combinedWiring.boards,
+      links: combinedWiring.links.map((l, idx) =>
+        l.board === p2Res.board.id && idx === p1Res.links.length
+          ? { ...l, tag: `${l.tag}-EDITED`, action: 'Edited P2 Action' }
+          : l,
+      ),
+    };
+    assert.deepEqual(
+      editedP2Wiring.links.filter((l) => l.board === p1Res.board.id),
+      p1Before,
+      `${legendId} ${modeLabel}: editing P2 altered P1`,
+    );
+    const editedP1Wiring: Wiring = {
+      boards: combinedWiring.boards,
+      links: combinedWiring.links.map((l, idx) =>
+        l.board === p1Res.board.id && idx === 0
+          ? { ...l, tag: `${l.tag}-EDITED`, action: 'Edited P1 Action' }
+          : l,
+      ),
+    };
+    assert.deepEqual(
+      editedP1Wiring.links.filter((l) => l.board === p2Res.board.id),
+      p2Before,
+      `${legendId} ${modeLabel}: editing P1 altered P2`,
+    );
+    assert.deepEqual(
+      wiringChecks(editedP2Wiring, dockPanels).filter((c) => c.level === 'conflict'),
+      [],
+      `${legendId} ${modeLabel}: P2 edit introduced conflict`,
+    );
+    assert.deepEqual(
+      wiringChecks(editedP1Wiring, dockPanels).filter((c) => c.level === 'conflict'),
+      [],
+      `${legendId} ${modeLabel}: P1 edit introduced conflict`,
+    );
+
     // On the mixed pairing, preview swapping P2 Pico -> Brook Gen-5 and verify P1 is untouched.
     if (p2Profile === 'gp2040-pico-r3') {
       const swapPreview = previewEncoderProfileSwap(
@@ -428,6 +523,21 @@ async function auditDockCampaign3(
       p2PlacementProfile === 'pico-h' ? 'P2 Pico H' : 'P2 Gen-5',
       true,
     );
+    const schedule = boardScheduleRows([board0, board1], (v) =>
+      v === null ? 'Unknown' : `${(v * 25.4).toFixed(2)} mm`,
+    );
+    assert.equal(schedule.coordinates.length, 2);
+    assert.equal(schedule.clearances.length, 2);
+    assert.ok(
+      required(schedule.coordinates[0])[3]?.includes('(approx. centerline — unverified)'),
+      `${legendId}: brook-gen5-full USB-B centerline must be marked approx. unverified`,
+    );
+    assert.equal(
+      required(schedule.clearances[0]).length,
+      7,
+      `${legendId}: clearance schedule must include header/breakout/accessory column`,
+    );
+
     const review0 = analyzeBoardPlacement(board0, enc0, {
       installation: installBoardsInEnclosure(enc0, [board0]),
     });
@@ -468,7 +578,10 @@ async function auditDockCampaign3(
       version: 1,
       design: defaultDesign(),
       artwork: emptyArtwork(),
-      cabinet: { ...cabinet, mount: { ...mount, source: dock } },
+      cabinet: {
+        ...cabinet,
+        mount: { ...mount, source: dock, digest: await enclosureDigest(canonicalJson(dock)) },
+      },
     };
     const toTwin = await switchProjectConfiguration(fightProject, added.configuration.id);
     assert.equal(toTwin.ok, true, `${legendId} ${modeLabel}: Fight -> Twin-stick failed`);
@@ -482,15 +595,67 @@ async function auditDockCampaign3(
     );
     assert.deepEqual(swapCheck.mismatches, []);
 
+    // 500%-zoom rounded Twin dock geometry check: four 0.5 in side rounds preserve both sticks,
+    // Brook/Pico wiring reconciliation, and 3D board placements with finite tessellated curves.
+    let geometryCheckNote = 'Standard dock geometry';
+    if (legendId === 'dock') {
+      const baseCabinet = required(fightProject.cabinet);
+      const baseGeo = required(cabinetGeometry(baseCabinet));
+      let roundedSide = baseGeo.side;
+      for (const idx of [5, 4, 3, 2]) roundedSide = cutCorner(roundedSide, idx, 'round', 0.5);
+      const roundedCabinet = geometryChange(baseCabinet, { ...baseGeo, side: roundedSide });
+      const cornerInsp = inspectCorners(roundedCabinet);
+      assert.equal(cornerInsp.matched, true, `dock ${modeLabel}: rounded corners must match`);
+      assert.deepEqual(
+        cornerInsp.activeCorners.map((c) => c.code),
+        ['GC4', 'GC5', 'GC6', 'GC7'],
+        `dock ${modeLabel}: expected 4 active rounded corners GC4..GC7`,
+      );
+      const solids = outlineSolids(roundedCabinet);
+      assert.ok(solids.side && solids.side.length > 20, `dock ${modeLabel}: curved side outline`);
+      assert.ok(
+        solids.side.every((pt) => Number.isFinite(pt.y) && Number.isFinite(pt.z)),
+        `dock ${modeLabel}: non-finite side outline vertex`,
+      );
+      assert.ok(solids.sideExtents !== null, `dock ${modeLabel}: side extents missing`);
+      const roundedMount = required(roundedCabinet.mount);
+      assert.equal(roundedMount.source.kind, 'arcade-builders-dock');
+      assert.deepEqual(
+        roundedMount.source.slots.map((s) => s.digest),
+        dock.slots.map((s) => s.digest),
+        `dock ${modeLabel}: rounding altered dock slot digests`,
+      );
+      const roundedProject: ArtProject = await validateProject(
+        JSON.parse(
+          JSON.stringify({
+            version: 1,
+            design: defaultDesign(),
+            cabinet: roundedCabinet,
+            wiring: combinedWiring,
+            artwork: emptyArtwork(),
+          }),
+        ),
+      );
+      const roundedRec = reconcileWiringById(roundedProject, 'in');
+      assert.equal(
+        roundedRec.allConsistent,
+        true,
+        `dock ${modeLabel} rounded: ${roundedRec.mismatches.join('; ')}`,
+      );
+      const roundedPlacementCheck = checkSwapBoardPlacements(fightProject, roundedProject);
+      assert.equal(roundedPlacementCheck.preserved, true, `dock ${modeLabel}: rounded board drift`);
+      geometryCheckNote = `4× 0.5" rounds (GC4–GC7, ${solids.side.length} pts @ 500% tol.)`;
+    }
+
     rows.push(
       '| ' +
         [
           `${title} (\`${legendId}\`)`,
           modeLabel,
           `${p1Res.links.length} + ${p2Res.links.length} (isolated)`,
-          'Both orders byte-identical',
+          'Independent edits & both removal orders byte-identical',
           `${review0.volumeIds.length} + ${review1.volumeIds.length} volumes`,
-          'Preserved (0 mismatches)',
+          `Preserved (0 mismatches) · ${geometryCheckNote}`,
         ].join(' | ') +
         ' |',
     );
@@ -611,16 +776,13 @@ function runNegativeBoundaryMatrix(sampleEnclosure: MeasuredEnclosure): string[]
     makePart('stick', 'stick', 'Sanwa JLF', 'sanwa-jlf-tp-8yt-5pin'),
     makePart('button', 'b1', 'Sanwa OBSF-30', 'sanwa-obsf-30-110'),
   ]);
-  const ev110On187 = evaluateHarnessCombination(
-    'brook-gen5-full',
-    derivePanelTerminalRequirements(usaDesign),
-    ['brook-fighting-board-cable'],
-  );
-  const ev187On110 = evaluateHarnessCombination(
-    'brook-gen5-full',
-    derivePanelTerminalRequirements(jpDesign),
-    ['fa-usa-wire-bundle'],
-  );
+  const jpReqs = derivePanelTerminalRequirements(jpDesign);
+  const usaReqs = derivePanelTerminalRequirements(usaDesign);
+
+  const ev110On187 = evaluateHarnessCombination('brook-gen5-full', usaReqs, [
+    'brook-fighting-board-cable',
+  ]);
+  const ev187On110 = evaluateHarnessCombination('brook-gen5-full', jpReqs, ['fa-usa-wire-bundle']);
   assert.equal(ev110On187.status, 'incompatible');
   assert.ok(
     ev110On187.issues.some((i) => i.severity === 'blocker' && i.code === 'TERMINAL_SIZE_MISMATCH'),
@@ -633,7 +795,7 @@ function runNegativeBoundaryMatrix(sampleEnclosure: MeasuredEnclosure): string[]
     '| `.110"` vs `.187"` terminal mismatch | `brook-fighting-board-cable` on `.187"` & `fa-usa-wire-bundle` on `.110"` | `incompatible` | `TERMINAL_SIZE_MISMATCH` blocker in both directions (no silent conversion). |',
   );
 
-  // 2. .250" Cherry D44X (D449-V3AA) blocked on both .110" and .187" harnesses; accepted via discrete leads.
+  // 2. .250" Cherry D44X (D449-V3AA) blocked on both .110" and .187" harnesses; accepted via discrete leads once route verified.
   const d44x250Design = mkDesign([
     makePart('stick', 'stick', 'IL Lever', 'il-eurojoystick-2-d44x-187'),
     makePart('button', 'b1', 'Cherry D449-V3AA', 'cherry-d44x-250'),
@@ -645,6 +807,15 @@ function runNegativeBoundaryMatrix(sampleEnclosure: MeasuredEnclosure): string[]
   const ev250On187 = evaluateHarnessCombination('brook-gen5-full', d44xReqs, [
     'fa-usa-wire-bundle',
   ]);
+  const ev250Unverified = evaluateHarnessCombination(
+    'brook-gen5-full',
+    d44xReqs,
+    ['discrete-leads'],
+    {
+      panelWidthIn: 14,
+      groundChainLengthIn: 24,
+    },
+  );
   const ev250Discrete = evaluateHarnessCombination(
     'brook-gen5-full',
     d44xReqs,
@@ -652,6 +823,7 @@ function runNegativeBoundaryMatrix(sampleEnclosure: MeasuredEnclosure): string[]
     {
       panelWidthIn: 14,
       groundChainLengthIn: 24,
+      groundReachVerified: true,
     },
   );
   assert.equal(ev250On110.status, 'incompatible');
@@ -664,17 +836,17 @@ function runNegativeBoundaryMatrix(sampleEnclosure: MeasuredEnclosure): string[]
         i.affectedPartIds.includes('b1'),
     ),
   );
+  assert.equal(ev250Unverified.status, 'review-required');
   assert.equal(ev250Discrete.status, 'compatible');
   rows.push(
-    '| `.250"` Cherry D44X (`D449-V3AA`) | `cherry-d44x-250` on `.110"` & `.187"` harnesses | `incompatible` | `TERMINAL_SIZE_MISMATCH` blocker on both; `compatible` with `discrete-leads`. |',
+    '| `.250"` Cherry D44X (`D449-V3AA`) | `cherry-d44x-250` on `.110"` & `.187"` harnesses | `incompatible` | `TERMINAL_SIZE_MISMATCH` blocker on both; `compatible` with `discrete-leads` + verified reach. |',
   );
 
   // 3. Lever-only adapter rejected on .187" pushbuttons.
-  const evAdapterBtn = evaluateHarnessCombination(
-    'brook-gen5-full',
-    derivePanelTerminalRequirements(usaDesign),
-    ['brook-fighting-board-cable', 'fa-187-to-5pin-lever-adapter'],
-  );
+  const evAdapterBtn = evaluateHarnessCombination('brook-gen5-full', usaReqs, [
+    'brook-fighting-board-cable',
+    'fa-187-to-5pin-lever-adapter',
+  ]);
   assert.equal(evAdapterBtn.status, 'incompatible');
   assert.ok(
     evAdapterBtn.issues.some(
@@ -687,11 +859,9 @@ function runNegativeBoundaryMatrix(sampleEnclosure: MeasuredEnclosure): string[]
   );
 
   // 4. brook-gen5-mini breakout hold (harness + pinout + placement).
-  const miniHarness = evaluateHarnessCombination(
-    'brook-gen5-mini',
-    derivePanelTerminalRequirements(jpDesign),
-    ['brook-fighting-board-cable'],
-  );
+  const miniHarness = evaluateHarnessCombination('brook-gen5-mini', jpReqs, [
+    'brook-fighting-board-cable',
+  ]);
   const miniInspect = inspectEncoderTerminals('brook-gen5-mini', 'front');
   const miniPlacement = analyzeBoardPlacement(
     buildBoardPlacement('brook-gen5-mini', 'audit-mini', 'Gen-5 Mini', false),
@@ -710,17 +880,54 @@ function runNegativeBoundaryMatrix(sampleEnclosure: MeasuredEnclosure): string[]
     '| `brook-gen5-mini` breakout hold | 20-pin cable + pinout + 3D placement | `incompatible` / `unmeasured` | `MINI_BREAKOUT_REQUIRED` blocker; 0 auto pins; 0 mounting centers; `breakoutRise` unchecked. |',
   );
 
-  // 5. brook-gen5w-full unverified screw-terminal + battery inclusion conflict + PS4 exclusion + accessoryClearance.
-  const gen5wUsa = evaluateHarnessCombination(
-    'brook-gen5w-full',
-    derivePanelTerminalRequirements(usaDesign),
-    ['fa-usa-wire-bundle'],
+  // 5. brook-gen5x-full unverified pinout hold (electrical + terminal + PS4 exclusion + no gen-5-layout.png inheritance).
+  const gen5xHarness = evaluateHarnessCombination(
+    'brook-gen5x-full',
+    jpReqs,
+    ['brook-fighting-board-cable'],
+    { groundReachVerified: true },
   );
+  const gen5xPs4 = checkPlatformCompatibility('brook-gen5x-full', 'ps4');
+  const gen5xInspect = inspectEncoderTerminals('brook-gen5x-full', 'front');
+  const gen5xMount = mountingCentersWithUnits(
+    buildBoardPlacement('brook-gen5x-full', 'audit-5x', 'Gen-5X', false),
+  );
+  assert.equal(gen5xHarness.status, 'review-required');
+  assert.ok(
+    gen5xHarness.issues.some(
+      (i) => i.severity === 'unknown' && i.code === 'UNVERIFIED_ENCODER_PINOUT',
+    ),
+  );
+  assert.equal(gen5xPs4.compatible, false);
+  assert.equal(gen5xPs4.verdict, 'unsupported');
+  assert.equal(gen5xPs4.documentationClaim, 'excluded-by-vendor');
+  assert.equal(gen5xInspect.hasVerifiedPinout, false);
+  assert.equal(gen5xInspect.autoAssignableCount, 0);
+  assert.equal(gen5xMount.centers.length, 0);
+  assert.equal(gen5xMount.layoutSource, null);
+  rows.push(
+    '| `brook-gen5x-full` pinout & PS4 hold | 20-pin harness + PS4 check + pinout + centers | `review-required` / `unsupported` | `UNVERIFIED_ENCODER_PINOUT`, PS4 `excluded-by-vendor`, 0 auto pins, 0 centers (`gen-5-layout.png` never inherited). |',
+  );
+
+  // 6. brook-gen5w-full unverified pinout + screw-terminal + battery conflict + PS4 exclusion + unverified-location accessoryClearance.
+  const gen5w20Pin = evaluateHarnessCombination(
+    'brook-gen5w-full',
+    jpReqs,
+    ['brook-fighting-board-cable'],
+    { groundReachVerified: true },
+  );
+  const gen5wUsa = evaluateHarnessCombination('brook-gen5w-full', usaReqs, ['fa-usa-wire-bundle']);
   const gen5wPs5 = checkPlatformCompatibility('brook-gen5w-full', 'ps5');
   const gen5wPs4 = checkPlatformCompatibility('brook-gen5w-full', 'ps4');
   const gen5wPlacement = analyzeBoardPlacement(
-    buildBoardPlacement('brook-gen5w-full', 'audit-5w', 'Gen-5W', false),
+    buildBoardPlacement('brook-gen5w-full', 'audit-5w', 'Gen-5W', true),
     sampleEnclosure,
+  );
+  assert.equal(gen5w20Pin.status, 'review-required');
+  assert.ok(
+    gen5w20Pin.issues.some(
+      (i) => i.severity === 'unknown' && i.code === 'UNVERIFIED_ENCODER_PINOUT',
+    ),
   );
   assert.equal(gen5wUsa.status, 'review-required');
   assert.ok(
@@ -731,29 +938,141 @@ function runNegativeBoundaryMatrix(sampleEnclosure: MeasuredEnclosure): string[]
   assert.ok(gen5wPs5.conflicts.length >= 1);
   assert.equal(gen5wPs4.compatible, false);
   assert.equal(gen5wPlacement.status, 'unmeasured');
-  assert.ok(gen5wPlacement.uncheckedDimensions.some((u) => u.includes('accessoryClearance')));
+  assert.equal(gen5wPlacement.envelopes.accessoryEnvelope?.status, 'unmeasured');
+  assert.equal(gen5wPlacement.envelopes.accessoryEnvelope?.boundsIn, null);
   rows.push(
-    '| `brook-gen5w-full` screw + battery hold | `fa-usa-wire-bundle`, PS5/PS4 check & placement | `review-required` / `unsupported` | `UNVERIFIED_SCREW_TERMINALS`, preserved lithium battery conflict, PS4 excluded, `accessoryClearance` hold. |',
+    '| `brook-gen5w-full` pinout, screw & battery hold | 20-pin & USA bundle, PS5/PS4 & 3D placement | `review-required` / `unsupported` | `UNVERIFIED_ENCODER_PINOUT` + `UNVERIFIED_SCREW_TERMINALS`, battery conflict, PS4 excluded, `accessoryEnvelope.boundsIn: null`. |',
   );
 
-  // 6. brook-gen5x-full PS4 exclusion + unverified pinout + no gen-5-layout.png inheritance.
-  const gen5xPs4 = checkPlatformCompatibility('brook-gen5x-full', 'ps4');
-  const gen5xInspect = inspectEncoderTerminals('brook-gen5x-full', 'front');
-  const gen5xMount = mountingCentersWithUnits(
-    buildBoardPlacement('brook-gen5x-full', 'audit-5x', 'Gen-5X', false),
+  // 7. 24-button signal input capacity block on Brook full-size (19 max) vs Pico R3 (26 max).
+  const buttons24Design = mkDesign(
+    Array.from({ length: 24 }, (_, idx) =>
+      makePart('button', `btn-${idx + 1}`, `Button ${idx + 1}`, 'sanwa-obsf-30-110'),
+    ),
   );
-  assert.equal(gen5xPs4.compatible, false);
-  assert.equal(gen5xPs4.verdict, 'unsupported');
-  assert.equal(gen5xPs4.documentationClaim, 'excluded-by-vendor');
-  assert.equal(gen5xInspect.hasVerifiedPinout, false);
-  assert.equal(gen5xInspect.autoAssignableCount, 0);
-  assert.equal(gen5xMount.centers.length, 0);
-  assert.equal(gen5xMount.layoutSource, null);
+  const buttons24Reqs = derivePanelTerminalRequirements(buttons24Design);
+  const ev24Brook = evaluateHarnessCombination(
+    'brook-gen5-full',
+    buttons24Reqs,
+    ['brook-fighting-board-cable', 'discrete-leads'],
+    { groundReachVerified: true },
+  );
+  const ev24Pico = evaluateHarnessCombination('gp2040-pico-r3', buttons24Reqs, ['discrete-leads'], {
+    groundReachVerified: true,
+  });
+  assert.equal(ev24Brook.status, 'incompatible');
+  const capIssue = required(
+    ev24Brook.issues.find((i) => i.severity === 'blocker' && i.code === 'EXCEEDS_ENCODER_INPUTS'),
+  );
+  assert.equal(capIssue.affectedPartIds.length, 5);
+  assert.equal(ev24Pico.status, 'compatible');
   rows.push(
-    '| `brook-gen5x-full` PS4 & pinout hold | PS4 platform check + pinout + mounting centers | `unsupported` / unverified | `excluded-by-vendor` for PS4; 0 auto pins; 0 mounting centers (`gen-5-layout.png` never inherited). |',
+    '| 24-button input capacity block | 24× `.110"` buttons on `brook-gen5-full` (19 max) vs `gp2040-pico-r3` (26 max) | `incompatible` / `compatible` | `EXCEEDS_ENCODER_INPUTS` blocks 5 overflow buttons on Brook even with `discrete-leads`; passes on Pico R3. |',
   );
 
-  // 7. Unverified physical installation + DXF zero-leak check.
+  // 8. Unmeasured ground chain hold (omitted, null, and unverified raw length vs short vs verified).
+  const evReachOmitted = evaluateHarnessCombination('brook-gen5-full', jpReqs, [
+    'brook-fighting-board-cable',
+  ]);
+  const evReachNull = evaluateHarnessCombination(
+    'brook-gen5-full',
+    jpReqs,
+    ['brook-fighting-board-cable'],
+    { groundChainLengthIn: null },
+  );
+  const evReachRawOnly = evaluateHarnessCombination(
+    'brook-gen5-full',
+    jpReqs,
+    ['brook-fighting-board-cable'],
+    { panelWidthIn: 14, groundChainLengthIn: 24 },
+  );
+  const evReachShort = evaluateHarnessCombination(
+    'brook-gen5-full',
+    jpReqs,
+    ['brook-fighting-board-cable'],
+    { panelWidthIn: 14, groundChainLengthIn: 6 },
+  );
+  const evReachVerified = evaluateHarnessCombination(
+    'brook-gen5-full',
+    jpReqs,
+    ['brook-fighting-board-cable'],
+    { panelWidthIn: 14, groundChainLengthIn: 24, groundReachVerified: true },
+  );
+  assert.equal(evReachOmitted.status, 'review-required');
+  assert.equal(evReachOmitted.returnCheck.reachStatus, 'unmeasured-length');
+  assert.equal(evReachNull.status, 'review-required');
+  assert.equal(evReachNull.returnCheck.reachStatus, 'unmeasured-length');
+  assert.equal(evReachRawOnly.status, 'review-required');
+  assert.equal(evReachRawOnly.returnCheck.reachStatus, 'unmeasured-length');
+  assert.ok(
+    evReachRawOnly.issues.some(
+      (i) => i.severity === 'unknown' && i.code === 'UNKNOWN_HARNESS_LENGTH',
+    ),
+  );
+  assert.equal(evReachShort.status, 'incompatible');
+  assert.equal(evReachShort.returnCheck.reachStatus, 'insufficient');
+  assert.ok(
+    evReachShort.issues.some(
+      (i) => i.severity === 'blocker' && i.code === 'INSUFFICIENT_GROUND_REACH',
+    ),
+  );
+  assert.equal(evReachVerified.status, 'compatible');
+  assert.equal(evReachVerified.returnCheck.reachStatus, 'verified');
+  rows.push(
+    '| Unmeasured ground chain hold | Omitted / `null` / raw `24 in` vs short `6 in` vs `groundReachVerified: true` | `review-required` / `incompatible` / `compatible` | `UNKNOWN_HARNESS_LENGTH` until route verified; `INSUFFICIENT_GROUND_REACH` on short chain. |',
+  );
+
+  // 9. Bare Raspberry Pi Pico R3 solder-pads-only requirement (distinct from factory-headered Pico H).
+  const picoProfile = required(getEncoderProfile('gp2040-pico-r3'));
+  const picoConnector = required(picoProfile.connectors[0]);
+  assert.equal(picoProfile.breakoutOrSolderingRequired, true);
+  assert.equal(picoConnector.kind, 'solder-pad');
+  assert.equal(picoConnector.installed, 'solder-pads-only');
+  rows.push(
+    '| Bare Pico R3 solder-pads-only | `getEncoderProfile("gp2040-pico-r3")` connector inventory | `solder-pads-only` | `breakoutOrSolderingRequired: true`; unpopulated 2×20 header pads require soldering or breakout (distinct from Pico H). |',
+  );
+
+  // 10. Neutrik NAUSB-W internal cable matches encoder USB port (USB-B vs USB Micro-B vs unverified).
+  const neutrikBrook = evaluateHarnessCombination(
+    'brook-gen5-full',
+    jpReqs,
+    ['brook-fighting-board-cable', 'neutrik-nausb-w-ab'],
+    { groundReachVerified: true },
+  );
+  const neutrikPico = evaluateHarnessCombination(
+    'gp2040-pico-r3',
+    jpReqs,
+    ['discrete-leads', 'neutrik-nausb-w-ab'],
+    { groundReachVerified: true },
+  );
+  const neutrikMini = evaluateHarnessCombination(
+    'brook-gen5-mini',
+    jpReqs,
+    ['discrete-leads', 'neutrik-nausb-w-ab'],
+    { groundReachVerified: true },
+  );
+  const brookCableLine = required(
+    neutrikBrook.budgetLines.find((l) => l.key === 'usb:internal-cable'),
+  );
+  const picoCableLine = required(
+    neutrikPico.budgetLines.find((l) => l.key === 'usb:internal-cable'),
+  );
+  const miniCableLine = required(
+    neutrikMini.budgetLines.find((l) => l.key === 'usb:internal-cable'),
+  );
+  assert.ok(brookCableLine.label.includes('USB-A to USB-B'));
+  assert.ok(picoCableLine.label.includes('USB-A to USB Micro-B'));
+  assert.ok(miniCableLine.label.includes('unverified'));
+  assert.ok(
+    neutrikMini.issues.some(
+      (i) => i.severity === 'unknown' && i.code === 'UNVERIFIED_ENCODER_USB_PORT',
+    ),
+  );
+  rows.push(
+    '| Neutrik NAUSB-W USB-B vs Micro-B | `neutrik-nausb-w-ab` on Brook full, Pico R3 & Gen-5 Mini | `USB-B` / `USB Micro-B` / `unverified` | Internal mating cable matches encoder `usbPortType`; Mini emits `UNVERIFIED_ENCODER_USB_PORT`. |',
+  );
+
+  // 11. Unverified physical installation + DXF zero-leak check.
   const unmeasuredGen5 = buildBoardPlacement(
     'brook-gen5-full',
     'audit-unmeas',
@@ -784,10 +1103,10 @@ function runNegativeBoundaryMatrix(sampleEnclosure: MeasuredEnclosure): string[]
     '| Unverified install & DXF zero-leak | Unmeasured `brook-gen5-full` + `buildDxfPackage` | `unmeasured` / `not-qualified` | `boreIn: null`, `fastenerSizeInferred: false`, and 0 Brook PCB holes leaked into DXF output. |',
   );
 
-  // 8. Cross-player shared ground forbidden + single-counted budget lines check.
+  // 12. Cross-player shared ground forbidden + single-counted budget lines check.
   const crossGround = evaluateHarnessCombination(
     'brook-gen5-full',
-    derivePanelTerminalRequirements(jpDesign),
+    jpReqs,
     ['brook-fighting-board-cable'],
     { playerCount: 2, combinedCrossPlayerGround: true },
   );
@@ -797,12 +1116,7 @@ function runNegativeBoundaryMatrix(sampleEnclosure: MeasuredEnclosure): string[]
       (i) => i.severity === 'blocker' && i.code === 'CROSS_PLAYER_GROUND_FORBIDDEN',
     ),
   );
-  const singleCounted = harnessBudgetItems(
-    evaluateHarnessCombination('brook-gen5-full', derivePanelTerminalRequirements(jpDesign), [
-      'brook-fighting-board-cable',
-      'neutrik-nausb-w-ab',
-    ]),
-  );
+  const singleCounted = harnessBudgetItems(neutrikBrook);
   const keys = singleCounted.map((line) => line.key);
   assert.equal(new Set(keys).size, keys.length);
   rows.push(
@@ -832,7 +1146,7 @@ export async function auditWiringII() {
     '|---|---|---:|---|---|---|---:|',
   ];
   const dockMatrixRows: string[] = [
-    '| Dock preset | Pairing | Mapped leads | Removal orders (P1 / P2) | 3D placements | Fight → Twin-stick → Fight |',
+    '| Dock preset | Pairing | Mapped leads | Edits & removal orders (P1 / P2) | 3D placements | Swap & 500% rounded geometry |',
     '|---|---|---|---|---|---|',
   ];
   const specialDeckRows: string[] = [
@@ -920,9 +1234,7 @@ export async function auditWiringII() {
     // Detachable harness isolation check + Campaign 3 matched/mixed & swap audit across all 3 docks.
     if (cabinet.mount?.source.kind === 'arcade-builders-dock') {
       dockIds.push(legend.id);
-      if (!sampleEnclosure) {
-        sampleEnclosure = sourceOf(cabinet.mount.source, required(cabinet.mount.source.slots[0]));
-      }
+      sampleEnclosure ??= sourceOf(cabinet.mount.source, required(cabinet.mount.source.slots[0]));
       const boundaries = detachableHarnessPlans(project);
       assert.equal(boundaries.length, 2, legend.id);
       assert.ok(
@@ -991,7 +1303,7 @@ export async function auditWiringII() {
   assert.equal(remainingPresetCount, 18);
   assert.equal(specialDeckRows.length, 4); // header + separator + pedestal + tmnt
 
-  // Evaluate all 5 fight-stick reference archetypes (as-built zero-guess + catalog-resolved variants).
+  // Evaluate all 5 fight-stick reference archetypes (as-built zero-guess vs catalog-resolved + verified reach).
   assert.equal(FIGHT_STICK_REFERENCES.length, 5);
   const archetypeRows: string[] = [
     '| Archetype | Mode | Controls | Terminal classes | Top recommendation (`brook-gen5-full`) | Status | Holds |',
@@ -1006,6 +1318,8 @@ export async function auditWiringII() {
         panelDepthIn: design.panel.depth,
       })[0],
     );
+    assert.equal(rawTop.evaluation.status, 'review-required', `${ref.slug} as-built must hold`);
+    assert.equal(holdCountOf(rawTop.evaluation), 2, `${ref.slug} as-built holds`);
     archetypeRows.push(
       '| ' +
         [
@@ -1027,6 +1341,7 @@ export async function auditWiringII() {
       recommendHarnesses('brook-gen5-full', resolvedReqs, {
         panelWidthIn: design.panel.width,
         panelDepthIn: design.panel.depth,
+        groundReachVerified: true,
       })[0],
     );
     assert.equal(holdCountOf(resolvedTop.evaluation), 0, `${ref.slug} resolved holds`);
@@ -1034,7 +1349,7 @@ export async function auditWiringII() {
       '| ' +
         [
           `${ref.title} (\`${ref.slug}\`)`,
-          'Catalog-resolved',
+          'Catalog-resolved (verified reach)',
           String(resolvedReqs.length),
           summarizeTerminalClasses(resolvedReqs),
           `\`${resolvedTop.options.join(' + ')}\``,
@@ -1076,7 +1391,7 @@ export async function auditWiringII() {
   return format(
     [
       '# Auto Wiring II · before/after preset audit (#732, #772, #788)',
-      '51 presets audited. Auto Wiring I recorded **1,414 proposed wires** and **86 review messages across 20 presets**. Auto Wiring II resolves all **6 twin-stick Move/Fire real-conflict holds** (`smash-tv` Arena duo: −4 holds / +20 wires; `robotron` Signal storm: −2 holds / +10 wires) using documented GP2040-CE D-pad (`GP2–GP5`) and face-button diamond (`B4/B1/B2/B3` on `GP11/GP6/GP7/GP10`), bringing the catalog to **1,444 proposed wires** and **80 genuine remaining review messages across 18 presets** (**136 individual wires** + **12 external interface markers** withheld). Campaign 3 (#772 / #788) preserves this exact 51-preset baseline with **0 drift** while adding live encoder profile, harness matching, 3D placement, dock swap, and negative boundary checks below.',
+      '51 presets audited. Auto Wiring I recorded **1,414 proposed wires** and **86 review messages across 20 presets**. Auto Wiring II resolves all **6 twin-stick Move/Fire real-conflict holds** (`smash-tv` Arena duo: −4 holds / +20 wires; `robotron` Signal storm: −2 holds / +10 wires) using documented GP2040-CE D-pad (`GP2–GP5`) and face-button diamond (`B4/B1/B2/B3` on `GP11/GP6/GP7/GP10`), bringing the catalog to **1,444 proposed wires** and **80 genuine remaining review messages across 18 presets** (**136 individual wires** + **12 external interface markers** withheld). Campaign 3 (#772 / #788) preserves this exact 51-preset baseline with **0 drift** while adding live encoder profile, harness matching, 3D placement, dock swap, 500% rounded Twin dock geometry, and negative boundary checks below.',
       'Every remaining unknown is retained honestly with an explicit category and actionable next step. Reserved (`GP0`, `GP1`, `GP15`) and undocumented (`GP22`, `GP26`, `GP27`) terminals are never consumed. Repeating identical inputs adds and updates zero wires. All 51 presets reconcile by canonical wire ID across saved wiring, 3D inspection traces, printable wire labels, cut lists, Budget cost, and connection checks without writing live firmware.',
       'Across all three detachable dock presets (`dock`, `dock-32`, `dock-43`), removing Player 2 leaves Player 1’s assignments, ground returns, plug labels, and wire IDs byte-identical, and unmeasured harness boundaries stay cleanly classified as **Incomplete** (never **Mismatched** and never inventing pinouts). Software checks cannot establish hardware fit, wire gauge, console qualification, firmware state, or electrical safety; physical trials remain in #224, #525, #554, and #709.',
       '## Classification summary',
@@ -1084,19 +1399,19 @@ export async function auditWiringII() {
       '## Preset reconciliation (before vs after)',
       presetRows.join('\n'),
       '## Campaign 3 (#772) Encoder & Harness Matrix',
-      'Live verification across `encoder-profiles.mts`, `encoder-placement.mts`, `harness-matcher.mts`, `fightstick-references.mts`, and `dxf-model.mts`. Software acceptance stays strictly separate from hardware, firmware, and console trials (`physicalHostTrial: not-tested`, `qualification: not-qualified`, `firmwareModified: false`).',
+      'Live verification across `encoder-profiles.mts`, `encoder-placement.mts`, `harness-matcher.mts`, `pcb-profile.mts`, `fightstick-references.mts`, `corner-geometry.mts`, `outline-solids.mts`, and `dxf-model.mts`. Software acceptance stays strictly separate from hardware, firmware, and console trials (`physicalHostTrial: not-tested`, `qualification: not-qualified`, `firmwareModified: false`).',
       '### Fight-stick reference archetypes (5 presets · as-built vs catalog-resolved)',
-      'As-built references preserve `unknown` switch holds wherever levers are generic or Industrias Lorenzo `il-a0211` bodies leave `.187"` vs `.250"` switches optional. Applying exact catalog switch variants resolves every terminal width cleanly without silent size conversion.',
+      'As-built references link mechanical `hardwareProfileId` records without explicit switch `catalogVariantId` overrides or measured harness routes, so all five archetypes stay held at `review-required` (`UNKNOWN_SWITCH_TERMINAL` + `UNKNOWN_HARNESS_LENGTH` — never silently inferring switch terminal width from a mechanical profile or assuming unmeasured daisy-chain reach). Supplying exact per-part catalog switch variants alongside verified route reach (`groundReachVerified: true`) resolves every archetype cleanly with zero silent size conversion.',
       archetypeRows.join('\n'),
-      '### Detachable docks · matched Brook Gen-5 vs mixed Brook / Pico & Fight ↔ Twin-stick swaps',
-      'All 3 dock presets (`dock`, `dock-32`, `dock-43`) exercise matched **Brook Gen-5 + Brook Gen-5** and mixed **Brook Gen-5 + GP2040-CE Pico** pairings with independent per-player ground chains, byte-identical preservation under both P1-removed and P2-removed orders, non-mutating P2 swap preview (`gp2040-pico-r3` → `brook-gen5-full`), independent 3D board placements, and lossless `Fight → Twin-stick → Fight` changeover (`checkSwapBoardPlacements`).',
+      '### Detachable docks · matched Brook Gen-5 vs mixed Brook / Pico, swaps & 500% rounded Twin dock geometry',
+      'All 3 dock presets (`dock`, `dock-32`, `dock-43`) exercise matched **Brook Gen-5 + Brook Gen-5** and mixed **Brook Gen-5 + GP2040-CE Pico** pairings with independent per-player ground chains, independent edit isolation, byte-identical preservation under both P1-removed and P2-removed orders, non-mutating P2 swap preview (`gp2040-pico-r3` → `brook-gen5-full`), independent 3D board placements, `boardScheduleRows` clearance columns, and lossless `Fight → Twin-stick → Fight` changeover (`checkSwapBoardPlacements`). On **Twin dock (`dock`)**, applying all four `0.5 in` side rounds (`GC4–GC7`) preserves high-resolution curved side solids (`0.008 in` tessellation tolerance for 500% zoom inspection), dock slot digests, wiring reconciliation, and both players’ 3D board placements with 0 mismatches.',
       dockMatrixRows.join('\n'),
       '### Open pedestal and 4-player deck isolation',
       specialDeckRows.join('\n'),
       '### Negative and evidence boundary matrix',
       boundaryRows.join('\n'),
       '### All 51 Gallery presets · terminal requirements & harness recommendations',
-      'Stock Gallery legends keep generic control switches un-cataloged (`unknown` terminal width) so `recommendHarnesses` holds every preset at `review-required` rather than guessing `.110"` vs `.187"` quick disconnects. Specialty wheel, trackball, and spinner decks add an explicit `deck-control` shared-ground hold.',
+      'Stock Gallery legends keep generic control switches un-cataloged (`unknown` terminal width) and harness routing unmeasured (`UNKNOWN_HARNESS_LENGTH`), so `recommendHarnesses` holds every preset at `review-required` (`2` holds on standard switch decks, `3` holds on specialty wheel, trackball, and spinner decks that add an explicit `deck-control` shared-ground hold) rather than guessing `.110"` vs `.187"` quick disconnects or harness lengths.',
       galleryHarnessRows.join('\n'),
       'Run `npm run audit:auto-wiring` to verify both Auto Wiring I and Auto Wiring II reports. Regenerate after reviewing an intentional change with `npm run build:editor && node scripts/auto-wire-ii-audit.mts`.',
     ].join('\n\n'),
@@ -1119,6 +1434,6 @@ export async function checkWiringIIAudit(write = false) {
 if (import.meta.main) {
   await checkWiringIIAudit(!process.argv.includes('--check'));
   console.log(
-    '51 presets + 5 archetypes · 86 -> 80 holds (1,444 wires, 0 drift) · 3 docks matched/mixed & swaps · pedestal + 4P · 8 negative boundary checks pass',
+    '51 presets + 5 archetypes · 86 -> 80 holds (1,444 wires, 0 drift) · 3 docks matched/mixed, swaps & 500% rounded Twin dock · pedestal + 4P · 12 negative boundary checks pass',
   );
 }

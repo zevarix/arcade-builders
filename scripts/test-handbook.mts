@@ -1026,7 +1026,7 @@ void test('combined Pages build has working handbook navigation, local assets an
     const lengthImage =
       'A switch at (1, 6) and an encoder entry at (4, 2) are 5 inches apart across a 3 by 4 inch offset.';
     const disconnectImage =
-      "Two-player removable fight-stick disconnect boundary showing isolated per-player switch and ground chains crossing only through each stick's Neutrik NAUSB-W USB feed-through.";
+      'Two-player removable fight-stick disconnect boundary showing isolated per-player switch and ground chains crossing only through each Neutrik NAUSB-W USB feed-through.';
     const boardOrientationImage =
       'Component-side front view and horizontally mirrored underside view of the Brook 20-pin header with +5V VCC reserved pins and Focus Attack numbering callout.';
     const electronicsImage =
@@ -1346,6 +1346,9 @@ void test('combined Pages build has working handbook navigation, local assets an
           'headerRise',
           'breakoutRise',
           'accessoryClearance',
+          'bounds: null',
+          'solder-pads-only',
+          'USB Micro-B',
           '1800 mAh',
           '41 mm',
           'never leak into CAD DXF',
@@ -1364,6 +1367,8 @@ void test('combined Pages build has working handbook navigation, local assets an
           'Save checklist',
           'GPIO Pin Mapping',
           'physical pin 4',
+          'solder-pads-only',
+          'USB-A to USB Micro-B',
           'Pins 1–2 at the +5V VCC end',
           'Pins 19–20 = +5V VCC',
           'FA-USA-WIRE-BUNDLE',
@@ -1374,6 +1379,7 @@ void test('combined Pages build has working handbook navigation, local assets an
           'Seimitsu',
           'lever-only',
           '4-pin JST PH',
+          '19 documented digital signal inputs',
           'Windows or macOS with Google Chrome',
         ],
       ],
@@ -1408,6 +1414,9 @@ void test('combined Pages build has working handbook navigation, local assets an
           'brook-gen5-mini',
           'brook-gen5x-full',
           'brook-gen5w-full',
+          'solder-pads-only',
+          '19 digital inputs',
+          'USB Micro-B',
           'fa-187-to-5pin-lever-adapter',
           'Neutrik NAUSB-W',
           'counted once',

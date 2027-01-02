@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="680" height="748" viewBox="0 0 680 748" role="img" aria-labelledby="title desc">
   <title id="title">Brook 20-pin header orientation: component-side front view versus reversed underside view</title>
-  <desc id="desc">Conceptual schematic comparing the component-side front view and horizontally mirrored underside view of the Brook and OSC 2 by 10 20-pin header at 2.54 mm pitch. Top strip shows the full-size Brook Gen-5 outline (96.01 by 45.01 mm, 87.71 by 36.96 mm hole pitch from gen-5-layout.png for brook-gen5-full only) with USB-B on the right short edge in front view and on the left short edge when flipped to the underside. Front view places odd pins 1 through 19 on the left and even pins 2 through 20 on the right: Pins 1 and 2 are reserved +5V VCC (never connect switches or ground), Pins 3, 4 and 9 are GND, Pins 5 through 8 are 4K through 1K, Pins 10 through 13 are 4P through 1P, Pin 14 is START, Pin 15 is HOME, Pin 16 is SELECT, and Pins 17 through 20 are LEFT, RIGHT, DOWN and UP. Underside view mirrors the left and right columns horizontally while preserving physical pin numbers. A bottom callout contrasts Brook and OSC numbering (Pins 1 and 2 at +5V VCC) with Focus Attack harness guide numbering (Pins 19 and 20 at +5V VCC) and notes the 4-pin JST PH auxiliary header and unnumbered silkscreen screw terminals.</desc>
+  <desc id="desc">Conceptual schematic comparing the component-side front view and horizontally mirrored underside view of the Brook and OSC 2 by 10 20-pin header at 2.54 mm pitch. Top strip shows the full-size Brook Gen-5 outline (96.01 by 45.01 mm, 87.71 by 36.96 mm hole pitch from gen-5-layout.png for brook-gen5-full only) with USB-B on the right short edge in front view and on the left short edge when flipped to the underside. Front view places odd pins 1 through 19 on the left and even pins 2 through 20 on the right: Pins 1 and 2 are reserved +5V VCC (never connect switches or ground), Pins 3, 4 and 9 are GND, Pins 5 through 8 are 4K through 1K, Pins 10 through 13 are 4P through 1P, Pin 14 is START, Pin 15 is HOME, Pin 16 is SELECT, and Pins 17 through 20 are LEFT, RIGHT, DOWN and UP. Underside view mirrors the left and right columns horizontally while preserving physical pin numbers. A bottom callout contrasts Brook and OSC numbering (Pins 1 and 2 at +5V VCC) with Focus Attack harness guide numbering (Pins 19 and 20 at +5V VCC), lists the 4-pin JST PH auxiliary header, notes that Gen-5X and Gen-5W pinouts remain unverified until physically inspected, and directs matching screw terminals directly to PCB silkscreen.</desc>
   <rect width="680" height="748" rx="14" fill="#fbfbf6" stroke="#cdd8de" stroke-width="2"/>
   <g font-family="system-ui, -apple-system, Arial, sans-serif" fill="#183646">
     <text x="340" y="32" font-size="18" font-weight="700" text-anchor="middle">Brook 20-pin header · front vs reversed underside view</text>
@@ -8,37 +8,37 @@
     <!-- Top strip: PCB orientation overview -->
     <g transform="translate(20, 44)">
       <rect width="640" height="114" rx="10" fill="#ffffff" stroke="#b9ccd6" stroke-width="1.8"/>
-      <text x="320" y="21" font-size="12" font-weight="700" fill="#355161" text-anchor="middle">Brook Gen-5 full-size (96.01 × 45.01 mm · 87.71 × 36.96 mm pitch · brook-gen5-full only)</text>
+      <text x="320" y="21" font-size="11.5" font-weight="700" fill="#355161" text-anchor="middle">Brook Gen-5 full-size (96.01 × 45.01 mm · 87.71 × 36.96 mm pitch · brook-gen5-full only)</text>
 
       <!-- Front PCB miniature -->
-      <text x="118" y="42" font-size="12.5" font-weight="700" fill="#0d5249" text-anchor="middle">Front · component side (0°)</text>
-      <rect x="28" y="49" width="176" height="52" rx="6" fill="#d8f1ea" stroke="#14564d" stroke-width="2"/>
-      <circle cx="38" cy="58" r="3.5" fill="#ffffff" stroke="#14564d" stroke-width="1.5"/>
-      <circle cx="194" cy="58" r="3.5" fill="#ffffff" stroke="#14564d" stroke-width="1.5"/>
-      <circle cx="38" cy="92" r="3.5" fill="#ffffff" stroke="#14564d" stroke-width="1.5"/>
-      <circle cx="194" cy="92" r="3.5" fill="#ffffff" stroke="#14564d" stroke-width="1.5"/>
-      <rect x="64" y="62" width="54" height="26" rx="3" fill="#183646"/>
-      <text x="91" y="79" font-size="11" font-weight="700" fill="#ffffff" text-anchor="middle">J20 (2×10)</text>
-      <rect x="182" y="65" width="32" height="20" rx="3" fill="#ffffff" stroke="#14564d" stroke-width="1.8"/>
-      <text x="198" y="78.5" font-size="9" font-weight="700" fill="#14564d" text-anchor="middle">USB-B</text>
+      <text x="116" y="42" font-size="12" font-weight="700" fill="#0d5249" text-anchor="middle">Front · component side (0°)</text>
+      <rect x="24" y="49" width="184" height="52" rx="6" fill="#d8f1ea" stroke="#14564d" stroke-width="2"/>
+      <circle cx="34" cy="58" r="3.5" fill="#ffffff" stroke="#14564d" stroke-width="1.5"/>
+      <circle cx="198" cy="58" r="3.5" fill="#ffffff" stroke="#14564d" stroke-width="1.5"/>
+      <circle cx="34" cy="92" r="3.5" fill="#ffffff" stroke="#14564d" stroke-width="1.5"/>
+      <circle cx="198" cy="92" r="3.5" fill="#ffffff" stroke="#14564d" stroke-width="1.5"/>
+      <rect x="56" y="62" width="80" height="26" rx="4" fill="#183646"/>
+      <text x="96" y="79" font-size="10.5" font-weight="700" fill="#ffffff" text-anchor="middle">J20 (2×10)</text>
+      <rect x="182" y="65" width="38" height="20" rx="3" fill="#ffffff" stroke="#14564d" stroke-width="1.8"/>
+      <text x="201" y="78.5" font-size="9" font-weight="700" fill="#14564d" text-anchor="middle">USB-B</text>
 
       <!-- Flip arrow -->
       <path d="M244 75H396M252 69L242 75L252 81M388 69L398 75L388 81" fill="none" stroke="#1e4d82" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
-      <rect x="266" y="54" width="108" height="20" rx="10" fill="#e8f1fb" stroke="#1e4d82" stroke-width="1.2"/>
-      <text x="320" y="68" font-size="11" font-weight="700" fill="#163963" text-anchor="middle">Flip left ↔ right</text>
-      <text x="320" y="96" font-size="11" fill="#355161" text-anchor="middle">USB-B moves right → left</text>
+      <rect x="264" y="53" width="112" height="20" rx="10" fill="#e8f1fb" stroke="#1e4d82" stroke-width="1.2"/>
+      <text x="320" y="67" font-size="10.5" font-weight="700" fill="#163963" text-anchor="middle">Flip left ↔ right</text>
+      <text x="320" y="96" font-size="10.5" fill="#355161" text-anchor="middle">USB-B moves right → left</text>
 
       <!-- Underside PCB miniature -->
-      <text x="522" y="42" font-size="12.5" font-weight="700" fill="#163963" text-anchor="middle">Underside · behind panel</text>
-      <rect x="436" y="49" width="176" height="52" rx="6" fill="#edf4f8" stroke="#1e4d82" stroke-width="2" stroke-dasharray="5 3"/>
-      <circle cx="446" cy="58" r="3.5" fill="#ffffff" stroke="#1e4d82" stroke-width="1.5"/>
-      <circle cx="602" cy="58" r="3.5" fill="#ffffff" stroke="#1e4d82" stroke-width="1.5"/>
-      <circle cx="446" cy="92" r="3.5" fill="#ffffff" stroke="#1e4d82" stroke-width="1.5"/>
-      <circle cx="602" cy="92" r="3.5" fill="#ffffff" stroke="#1e4d82" stroke-width="1.5"/>
-      <rect x="522" y="62" width="54" height="26" rx="3" fill="#183646"/>
-      <text x="549" y="79" font-size="11" font-weight="700" fill="#ffffff" text-anchor="middle">J20 (flip)</text>
-      <rect x="426" y="65" width="32" height="20" rx="3" fill="#ffffff" stroke="#1e4d82" stroke-width="1.8"/>
-      <text x="442" y="78.5" font-size="9" font-weight="700" fill="#163963" text-anchor="middle">USB-B</text>
+      <text x="524" y="42" font-size="12" font-weight="700" fill="#163963" text-anchor="middle">Underside · behind panel</text>
+      <rect x="432" y="49" width="184" height="52" rx="6" fill="#edf4f8" stroke="#1e4d82" stroke-width="2" stroke-dasharray="5 3"/>
+      <circle cx="442" cy="58" r="3.5" fill="#ffffff" stroke="#1e4d82" stroke-width="1.5"/>
+      <circle cx="606" cy="58" r="3.5" fill="#ffffff" stroke="#1e4d82" stroke-width="1.5"/>
+      <circle cx="442" cy="92" r="3.5" fill="#ffffff" stroke="#1e4d82" stroke-width="1.5"/>
+      <circle cx="606" cy="92" r="3.5" fill="#ffffff" stroke="#1e4d82" stroke-width="1.5"/>
+      <rect x="504" y="62" width="80" height="26" rx="4" fill="#183646"/>
+      <text x="544" y="79" font-size="10.5" font-weight="700" fill="#ffffff" text-anchor="middle">J20 (flip)</text>
+      <rect x="420" y="65" width="38" height="20" rx="3" fill="#ffffff" stroke="#1e4d82" stroke-width="1.8"/>
+      <text x="439" y="78.5" font-size="9" font-weight="700" fill="#163963" text-anchor="middle">USB-B</text>
     </g>
 
     <!-- Center mirror axis -->
@@ -53,70 +53,70 @@
       <rect y="24" width="302" height="12" fill="#e6f5f2"/>
       <line x1="0" y1="36" x2="302" y2="36" stroke="#0d6b5f" stroke-width="1.4"/>
       <text x="151" y="24" font-size="14.5" font-weight="700" fill="#0b4a42" text-anchor="middle">Component-side (Front view)</text>
-      <text x="80" y="56" font-size="11.5" font-weight="700" fill="#355161" text-anchor="middle">Left col (Odd 1–19)</text>
-      <text x="222" y="56" font-size="11.5" font-weight="700" fill="#355161" text-anchor="middle">Right col (Even 2–20)</text>
+      <text x="79" y="56" font-size="11" font-weight="700" fill="#355161" text-anchor="middle">Left col (Odd 1–19)</text>
+      <text x="223" y="56" font-size="11" font-weight="700" fill="#355161" text-anchor="middle">Right col (Even 2–20)</text>
 
       <!-- Row 1: +5V VCC Reserved -->
       <rect x="12" y="64" width="134" height="27" rx="5" fill="#fde4e7" stroke="#a62639" stroke-width="1.6"/>
-      <text x="79" y="82" font-size="12" font-weight="700" fill="#851c2c" text-anchor="middle">1 · +5V VCC (Rsv)</text>
+      <text x="79" y="81.5" font-size="11.2" font-weight="700" fill="#851c2c" text-anchor="middle">1 · +5V VCC (Rsv)</text>
       <rect x="156" y="64" width="134" height="27" rx="5" fill="#fde4e7" stroke="#a62639" stroke-width="1.6"/>
-      <text x="223" y="82" font-size="12" font-weight="700" fill="#851c2c" text-anchor="middle">2 · +5V VCC (Rsv)</text>
+      <text x="223" y="81.5" font-size="11.2" font-weight="700" fill="#851c2c" text-anchor="middle">2 · +5V VCC (Rsv)</text>
 
       <!-- Row 2: GND -->
       <rect x="12" y="96" width="134" height="27" rx="5" fill="#e8eef3" stroke="#436070" stroke-width="1.5"/>
-      <text x="79" y="114" font-size="12" font-weight="700" fill="#183646" text-anchor="middle">3 · GND (Common)</text>
+      <text x="79" y="113.5" font-size="11.2" font-weight="700" fill="#183646" text-anchor="middle">3 · GND (Common)</text>
       <rect x="156" y="96" width="134" height="27" rx="5" fill="#e8eef3" stroke="#436070" stroke-width="1.5"/>
-      <text x="223" y="114" font-size="12" font-weight="700" fill="#183646" text-anchor="middle">4 · GND (Common)</text>
+      <text x="223" y="113.5" font-size="11.2" font-weight="700" fill="#183646" text-anchor="middle">4 · GND (Common)</text>
 
       <!-- Row 3: 4K / 3K -->
       <rect x="12" y="128" width="134" height="27" rx="5" fill="#e6f5f2" stroke="#0d6b5f" stroke-width="1.4"/>
-      <text x="79" y="146" font-size="12" font-weight="700" fill="#0b4a42" text-anchor="middle">5 · 4K (L2 / LT)</text>
+      <text x="79" y="145.5" font-size="11.2" font-weight="700" fill="#0b4a42" text-anchor="middle">5 · 4K (L2 / LT)</text>
       <rect x="156" y="128" width="134" height="27" rx="5" fill="#e6f5f2" stroke="#0d6b5f" stroke-width="1.4"/>
-      <text x="223" y="146" font-size="12" font-weight="700" fill="#0b4a42" text-anchor="middle">6 · 3K (R2 / RT)</text>
+      <text x="223" y="145.5" font-size="11.2" font-weight="700" fill="#0b4a42" text-anchor="middle">6 · 3K (R2 / RT)</text>
 
       <!-- Row 4: 2K / 1K -->
       <rect x="12" y="160" width="134" height="27" rx="5" fill="#e6f5f2" stroke="#0d6b5f" stroke-width="1.4"/>
-      <text x="79" y="178" font-size="12" font-weight="700" fill="#0b4a42" text-anchor="middle">7 · 2K (Circle / B)</text>
+      <text x="79" y="177.5" font-size="11.2" font-weight="700" fill="#0b4a42" text-anchor="middle">7 · 2K (Circle / B)</text>
       <rect x="156" y="160" width="134" height="27" rx="5" fill="#e6f5f2" stroke="#0d6b5f" stroke-width="1.4"/>
-      <text x="223" y="178" font-size="12" font-weight="700" fill="#0b4a42" text-anchor="middle">8 · 1K (Cross / A)</text>
+      <text x="223" y="177.5" font-size="11.2" font-weight="700" fill="#0b4a42" text-anchor="middle">8 · 1K (Cross / A)</text>
 
       <!-- Row 5: GND / 4P -->
       <rect x="12" y="192" width="134" height="27" rx="5" fill="#e8eef3" stroke="#436070" stroke-width="1.5"/>
-      <text x="79" y="210" font-size="12" font-weight="700" fill="#183646" text-anchor="middle">9 · GND (Common)</text>
+      <text x="79" y="209.5" font-size="11.2" font-weight="700" fill="#183646" text-anchor="middle">9 · GND (Common)</text>
       <rect x="156" y="192" width="134" height="27" rx="5" fill="#e6f5f2" stroke="#0d6b5f" stroke-width="1.4"/>
-      <text x="223" y="210" font-size="12" font-weight="700" fill="#0b4a42" text-anchor="middle">10 · 4P (L1 / LB)</text>
+      <text x="223" y="209.5" font-size="11.2" font-weight="700" fill="#0b4a42" text-anchor="middle">10 · 4P (L1 / LB)</text>
 
       <!-- Row 6: 3P / 2P -->
       <rect x="12" y="224" width="134" height="27" rx="5" fill="#e6f5f2" stroke="#0d6b5f" stroke-width="1.4"/>
-      <text x="79" y="242" font-size="12" font-weight="700" fill="#0b4a42" text-anchor="middle">11 · 3P (R1 / RB)</text>
+      <text x="79" y="241.5" font-size="11.2" font-weight="700" fill="#0b4a42" text-anchor="middle">11 · 3P (R1 / RB)</text>
       <rect x="156" y="224" width="134" height="27" rx="5" fill="#e6f5f2" stroke="#0d6b5f" stroke-width="1.4"/>
-      <text x="223" y="242" font-size="12" font-weight="700" fill="#0b4a42" text-anchor="middle">12 · 2P (Tri / Y)</text>
+      <text x="223" y="241.5" font-size="11.2" font-weight="700" fill="#0b4a42" text-anchor="middle">12 · 2P (Tri / Y)</text>
 
       <!-- Row 7: 1P / START -->
       <rect x="12" y="256" width="134" height="27" rx="5" fill="#e6f5f2" stroke="#0d6b5f" stroke-width="1.4"/>
-      <text x="79" y="274" font-size="12" font-weight="700" fill="#0b4a42" text-anchor="middle">13 · 1P (Sq / X)</text>
+      <text x="79" y="273.5" font-size="11.2" font-weight="700" fill="#0b4a42" text-anchor="middle">13 · 1P (Sq / X)</text>
       <rect x="156" y="256" width="134" height="27" rx="5" fill="#fff5e3" stroke="#9c5308" stroke-width="1.4"/>
-      <text x="223" y="274" font-size="12" font-weight="700" fill="#733900" text-anchor="middle">14 · START / Opt</text>
+      <text x="223" y="273.5" font-size="11.2" font-weight="700" fill="#733900" text-anchor="middle">14 · START / Opt</text>
 
       <!-- Row 8: HOME / SELECT -->
       <rect x="12" y="288" width="134" height="27" rx="5" fill="#fff5e3" stroke="#9c5308" stroke-width="1.4"/>
-      <text x="79" y="306" font-size="12" font-weight="700" fill="#733900" text-anchor="middle">15 · HOME / PS</text>
+      <text x="79" y="305.5" font-size="11.2" font-weight="700" fill="#733900" text-anchor="middle">15 · HOME / PS</text>
       <rect x="156" y="288" width="134" height="27" rx="5" fill="#fff5e3" stroke="#9c5308" stroke-width="1.4"/>
-      <text x="223" y="306" font-size="12" font-weight="700" fill="#733900" text-anchor="middle">16 · SELECT / Coin</text>
+      <text x="223" y="305.5" font-size="11.2" font-weight="700" fill="#733900" text-anchor="middle">16 · SELECT / Coin</text>
 
       <!-- Row 9: LEFT / RIGHT -->
       <rect x="12" y="320" width="134" height="27" rx="5" fill="#e8f1fb" stroke="#1e4d82" stroke-width="1.4"/>
-      <text x="79" y="338" font-size="12" font-weight="700" fill="#163963" text-anchor="middle">17 · LEFT</text>
+      <text x="79" y="337.5" font-size="11.2" font-weight="700" fill="#163963" text-anchor="middle">17 · LEFT</text>
       <rect x="156" y="320" width="134" height="27" rx="5" fill="#e8f1fb" stroke="#1e4d82" stroke-width="1.4"/>
-      <text x="223" y="338" font-size="12" font-weight="700" fill="#163963" text-anchor="middle">18 · RIGHT</text>
+      <text x="223" y="337.5" font-size="11.2" font-weight="700" fill="#163963" text-anchor="middle">18 · RIGHT</text>
 
       <!-- Row 10: DOWN / UP -->
       <rect x="12" y="352" width="134" height="27" rx="5" fill="#e8f1fb" stroke="#1e4d82" stroke-width="1.4"/>
-      <text x="79" y="370" font-size="12" font-weight="700" fill="#163963" text-anchor="middle">19 · DOWN</text>
+      <text x="79" y="369.5" font-size="11.2" font-weight="700" fill="#163963" text-anchor="middle">19 · DOWN</text>
       <rect x="156" y="352" width="134" height="27" rx="5" fill="#e8f1fb" stroke="#1e4d82" stroke-width="1.4"/>
-      <text x="223" y="370" font-size="12" font-weight="700" fill="#163963" text-anchor="middle">20 · UP</text>
+      <text x="223" y="369.5" font-size="11.2" font-weight="700" fill="#163963" text-anchor="middle">20 · UP</text>
 
-      <text x="151" y="400" font-size="11.5" fill="#355161" text-anchor="middle">2.54 mm (.100&quot;) pitch · Pin 1 at +5V VCC</text>
+      <text x="151" y="400" font-size="11" fill="#355161" text-anchor="middle">2.54 mm (.100&quot;) pitch · Pin 1 at +5V VCC</text>
     </g>
 
     <!-- Right Card: Underside (Reversed view) -->
@@ -126,81 +126,81 @@
       <rect y="24" width="302" height="12" fill="#e8f1fb"/>
       <line x1="0" y1="36" x2="302" y2="36" stroke="#1e4d82" stroke-width="1.4"/>
       <text x="151" y="24" font-size="14.5" font-weight="700" fill="#163963" text-anchor="middle">Underside (Reversed view)</text>
-      <text x="80" y="56" font-size="11.5" font-weight="700" fill="#355161" text-anchor="middle">Left col (Even 2–20)</text>
-      <text x="222" y="56" font-size="11.5" font-weight="700" fill="#355161" text-anchor="middle">Right col (Odd 1–19)</text>
+      <text x="79" y="56" font-size="11" font-weight="700" fill="#355161" text-anchor="middle">Left col (Even 2–20)</text>
+      <text x="223" y="56" font-size="11" font-weight="700" fill="#355161" text-anchor="middle">Right col (Odd 1–19)</text>
 
       <!-- Row 1: Mirrored -->
       <rect x="12" y="64" width="134" height="27" rx="5" fill="#fde4e7" stroke="#a62639" stroke-width="1.6"/>
-      <text x="79" y="82" font-size="12" font-weight="700" fill="#851c2c" text-anchor="middle">2 · +5V VCC (Rsv)</text>
+      <text x="79" y="81.5" font-size="11.2" font-weight="700" fill="#851c2c" text-anchor="middle">2 · +5V VCC (Rsv)</text>
       <rect x="156" y="64" width="134" height="27" rx="5" fill="#fde4e7" stroke="#a62639" stroke-width="1.6"/>
-      <text x="223" y="82" font-size="12" font-weight="700" fill="#851c2c" text-anchor="middle">1 · +5V VCC (Rsv)</text>
+      <text x="223" y="81.5" font-size="11.2" font-weight="700" fill="#851c2c" text-anchor="middle">1 · +5V VCC (Rsv)</text>
 
       <!-- Row 2 -->
       <rect x="12" y="96" width="134" height="27" rx="5" fill="#e8eef3" stroke="#436070" stroke-width="1.5"/>
-      <text x="79" y="114" font-size="12" font-weight="700" fill="#183646" text-anchor="middle">4 · GND (Common)</text>
+      <text x="79" y="113.5" font-size="11.2" font-weight="700" fill="#183646" text-anchor="middle">4 · GND (Common)</text>
       <rect x="156" y="96" width="134" height="27" rx="5" fill="#e8eef3" stroke="#436070" stroke-width="1.5"/>
-      <text x="223" y="114" font-size="12" font-weight="700" fill="#183646" text-anchor="middle">3 · GND (Common)</text>
+      <text x="223" y="113.5" font-size="11.2" font-weight="700" fill="#183646" text-anchor="middle">3 · GND (Common)</text>
 
       <!-- Row 3 -->
       <rect x="12" y="128" width="134" height="27" rx="5" fill="#e6f5f2" stroke="#0d6b5f" stroke-width="1.4"/>
-      <text x="79" y="146" font-size="12" font-weight="700" fill="#0b4a42" text-anchor="middle">6 · 3K (R2 / RT)</text>
+      <text x="79" y="145.5" font-size="11.2" font-weight="700" fill="#0b4a42" text-anchor="middle">6 · 3K (R2 / RT)</text>
       <rect x="156" y="128" width="134" height="27" rx="5" fill="#e6f5f2" stroke="#0d6b5f" stroke-width="1.4"/>
-      <text x="223" y="146" font-size="12" font-weight="700" fill="#0b4a42" text-anchor="middle">5 · 4K (L2 / LT)</text>
+      <text x="223" y="145.5" font-size="11.2" font-weight="700" fill="#0b4a42" text-anchor="middle">5 · 4K (L2 / LT)</text>
 
       <!-- Row 4 -->
       <rect x="12" y="160" width="134" height="27" rx="5" fill="#e6f5f2" stroke="#0d6b5f" stroke-width="1.4"/>
-      <text x="79" y="178" font-size="12" font-weight="700" fill="#0b4a42" text-anchor="middle">8 · 1K (Cross / A)</text>
+      <text x="79" y="177.5" font-size="11.2" font-weight="700" fill="#0b4a42" text-anchor="middle">8 · 1K (Cross / A)</text>
       <rect x="156" y="160" width="134" height="27" rx="5" fill="#e6f5f2" stroke="#0d6b5f" stroke-width="1.4"/>
-      <text x="223" y="178" font-size="12" font-weight="700" fill="#0b4a42" text-anchor="middle">7 · 2K (Circle / B)</text>
+      <text x="223" y="177.5" font-size="11.2" font-weight="700" fill="#0b4a42" text-anchor="middle">7 · 2K (Circle / B)</text>
 
       <!-- Row 5 -->
       <rect x="12" y="192" width="134" height="27" rx="5" fill="#e6f5f2" stroke="#0d6b5f" stroke-width="1.4"/>
-      <text x="79" y="210" font-size="12" font-weight="700" fill="#0b4a42" text-anchor="middle">10 · 4P (L1 / LB)</text>
+      <text x="79" y="209.5" font-size="11.2" font-weight="700" fill="#0b4a42" text-anchor="middle">10 · 4P (L1 / LB)</text>
       <rect x="156" y="192" width="134" height="27" rx="5" fill="#e8eef3" stroke="#436070" stroke-width="1.5"/>
-      <text x="223" y="210" font-size="12" font-weight="700" fill="#183646" text-anchor="middle">9 · GND (Common)</text>
+      <text x="223" y="209.5" font-size="11.2" font-weight="700" fill="#183646" text-anchor="middle">9 · GND (Common)</text>
 
       <!-- Row 6 -->
       <rect x="12" y="224" width="134" height="27" rx="5" fill="#e6f5f2" stroke="#0d6b5f" stroke-width="1.4"/>
-      <text x="79" y="242" font-size="12" font-weight="700" fill="#0b4a42" text-anchor="middle">12 · 2P (Tri / Y)</text>
+      <text x="79" y="241.5" font-size="11.2" font-weight="700" fill="#0b4a42" text-anchor="middle">12 · 2P (Tri / Y)</text>
       <rect x="156" y="224" width="134" height="27" rx="5" fill="#e6f5f2" stroke="#0d6b5f" stroke-width="1.4"/>
-      <text x="223" y="242" font-size="12" font-weight="700" fill="#0b4a42" text-anchor="middle">11 · 3P (R1 / RB)</text>
+      <text x="223" y="241.5" font-size="11.2" font-weight="700" fill="#0b4a42" text-anchor="middle">11 · 3P (R1 / RB)</text>
 
       <!-- Row 7 -->
       <rect x="12" y="256" width="134" height="27" rx="5" fill="#fff5e3" stroke="#9c5308" stroke-width="1.4"/>
-      <text x="79" y="274" font-size="12" font-weight="700" fill="#733900" text-anchor="middle">14 · START / Opt</text>
+      <text x="79" y="273.5" font-size="11.2" font-weight="700" fill="#733900" text-anchor="middle">14 · START / Opt</text>
       <rect x="156" y="256" width="134" height="27" rx="5" fill="#e6f5f2" stroke="#0d6b5f" stroke-width="1.4"/>
-      <text x="223" y="274" font-size="12" font-weight="700" fill="#0b4a42" text-anchor="middle">13 · 1P (Sq / X)</text>
+      <text x="223" y="273.5" font-size="11.2" font-weight="700" fill="#0b4a42" text-anchor="middle">13 · 1P (Sq / X)</text>
 
       <!-- Row 8 -->
       <rect x="12" y="288" width="134" height="27" rx="5" fill="#fff5e3" stroke="#9c5308" stroke-width="1.4"/>
-      <text x="79" y="306" font-size="12" font-weight="700" fill="#733900" text-anchor="middle">16 · SELECT / Coin</text>
+      <text x="79" y="305.5" font-size="11.2" font-weight="700" fill="#733900" text-anchor="middle">16 · SELECT / Coin</text>
       <rect x="156" y="288" width="134" height="27" rx="5" fill="#fff5e3" stroke="#9c5308" stroke-width="1.4"/>
-      <text x="223" y="306" font-size="12" font-weight="700" fill="#733900" text-anchor="middle">15 · HOME / PS</text>
+      <text x="223" y="305.5" font-size="11.2" font-weight="700" fill="#733900" text-anchor="middle">15 · HOME / PS</text>
 
       <!-- Row 9 -->
       <rect x="12" y="320" width="134" height="27" rx="5" fill="#e8f1fb" stroke="#1e4d82" stroke-width="1.4"/>
-      <text x="79" y="338" font-size="12" font-weight="700" fill="#163963" text-anchor="middle">18 · RIGHT</text>
+      <text x="79" y="337.5" font-size="11.2" font-weight="700" fill="#163963" text-anchor="middle">18 · RIGHT</text>
       <rect x="156" y="320" width="134" height="27" rx="5" fill="#e8f1fb" stroke="#1e4d82" stroke-width="1.4"/>
-      <text x="223" y="338" font-size="12" font-weight="700" fill="#163963" text-anchor="middle">17 · LEFT</text>
+      <text x="223" y="337.5" font-size="11.2" font-weight="700" fill="#163963" text-anchor="middle">17 · LEFT</text>
 
       <!-- Row 10 -->
       <rect x="12" y="352" width="134" height="27" rx="5" fill="#e8f1fb" stroke="#1e4d82" stroke-width="1.4"/>
-      <text x="79" y="370" font-size="12" font-weight="700" fill="#163963" text-anchor="middle">20 · UP</text>
+      <text x="79" y="369.5" font-size="11.2" font-weight="700" fill="#163963" text-anchor="middle">20 · UP</text>
       <rect x="156" y="352" width="134" height="27" rx="5" fill="#e8f1fb" stroke="#1e4d82" stroke-width="1.4"/>
-      <text x="223" y="370" font-size="12" font-weight="700" fill="#163963" text-anchor="middle">19 · DOWN</text>
+      <text x="223" y="369.5" font-size="11.2" font-weight="700" fill="#163963" text-anchor="middle">19 · DOWN</text>
 
-      <text x="151" y="400" font-size="11.5" fill="#355161" text-anchor="middle">Odd &amp; even columns swap · same pin IDs</text>
+      <text x="151" y="400" font-size="11" fill="#355161" text-anchor="middle">Odd &amp; even columns swap · same pin IDs</text>
     </g>
 
     <!-- Legend strip -->
-    <g transform="translate(20, 594)" font-size="11.5" font-weight="700">
-      <rect x="0" y="0" width="136" height="24" rx="5" fill="#fde4e7" stroke="#a62639" stroke-width="1.4"/>
-      <text x="68" y="16" fill="#851c2c" text-anchor="middle">+5V VCC (Reserved)</text>
-      <rect x="146" y="0" width="108" height="24" rx="5" fill="#e8eef3" stroke="#436070" stroke-width="1.4"/>
-      <text x="200" y="16" fill="#183646" text-anchor="middle">GND (3, 4, 9)</text>
-      <rect x="264" y="0" width="126" height="24" rx="5" fill="#e6f5f2" stroke="#0d6b5f" stroke-width="1.4"/>
-      <text x="327" y="16" fill="#0b4a42" text-anchor="middle">Actions (1P–4K)</text>
-      <rect x="400" y="0" width="118" height="24" rx="5" fill="#fff5e3" stroke="#9c5308" stroke-width="1.4"/>
+    <g transform="translate(20, 594)" font-size="10.8" font-weight="700">
+      <rect x="0" y="0" width="142" height="24" rx="5" fill="#fde4e7" stroke="#a62639" stroke-width="1.4"/>
+      <text x="71" y="16" fill="#851c2c" text-anchor="middle">+5V VCC (Reserved)</text>
+      <rect x="151" y="0" width="106" height="24" rx="5" fill="#e8eef3" stroke="#436070" stroke-width="1.4"/>
+      <text x="204" y="16" fill="#183646" text-anchor="middle">GND (3, 4, 9)</text>
+      <rect x="266" y="0" width="124" height="24" rx="5" fill="#e6f5f2" stroke="#0d6b5f" stroke-width="1.4"/>
+      <text x="328" y="16" fill="#0b4a42" text-anchor="middle">Actions (1P–4K)</text>
+      <rect x="399" y="0" width="120" height="24" rx="5" fill="#fff5e3" stroke="#9c5308" stroke-width="1.4"/>
       <text x="459" y="16" fill="#733900" text-anchor="middle">Options (14–16)</text>
       <rect x="528" y="0" width="112" height="24" rx="5" fill="#e8f1fb" stroke="#1e4d82" stroke-width="1.4"/>
       <text x="584" y="16" fill="#163963" text-anchor="middle">Dirs (17–20)</text>
@@ -209,12 +209,12 @@
     <!-- Numbering convention & screw-terminal callout -->
     <g transform="translate(20, 628)">
       <rect width="640" height="84" rx="10" fill="#fff8ea" stroke="#a45305" stroke-width="1.8"/>
-      <text x="16" y="23" font-size="12" font-weight="700" fill="#7d3a00">Pin numbering: Brook/OSC = Pins 1–2 (+5V VCC) · Focus Attack guide = Pins 19–20 (+5V VCC).</text>
-      <text x="16" y="45" font-size="12" fill="#183646">Confirm the +5V / empty key on the physical PCB. Never connect switches or GND to +5V VCC.</text>
-      <text x="16" y="67" font-size="11.5" fill="#355161">4-pin JST PH (2.0 mm): 1 GND · 2 TP · 3 R3 · 4 L3. Match screw terminals directly to PCB silkscreen.</text>
+      <text x="16" y="24" font-size="11" font-weight="700" fill="#7d3a00">Pin numbering: Brook/OSC = Pins 1–2 (+5V VCC) · Focus Attack = Pins 19–20 (+5V VCC).</text>
+      <text x="16" y="46" font-size="11.2" fill="#183646">Confirm the +5V / empty key on the physical PCB. Never connect switches or GND to +5V VCC.</text>
+      <text x="16" y="68" font-size="11" fill="#355161">4-pin JST PH (2.0 mm): 1 GND · 2 TP · 3 R3 · 4 L3. Gen-5X &amp; Gen-5W pinouts unverified until inspected.</text>
     </g>
 
     <!-- Footer disclaimer -->
-    <text x="340" y="732" font-size="12" font-weight="600" fill="#436070" text-anchor="middle">Conceptual wiring reference — confirm silkscreen on physical PCB; not a qualified drilling template.</text>
+    <text x="340" y="732" font-size="11" font-weight="600" fill="#436070" text-anchor="middle">Conceptual wiring schematic — match screw terminals to silkscreen; not a drilling template.</text>
   </g>
 </svg>
