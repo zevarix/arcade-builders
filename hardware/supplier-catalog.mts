@@ -1,4 +1,3 @@
-import { hardwareCatalog } from './catalog.mts';
 import { controlEvidence, controlParts, controlVariants } from './american-parts.mts';
 import { brookEvidence, brookParts, brookVariants } from './brook-encoders.mts';
 import { bundleEvidence, bundleParts, bundleVariants, curatedOffers } from './supplier-offers.mts';
@@ -125,18 +124,13 @@ export const baseOffers: readonly SupplierOffer[] = [
   },
 ];
 
-const knownCatalogProfileIds = new Set(hardwareCatalog.profiles.map((profile) => profile.id));
-
-export const supplierCatalogDataset: SupplierCatalogDataset = validateSupplierDataset(
-  {
-    version: 1,
-    evidence: [...baseEvidence, ...controlEvidence, ...brookEvidence, ...bundleEvidence],
-    parts: [...baseParts, ...controlParts, ...brookParts, ...bundleParts],
-    variants: [...baseVariants, ...controlVariants, ...brookVariants, ...bundleVariants],
-    offers: [...baseOffers, ...curatedOffers],
-  },
-  knownCatalogProfileIds,
-);
+export const supplierCatalogDataset: SupplierCatalogDataset = validateSupplierDataset({
+  version: 1,
+  evidence: [...baseEvidence, ...controlEvidence, ...brookEvidence, ...bundleEvidence],
+  parts: [...baseParts, ...controlParts, ...brookParts, ...bundleParts],
+  variants: [...baseVariants, ...controlVariants, ...brookVariants, ...bundleVariants],
+  offers: [...baseOffers, ...curatedOffers],
+});
 
 export const supplierCatalog: SupplierCatalogIndex =
   createSupplierCatalogIndex(supplierCatalogDataset);

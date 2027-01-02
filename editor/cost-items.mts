@@ -1,4 +1,5 @@
 import { reconcileHardware } from './controller-hardware-model.mjs';
+import { reconcileEncoderBudgetLines } from './harness-reconcile.mjs';
 import { harnessCosts } from './auto-wire-cost.mjs';
 import { outlineCosts } from './outline-cost.mjs';
 import { cabinetGeometry, customLayer } from './cabinet-geometry.mjs';
@@ -949,6 +950,7 @@ export function costItems(project: ArtProject, scope: Scope): CostItem[] {
   ];
   if (cabinet?.electronics)
     includeElectronics(rows, cabinet, w, leads ?? [], referenced, estimates);
-  reconcileHardware(project, rows, scope);
+  if (scope === 'combined') reconcileHardware(project, rows);
+  reconcileEncoderBudgetLines(project, rows, scope);
   return rows;
 }

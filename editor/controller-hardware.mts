@@ -349,6 +349,8 @@ function switches(
   return block;
 }
 
+const latest = new WeakMap<HTMLElement, ArtProject>();
+
 export function controllerHardware(
   project: ArtProject,
   unit: Unit,
@@ -356,6 +358,8 @@ export function controllerHardware(
   save: (w: Wiring) => void,
   cursor: { contact: string },
 ): void {
+  latest.set(root, project);
+  const live = () => latest.get(root) ?? project;
   const w = project.wiring ?? { boards: [], links: [] };
   const positions = hardwarePositions(project);
   const grid = node('div', 'ch-grid');
@@ -387,22 +391,45 @@ export function controllerHardware(
   const panels = wirePanels(project).sort(
     (a, b) => Number(a.id === 'controller') - Number(b.id === 'controller'),
   );
+  const notice = node('p', 'ch-hold');
+  notice.id = 'ch-tool-status';
+  notice.role = 'status';
+  notice.hidden = true;
+  const fail = (label: string, err: unknown) => {
+    if (!root.isConnected || live() !== project) return;
+    notice.textContent = `Could not open ${label}: ${err instanceof Error && err.message ? err.message : 'Try again.'}`;
+    notice.hidden = false;
+  };
   const catalog = button('Browse encoders & harnesses', () => {
+    notice.hidden = true;
     void import('./catalog-browser.mjs')
       .then(({ openCatalogBrowser }) =>
-        openCatalogBrowser({ category: 'encoder', trigger: catalog }),
+        catalog.isConnected && root.isConnected && live() === project
+          ? openCatalogBrowser({ category: 'encoder', trigger: catalog })
+          : undefined,
       )
-      .catch(() => undefined);
+      .catch((err: unknown) => fail('Catalog Browser', err));
   });
   catalog.id = 'ch-catalog';
   const encoderStudio = button(
     'Encoder & harness…',
     () => {
+      notice.hidden = true;
       void import('./encoder-studio.mjs')
         .then(({ openEncoderStudio }) =>
-          openEncoderStudio(() => project, save, unit, panels[0]?.id ?? '', encoderStudio),
+          encoderStudio.isConnected && root.isConnected && live() === project
+            ? openEncoderStudio(
+                live,
+                (next) => {
+                  if (root.isConnected && live() === project) save(next);
+                },
+                unit,
+                panels[0]?.id ?? '',
+                encoderStudio,
+              )
+            : undefined,
         )
-        .catch(() => undefined);
+        .catch((err: unknown) => fail('Encoder & Harness Studio', err));
     },
     'primary',
   );
@@ -417,6 +444,7 @@ export function controllerHardware(
       'Link only the boards you can identify. Edit the USB path in Electronics. Check actual pin order, connector fit and service travel before installation.',
     ),
     tools,
+    notice,
     grid,
     orphan,
     switches(root, cursor, panels, w, save, project, unit),

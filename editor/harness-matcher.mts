@@ -325,7 +325,9 @@ export function derivePanelTerminalRequirements(
       const trimmed = value?.trim();
       return trimmed && trimmed.length > 0 ? trimmed : undefined;
     };
-    const explicitRef = nonEmpty(overrides?.[part.id]) ?? nonEmpty(part.catalogVariantId);
+    const overrideRef =
+      overrides && Object.hasOwn(overrides, part.id) ? overrides[part.id] : undefined;
+    const explicitRef = nonEmpty(overrideRef) ?? nonEmpty(part.catalogVariantId);
     const profileRef = nonEmpty(part.hardwareProfileId);
     const matingNotes: string[] = [];
     const unknowns: string[] = [];
@@ -1749,7 +1751,7 @@ export function evaluateHarnessCombination(
     if (context?.internalUsbCableIncluded !== true) {
       addBudget(
         budgetLines,
-        'usb:internal-cable',
+        `usb:internal-cable:${encoder.usbPortType}`,
         null,
         internalCableDesc,
         1,

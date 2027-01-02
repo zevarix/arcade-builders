@@ -30,11 +30,19 @@ import {
   deriveGroupTerminalRequirements,
   groupEnclosureContext,
   proposeCatalogWiring,
+  type CatalogWiringProposal,
   type CatalogWiringSelection,
 } from './harness-reconcile.mjs';
 import { button, node } from './legend-elements.mjs';
 import { measurements, type Unit } from './plan-document.mjs';
-import { emptyWiring, wirePanels, type Wiring } from './wire-model.mjs';
+import { emptyWiring, isDormantTarget, wirePanels, type Wiring } from './wire-model.mjs';
+
+const HARD_GLOBAL_BLOCKERS = new Set([
+  'MINI_BREAKOUT_REQUIRED',
+  'ENCODER_HEADER_MISSING',
+  'DUPLICATE_HEADER_CONFLICT',
+  'CROSS_PLAYER_GROUND_FORBIDDEN',
+]);
 
 const PLATFORMS: readonly (readonly [string, string])[] = [
   ['ps5', 'PlayStation 5'],
@@ -125,9 +133,18 @@ function makeTable(
   return wrap;
 }
 
+function groupBoardSlug(groupId: string): string {
+  const clean = groupId
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '');
+  return 'enc-' + (clean || 'station').slice(0, 72);
+}
+
 function initialGroupState(
   project: ArtProject,
   group: WireGroup,
+  playerCount: number,
 ): {
   profileId: EncoderProfileId;
   harnessIds: Set<HarnessOptionId>;
@@ -140,15 +157,7 @@ function initialGroupState(
   const boardId = groupLinks[0]?.board;
   const board =
     wiring.boards.find((b) => b.id === boardId) ??
-    wiring.boards.find(
-      (b) =>
-        b.id ===
-        'enc-' +
-          group.id
-            .toLowerCase()
-            .replace(/[^a-z0-9]+/g, '-')
-            .slice(0, 72),
-    );
+    wiring.boards.find((b) => b.id === groupBoardSlug(group.id));
   const profileId: EncoderProfileId = board ? detectEncoderProfileId(board) : 'brook-gen5-full';
   const meta = board ? getEncoderCatalogMeta(board) : undefined;
   const savedOpts: HarnessOptionId[] = [];
@@ -163,6 +172,7 @@ function initialGroupState(
     const recs = recommendHarnesses(profileId, reqs, {
       ...(group.panel.width !== null ? { panelWidthIn: group.panel.width } : {}),
       ...(group.panel.depth !== null ? { panelDepthIn: group.panel.depth } : {}),
+      playerCount,
     });
     const top = recs[0];
     if (top) savedOpts.push(...top.options);
@@ -193,17 +203,30 @@ export async function openEncoderStudio(
   panelId = '',
   trigger?: HTMLElement | null,
 ): Promise<void> {
+  const opened = current();
   stylesPromise ??= loadStyles('./encoder-studio.css').catch((err: unknown) => {
     stylesPromise = undefined;
     throw err;
   });
   await stylesPromise;
-  if (document.getElementById('encoder-studio')) return;
+  if (
+    current() !== opened ||
+    (trigger && !trigger.isConnected) ||
+    document.getElementById('encoder-studio')
+  ) {
+    return;
+  }
 
-  const project = current();
+  const project = opened;
   const panels = wirePanels(project);
   const groups = wireGroups(panels);
   if (!groups.length) return;
+
+  const dockCount = groups.filter(
+    (g) => g.panel.id.startsWith('dock:') || !!g.panel.removalCable,
+  ).length;
+  const playerDeckCount = groups.filter((g) => g.panel.id.startsWith('players:')).length;
+  const playerCount = Math.max(1, dockCount || playerDeckCount || 1);
 
   const defaultGroup =
     groups.find((g) => g.id === panelId || g.panel.id === panelId) ??
@@ -212,7 +235,7 @@ export async function openEncoderStudio(
   if (!defaultGroup) return;
 
   let activeGroup: WireGroup = defaultGroup;
-  let state = initialGroupState(project, activeGroup);
+  let state = initialGroupState(project, activeGroup, playerCount);
   let orientation: TerminalOrientation = 'front';
   let targetPlatform = 'ps5';
   let multiStickRole: MultiStickRole = 'single-stick';
@@ -321,6 +344,7 @@ export async function openEncoderStudio(
     const top = recommendHarnesses(state.profileId, reqs, {
       ...(activeGroup.panel.width !== null ? { panelWidthIn: activeGroup.panel.width } : {}),
       ...(activeGroup.panel.depth !== null ? { panelDepthIn: activeGroup.panel.depth } : {}),
+      playerCount,
     })[0];
     if (!top) return;
     state.harnessIds = new Set(top.options);
@@ -335,13 +359,27 @@ export async function openEncoderStudio(
   previewStatus.id = 'es-preview-status';
   previewStatus.role = 'status';
   const previewBody = node('div', 'es-stack');
+  const footerNote = node('p', '', 'Cancel makes zero changes. Apply commits to the undo history.');
+  footerNote.id = 'es-apply-note';
   const cancelBtn = button('Cancel', () => dialog.close());
   cancelBtn.id = 'es-cancel';
-  let latestProposal = buildSelectionProposal();
+  let latestProposal: CatalogWiringProposal | undefined;
+  let applyBlockedReason = '';
   const applyBtn = button(
     'Apply wiring',
     () => {
-      if (latestProposal.changedCount === 0) return;
+      if (!latestProposal || latestProposal.changedCount === 0 || applyBlockedReason) return;
+      if (current() !== opened) {
+        const msg = 'Project changed while Encoder & Harness Studio was open; reopen to apply.';
+        previewStatus.textContent = msg;
+        const feedback = document.getElementById('art-message');
+        if (feedback) {
+          feedback.textContent = msg;
+          feedback.classList.add('problem');
+        }
+        dialog.close();
+        return;
+      }
       save(latestProposal.nextWiring);
       dialog.close();
     },
@@ -382,15 +420,23 @@ export async function openEncoderStudio(
     const harnessEval = proposal.harnessEvaluations[activeGroup.id];
     const platCheck = proposal.platformChecks[activeGroup.id];
     const profile = encoderProfiles[state.profileId];
-    const inspection = inspectEncoderTerminals(state.profileId, orientation);
     const m = measurements(unit);
 
-    // 1. Station summary.
+    // 1. Station summary & live board lookup.
     const existingWiring = project.wiring ?? emptyWiring();
     const targetSet = new Set(activeGroup.targets.map((t) => t.id));
     const groupLinks = existingWiring.links.filter((l) => targetSet.has(l.target));
     const lockedCount = groupLinks.filter((l) => isLocked(l)).length;
-    const curBoard = existingWiring.boards.find((b) => b.id === groupLinks[0]?.board);
+    const curBoard =
+      existingWiring.boards.find((b) => b.id === groupLinks[0]?.board) ??
+      existingWiring.boards.find((b) => b.id === groupBoardSlug(activeGroup.id));
+    const liveBoard =
+      curBoard && detectEncoderProfileId(curBoard) === state.profileId ? curBoard : undefined;
+    const inspection = inspectEncoderTerminals(
+      liveBoard ?? state.profileId,
+      orientation,
+      liveBoard ? groupLinks : [],
+    );
     stationInfo.replaceChildren(
       node(
         'p',
@@ -417,8 +463,10 @@ export async function openEncoderStudio(
     const encFragments: HTMLElement[] = [node('div', 'es-row', '')];
     encFragments[0]?.append(
       badge(
-        profile.hasVerifiedPinout ? 'Verified pinout' : 'Unverified pinout — holds unlocked leads',
-        profile.hasVerifiedPinout ? 'ok' : 'warn',
+        inspection.hasVerifiedPinout
+          ? 'Verified pinout'
+          : 'Unverified pinout — holds unlocked leads',
+        inspection.hasVerifiedPinout ? 'ok' : 'warn',
       ),
       badge(`Form factor: ${profile.formFactor}`, 'info'),
       badge(
@@ -523,6 +571,7 @@ export async function openEncoderStudio(
     const recs = recommendHarnesses(state.profileId, reqs, {
       ...(activeGroup.panel.width !== null ? { panelWidthIn: activeGroup.panel.width } : {}),
       ...(activeGroup.panel.depth !== null ? { panelDepthIn: activeGroup.panel.depth } : {}),
+      playerCount,
     });
     const topRec = recs[0];
     recommendSummary.textContent = topRec
@@ -748,11 +797,65 @@ export async function openEncoderStudio(
     traceSec.replaceChildren(...traceNodes);
 
     // 6. Wiring preview diff & Apply guard.
-    previewStatus.textContent =
-      proposal.changedCount === 0
+    const hardBlockerCodes = [
+      ...new Set(
+        (harnessEval?.issues ?? [])
+          .filter((i) => i.severity === 'blocker' && HARD_GLOBAL_BLOCKERS.has(i.code))
+          .map((i) => i.code),
+      ),
+    ];
+    const trimmedPlug = state.plugPrefix.trim();
+    const invalidPlug = trimmedPlug.length > 48 || /[\p{Cc}\u2028\u2029]/u.test(trimmedPlug);
+    const isActiveDock =
+      activeGroup.panel.id.startsWith('dock:') || !!activeGroup.panel.removalCable;
+    const siblingDockPlugs = new Set<string>();
+    if (isActiveDock) {
+      const siblingDockTargets = new Set(
+        groups
+          .filter(
+            (g) =>
+              g.id !== activeGroup.id && (g.panel.id.startsWith('dock:') || !!g.panel.removalCable),
+          )
+          .flatMap((g) => g.targets.map((t) => t.id)),
+      );
+      for (const l of existingWiring.links) {
+        if (
+          !isDormantTarget(l.target, panels) &&
+          siblingDockTargets.has(l.target) &&
+          l.plug.trim()
+        ) {
+          siblingDockPlugs.add(l.plug.trim().toUpperCase());
+        }
+      }
+    }
+    const duplicateDockPlug =
+      isActiveDock && trimmedPlug.length > 0 && siblingDockPlugs.has(trimmedPlug.toUpperCase());
+    const plugHold = proposal.holds.find((h) =>
+      /Plug label must be single-line|distinct plug label/i.test(h),
+    );
+    const blockReasons: string[] = [];
+    if (hardBlockerCodes.length) {
+      blockReasons.push(`resolve compatibility blocker(s) (${hardBlockerCodes.join(', ')})`);
+    }
+    if (invalidPlug) {
+      blockReasons.push('use a single-line plug prefix up to 48 characters');
+    } else if (duplicateDockPlug) {
+      blockReasons.push(
+        `use a distinct plug prefix ("${trimmedPlug}" is already used by a sibling station)`,
+      );
+    } else if (plugHold) {
+      blockReasons.push(plugHold);
+    }
+    applyBlockedReason = blockReasons.length ? `Apply blocked — ${blockReasons.join('; ')}.` : '';
+
+    previewStatus.textContent = applyBlockedReason
+      ? `${applyBlockedReason} (${proposal.holds.length} hold(s))`
+      : proposal.changedCount === 0
         ? `No wiring changes · ${proposal.preservedLocked.length} locked · ${proposal.holds.length} hold(s)`
         : `${proposal.boardChanges.length} board change(s) · ${proposal.added.length} added · ${proposal.updated.length} updated · ${proposal.preservedLocked.length} locked · ${proposal.holds.length} hold(s)`;
-    applyBtn.disabled = proposal.changedCount === 0;
+    footerNote.textContent =
+      applyBlockedReason || 'Cancel makes zero changes. Apply commits to the undo history.';
+    applyBtn.disabled = Boolean(applyBlockedReason) || proposal.changedCount === 0;
 
     const pNodes: HTMLElement[] = [];
     if (proposal.holds.length) {
@@ -801,7 +904,7 @@ export async function openEncoderStudio(
     const next = groups.find((g) => g.id === stationSelect.value);
     if (!next) return;
     activeGroup = next;
-    state = initialGroupState(project, activeGroup);
+    state = initialGroupState(project, activeGroup, playerCount);
     render();
   };
   profileSelect.onchange = () => {
@@ -854,10 +957,7 @@ export async function openEncoderStudio(
   previewSec.append(node('h2', '', '6. Preview changes by wire ID'), previewStatus, previewBody);
   const footerBtns = node('div', 'es-row');
   footerBtns.append(cancelBtn, applyBtn);
-  footer.append(
-    node('p', '', 'Cancel makes zero changes. Apply commits to the undo history.'),
-    footerBtns,
-  );
+  footer.append(footerNote, footerBtns);
 
   body.append(stationSec, encoderSec, harnessSec, placementSec, traceSec, previewSec, footer);
   dialog.append(eyebrow, title, body);

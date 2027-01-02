@@ -212,9 +212,19 @@ void test('opens from Wiring Studio and Controller Hardware, verifies preview/ca
     await dialog.waitFor();
     await page.selectOption('#es-profile', 'brook-gen5-full');
     await page.check('#es-opt-brook-fighting-board-cable');
+    // Selecting two 20-pin harnesses triggers DUPLICATE_HEADER_CONFLICT and disables Apply.
+    await page.check('#es-opt-fa-ufb20pin-harness');
+    assert.equal(
+      await page.locator('#es-apply').isDisabled(),
+      true,
+      'Apply must be disabled while DUPLICATE_HEADER_CONFLICT blocker is active',
+    );
+    assert.match(await page.locator('#es-preview-status').innerText(), /DUPLICATE_HEADER_CONFLICT/);
+    await page.uncheck('#es-opt-fa-ufb20pin-harness');
     await page.check('#es-opt-neutrik-nausb-w-ab');
     await page.fill('#es-plug-prefix', 'CTRL-J20');
     await page.locator('#es-preview-diff').waitFor();
+    assert.equal(await page.locator('#es-apply').isDisabled(), false);
     await page.click('#es-apply');
     await dialog.waitFor({ state: 'detached' });
 
@@ -235,8 +245,75 @@ void test('opens from Wiring Studio and Controller Hardware, verifies preview/ca
     await dialog.waitFor();
     assert.match(await page.locator('#es-preview-status').innerText(), /No wiring changes/);
     assert.equal(await page.locator('#es-apply').isDisabled(), true);
-    await page.keyboard.press('Escape');
+
+    // Stale-project protection on Apply: if project changes while modal is open, Apply refuses to overwrite!
+    await page.fill('#es-plug-prefix', 'STALE-CHECK');
+    assert.equal(await page.locator('#es-apply').isDisabled(), false);
+    await page.evaluate(() => {
+      (document.getElementById('wire-undo') as HTMLButtonElement | null)?.click();
+    });
+    await page.click('#es-apply');
     await dialog.waitFor({ state: 'detached' });
+    await page
+      .locator('#art-message')
+      .filter({
+        hasText: 'Project changed while Encoder & Harness Studio was open; reopen to apply.',
+      })
+      .waitFor();
+    const afterStaleApply = await readCurrentProject(page);
+    assert.equal(
+      afterStaleApply.wiring?.boards.length ?? 0,
+      0,
+      'Stale Apply must never overwrite a newer project revision',
+    );
+    assert.equal(afterStaleApply.wiring?.links.length ?? 0, 0);
+
+    // Restore the applied wiring via Redo so Undo/Redo parity and persistence checks continue cleanly.
+    await page.click('#wire-redo');
+    const restoredAfterStale = await readCurrentProject(page);
+    assert.equal(restoredAfterStale.wiring?.boards.length, 1);
+
+    // Stale-project protection on async load: changing project while encoder-studio.css loads aborts opening.
+    const stalePage = await openFresh(1440, 900);
+    await studioChoice(stalePage, 'Wiring');
+    await stalePage.locator('#wire-tab-encoders').waitFor();
+    await stalePage.click('#wire-tab-encoders');
+    await stalePage.locator('#wire-pico').waitFor();
+    let signalCssRequested: (() => void) | undefined;
+    let releaseCss: (() => void) | undefined;
+    let signalCssContinued: (() => void) | undefined;
+    const cssRequested = new Promise<void>((resolve) => {
+      signalCssRequested = resolve;
+    });
+    const cssGate = new Promise<void>((resolve) => {
+      releaseCss = resolve;
+    });
+    const cssContinued = new Promise<void>((resolve) => {
+      signalCssContinued = resolve;
+    });
+    await stalePage.route('**/encoder-studio.css', async (route) => {
+      signalCssRequested?.();
+      await cssGate;
+      await route.continue();
+      signalCssContinued?.();
+    });
+    await stalePage.click('#wire-encoder-studio');
+    await cssRequested;
+    await stalePage.click('#wire-pico');
+    releaseCss?.();
+    await cssContinued;
+    await stalePage.unroute('**/encoder-studio.css');
+    await stalePage.waitForFunction(() =>
+      [...document.querySelectorAll('link[rel="stylesheet"]')].some((el) =>
+        (el.getAttribute('href') ?? '').includes('encoder-studio.css'),
+      ),
+    );
+    await stalePage.evaluate(() => new Promise((resolve) => setTimeout(resolve, 60)));
+    assert.equal(
+      await stalePage.locator('#encoder-studio').count(),
+      0,
+      'Stale modal must not open if project changed during async style load',
+    );
 
     // Undo -> reverts applied wiring; Redo -> restores applied wiring!
     await page.click('#wire-undo');
@@ -380,14 +457,32 @@ void test('configures matched Brook and mixed Brook/Pico twin-stick dock, single
     await page.check('#es-opt-brook-fighting-board-cable');
     assert.match(await page.locator('#es-preview-status').innerText(), /added/i);
 
-    // Switch P2 to Pico R3: Brook 20-pin cable immediately triggers ENCODER_HEADER_MISSING blocker!
+    // Switch P2 to Pico R3: Brook 20-pin cable immediately triggers ENCODER_HEADER_MISSING blocker and disables Apply!
     await page.selectOption('#es-profile', 'gp2040-pico-r3');
     await page.locator('#es-harness-blockers').waitFor();
     assert.match(await page.locator('#es-harness-blockers').innerText(), /ENCODER_HEADER_MISSING/);
-    // Click "Apply top recommendation" -> switches cleanly to discrete leads with zero blockers!
+    assert.equal(
+      await page.locator('#es-apply').isDisabled(),
+      true,
+      'Apply must be disabled while ENCODER_HEADER_MISSING blocker is active',
+    );
+    assert.match(await page.locator('#es-preview-status').innerText(), /ENCODER_HEADER_MISSING/);
+    assert.match(await page.locator('#es-apply-note').innerText(), /ENCODER_HEADER_MISSING/);
+    // Click "Apply top recommendation" -> switches cleanly to discrete leads with zero blockers and re-enables Apply!
     await page.click('#es-recommend-btn');
     assert.equal(await page.locator('#es-harness-blockers').count(), 0);
+    assert.equal(await page.locator('#es-apply').isDisabled(), false);
+    await page.check('#es-opt-neutrik-nausb-w-ab');
+    // Duplicate dock plug prefix matching P1 disables Apply until a distinct prefix is entered!
+    await page.fill('#es-plug-prefix', 'P1-BROOK');
+    assert.equal(
+      await page.locator('#es-apply').isDisabled(),
+      true,
+      'Apply must be disabled when dock plug prefix duplicates a sibling station',
+    );
+    assert.match(await page.locator('#es-preview-status').innerText(), /distinct plug prefix/i);
     await page.fill('#es-plug-prefix', 'P2-PICO');
+    assert.equal(await page.locator('#es-apply').isDisabled(), false);
     await page.click('#es-apply');
     await dialog.waitFor({ state: 'detached' });
 
@@ -397,10 +492,12 @@ void test('configures matched Brook and mixed Brook/Pico twin-stick dock, single
     const metaIds = (mixed.wiring?.boards ?? []).map((b) => getEncoderCatalogMeta(b)?.variantId);
     assert.deepEqual(metaIds.sort(), ['brook-gen5-full', 'gp2040-pico-r3']);
 
-    // Budget Studio: single-counted Brook harness + discrete Pico leads (no double counting!).
+    // Budget Studio: single-counted Brook harness + discrete Pico leads + distinct USB-B vs Micro-B internal cables!
     await studioChoice(page, 'Budget');
     await page.locator('#cost-stage').waitFor();
     await page.locator('[data-item="catalog:harness:brook-fighting-board-cable"]').waitFor();
+    await page.locator('[data-item="catalog:usb:internal-cable:usb-b"]').waitFor();
+    await page.locator('[data-item="catalog:usb:internal-cable:usb-micro-b"]').waitFor();
     await page.locator('[data-item="wiring:ends"]').waitFor();
 
     // Cabinet -> 3D Assembly & Wiring trace renders cleanly with zero errors!

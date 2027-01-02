@@ -57,7 +57,15 @@ export function wireReconciliationRevision(project: ArtProject): string {
     costRevision(project),
     ...(wiring
       ? [
-          wiring.boards.map((b) => [b.id, b.name, b.revision, b.firmware, b.source, b.mount]),
+          wiring.boards.map((b) => [
+            b.id,
+            b.name,
+            b.revision,
+            b.firmware,
+            b.source,
+            b.mount,
+            ...(b.meta ? [b.meta] : []),
+          ]),
           wiring.links.map((l) => [
             l.id,
             l.tag,
@@ -191,15 +199,19 @@ export function reconcileWiringById(project: ArtProject, unit: Unit = 'in'): Wir
   );
   const endsRow = costs.find((item) => item.id === 'wiring:ends');
   const wireRow = costs.find((item) => item.id === 'wiring:wire');
+  const eq = endsRow?.quantity ?? null;
+  const wq = wireRow?.quantity ?? null;
+  const premade = costs.some((item) => item.id.startsWith('catalog:harness:'));
   if (scopedLinks.length) {
+    const maxEnds = scopedLinks.length * 2;
     if (!endsRow) {
-      globalMismatches.push('Budget is missing wiring:ends row for active wires.');
-    } else if (endsRow.quantity !== scopedLinks.length * 2) {
+      if (!premade) globalMismatches.push('Budget is missing wiring:ends row for active wires.');
+    } else if (premade ? eq === null || eq < 0 || eq > maxEnds : eq !== maxEnds) {
       globalMismatches.push(
         'Budget terminations (' +
-          String(endsRow.quantity) +
+          String(eq) +
           ') do not match 2 × scoped wires (' +
-          String(scopedLinks.length * 2) +
+          String(maxEnds) +
           ').',
       );
     }
@@ -216,15 +228,17 @@ export function reconcileWiringById(project: ArtProject, unit: Unit = 'in'): Wir
     }
     const expectedFeet = unknown ? null : expectedInches / 12;
     if (!wireRow) {
-      globalMismatches.push('Budget is missing wiring:wire row for active wires.');
+      if (!premade) globalMismatches.push('Budget is missing wiring:wire row for active wires.');
     } else if (
-      expectedFeet === null
-        ? wireRow.quantity !== null
-        : wireRow.quantity === null || Math.abs(wireRow.quantity - expectedFeet) > 1e-6
+      premade
+        ? wq !== null && (wq < 0 || (expectedFeet !== null && wq > expectedFeet + 1e-6))
+        : expectedFeet === null
+          ? wq !== null
+          : wq === null || Math.abs(wq - expectedFeet) > 1e-6
     ) {
       globalMismatches.push(
         'Budget wire feet (' +
-          String(wireRow.quantity) +
+          String(wq) +
           ') does not match expected (' +
           String(expectedFeet) +
           ').',
@@ -236,8 +250,8 @@ export function reconcileWiringById(project: ArtProject, unit: Unit = 'in'): Wir
     costRevision: rev,
     wiringRevision: wireRev,
     wireCount: activeLinks.length,
-    terminationEnds: typeof endsRow?.quantity === 'number' ? endsRow.quantity : 0,
-    wireFeet: typeof wireRow?.quantity === 'number' ? wireRow.quantity : null,
+    terminationEnds: eq ?? 0,
+    wireFeet: wq,
     rows,
     mismatches: globalMismatches,
     allConsistent: globalMismatches.length === 0,

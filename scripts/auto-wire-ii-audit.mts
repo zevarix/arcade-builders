@@ -13,6 +13,7 @@ import {
   validateProject,
   type ArtProject,
 } from '../.build/editor/editor/art-model.mjs';
+import { autoElectronics } from '../.build/editor/editor/auto-electronics.mjs';
 import {
   summarizeHoldCategories,
   wireHoldCategories,
@@ -28,6 +29,7 @@ import { reconcileWiringById } from '../.build/editor/editor/auto-wire-reconcile
 import { cabinetGeometry, geometryChange } from '../.build/editor/editor/cabinet-geometry.mjs';
 import type { Cabinet } from '../.build/editor/editor/cabinet-model.mjs';
 import { inspectCorners } from '../.build/editor/editor/corner-geometry.mjs';
+import { costItems } from '../.build/editor/editor/cost-items.mjs';
 import {
   addDockConfiguration,
   ensureConfigurations,
@@ -35,6 +37,7 @@ import {
 import { bindSlot, pinEnclosure, sourceOf } from '../.build/editor/editor/dock-model.mjs';
 import { switchProjectConfiguration } from '../.build/editor/editor/dock-restore.mjs';
 import { buildDxfPackage } from '../.build/editor/editor/dxf-model.mjs';
+import { draftPlan, withElectronics } from '../.build/editor/editor/electronics-project.mjs';
 import type { InstalledPlan } from '../.build/editor/editor/enclosure-installed.mjs';
 import {
   validateMeasuredEnclosure,
@@ -55,6 +58,7 @@ import {
   type ControlMappingRequest,
   type EncoderProfileId,
 } from '../.build/editor/editor/encoder-profiles.mjs';
+import { verifyRemovalOrders } from '../.build/editor/editor/encoder-trace.mjs';
 import {
   FIGHT_STICK_REFERENCES,
   type FightStickArchetypeId,
@@ -67,6 +71,7 @@ import {
   type HarnessEvaluation,
   type PanelTerminalRequirement,
 } from '../.build/editor/editor/harness-matcher.mjs';
+import { proposeCatalogWiring } from '../.build/editor/editor/harness-reconcile.mjs';
 import { buildLegend } from '../.build/editor/editor/legend-builder.mjs';
 import { legends } from '../.build/editor/editor/legend-catalog.mjs';
 import { cutCorner } from '../.build/editor/editor/outline-math.mjs';
@@ -353,6 +358,38 @@ function installBoardsInEnclosure(enc: MeasuredEnclosure, boards: BoardPlacement
   };
 }
 
+function attachDockUsb(
+  project: ArtProject,
+  p1End: 'bPlug' | 'microPlug',
+  p2End: 'bPlug' | 'microPlug',
+  slackIn = 4,
+): ArtProject {
+  const cabinet = required(project.cabinet);
+  const wiring = required(project.wiring);
+  const { plan } = autoElectronics(cabinet, draftPlan(cabinet, wiring), wiring);
+  const p1BoardId = wiring.boards[0]?.id;
+  const p2BoardId = wiring.boards[1]?.id;
+  for (const [i, l] of plan.leads.entries()) {
+    if (l.kind !== 'usb') continue;
+    const to = plan.devices.find((d) => d.id === l.to);
+    const isP1Enc = to?.kind === 'encoder' && p1BoardId && to.part === 'encoder:' + p1BoardId;
+    const isP2Enc = to?.kind === 'encoder' && p2BoardId && to.part === 'encoder:' + p2BoardId;
+    l.usb = {
+      path: to?.kind === 'hub' ? 'hub' : to?.kind === 'encoder' ? 'detachable' : 'panel',
+      fromEnd: 'aPlug',
+      toEnd: isP1Enc ? p1End : isP2Enc ? p2End : 'bPlug',
+      data: 'data',
+      relief: 'both',
+    };
+    l.fromPort = 'Port ' + (i + 1);
+    l.toPort = 'Input';
+    l.connector = to?.kind === 'plug' ? 'Neutrik NAUSB-W' : 'USB data cable ' + (i + 1);
+    l.slack = slackIn;
+    l.cut = 14;
+  }
+  return { ...project, cabinet: withElectronics(cabinet, plan) };
+}
+
 async function auditDockCampaign3(
   legendId: string,
   title: string,
@@ -420,6 +457,122 @@ async function auditDockCampaign3(
     const rec = reconcileWiringById(project, 'in');
     assert.equal(rec.allConsistent, true, `${legendId} ${modeLabel}: ${rec.mismatches.join('; ')}`);
     assert.equal(rec.firmwareModified, false);
+
+    // End-to-end catalog premade-harness + Neutrik NAUSB-W reconciliation, distinct USB-B/Micro-B
+    // Budget rows, and simulated P1-first & P2-first removal orders via verifyRemovalOrders.
+    const baseDockProject: ArtProject = {
+      version: 1,
+      design: defaultDesign(),
+      cabinet,
+      artwork: emptyArtwork(),
+    };
+    const isMixed = p2Profile === 'gp2040-pico-r3';
+    const catalogSelections = [
+      {
+        groupId: p1Group.id,
+        profileId: p1Profile,
+        harnessIds: ['brook-fighting-board-cable'] as const,
+        usbPassThroughId: 'neutrik-nausb-w-ab',
+        playerLabel: 'Player 1',
+      },
+      {
+        groupId: p2Group.id,
+        profileId: p2Profile,
+        harnessIds: (isMixed ? ['discrete-leads'] : ['brook-fighting-board-cable']) as readonly (
+          'discrete-leads' | 'brook-fighting-board-cable'
+        )[],
+        usbPassThroughId: 'neutrik-nausb-w-ab',
+        playerLabel: 'Player 2',
+      },
+    ];
+    const catalogProp = proposeCatalogWiring(baseDockProject, catalogSelections);
+    assert.equal(
+      catalogProp.holds.length,
+      0,
+      `${legendId} ${modeLabel} catalog holds: ${catalogProp.holds.join('; ')}`,
+    );
+    assert.equal(catalogProp.firmwareModified, false);
+    assert.equal(catalogProp.nextWiring.boards.length, 2);
+
+    const wiredCatalog: ArtProject = await validateProject(
+      JSON.parse(JSON.stringify({ ...baseDockProject, wiring: catalogProp.nextWiring })),
+    );
+    const catalogRepeat = proposeCatalogWiring(wiredCatalog, catalogSelections);
+    assert.equal(catalogRepeat.changedCount, 0, `${legendId} ${modeLabel} catalog idempotency`);
+
+    const catalogRec = reconcileWiringById(wiredCatalog, 'in');
+    assert.equal(
+      catalogRec.allConsistent,
+      true,
+      `${legendId} ${modeLabel} catalog reconcile: ${catalogRec.mismatches.join('; ')}`,
+    );
+    assert.equal(catalogRec.firmwareModified, false);
+
+    const catalogCosts = costItems(wiredCatalog, 'combined');
+    const brookHarnessRow = required(
+      catalogCosts.find((r) => r.id === 'catalog:harness:brook-fighting-board-cable'),
+    );
+    const usbBCableRow = required(
+      catalogCosts.find((r) => r.id === 'catalog:usb:internal-cable:usb-b'),
+    );
+    const usbMicroBCableRow = catalogCosts.find(
+      (r) => r.id === 'catalog:usb:internal-cable:usb-micro-b',
+    );
+    assert.ok(usbBCableRow.name.includes('USB-A to USB-B'));
+    if (isMixed) {
+      assert.equal(brookHarnessRow.quantity, 1);
+      assert.equal(usbBCableRow.quantity, 1);
+      const microRow = required(usbMicroBCableRow);
+      assert.equal(microRow.quantity, 1);
+      assert.ok(microRow.name.includes('USB-A to USB Micro-B'));
+      const p2BoardId = required(catalogProp.nextWiring.boards[1]).id;
+      const p2LeadCount = catalogProp.nextWiring.links.filter((l) => l.board === p2BoardId).length;
+      assert.equal(
+        required(catalogCosts.find((r) => r.id === 'wiring:ends')).quantity,
+        2 * p2LeadCount,
+      );
+    } else {
+      assert.equal(brookHarnessRow.quantity, 2);
+      assert.equal(usbBCableRow.quantity, 2);
+      assert.equal(usbMicroBCableRow, undefined);
+      assert.equal(
+        catalogCosts.find((r) => r.id === 'wiring:wire'),
+        undefined,
+      );
+      assert.equal(
+        catalogCosts.find((r) => r.id === 'wiring:ends'),
+        undefined,
+      );
+      assert.equal(
+        catalogCosts.find((r) => r.id === 'wiring:plugs'),
+        undefined,
+      );
+    }
+
+    const wiredWithUsb = attachDockUsb(wiredCatalog, 'bPlug', isMixed ? 'microPlug' : 'bPlug', 4);
+    const usbRec = reconcileWiringById(wiredWithUsb, 'in');
+    assert.equal(
+      usbRec.allConsistent,
+      true,
+      `${legendId} ${modeLabel} USB reconcile: ${usbRec.mismatches.join('; ')}`,
+    );
+    const orders = verifyRemovalOrders(wiredWithUsb);
+    assert.equal(
+      orders.allIsolated,
+      true,
+      `${legendId} ${modeLabel} removal orders: ${orders.issues.join('; ')}`,
+    );
+    assert.equal(orders.zeroCrossPlayerGround, true);
+    assert.deepEqual(orders.issues, []);
+    assert.equal(orders.p1First.length, 2);
+    assert.equal(orders.p2First.length, 2);
+    for (const surviving of [required(orders.p1First[1]), required(orders.p2First[1])]) {
+      assert.ok(surviving.encoderId !== null);
+      assert.equal(surviving.siblingPreserved, true);
+      assert.equal(surviving.zeroCrossPlayerGround, true);
+      assert.deepEqual(surviving.issues, []);
+      assert.ok(surviving.usbDisconnect.hops.length >= 2);
+    }
 
     // Both removal orders preserve the surviving player's links byte-identically with zero conflicts.
     const p1Panel = required(dockPanels[0]);
@@ -653,7 +806,9 @@ async function auditDockCampaign3(
           `${title} (\`${legendId}\`)`,
           modeLabel,
           `${p1Res.links.length} + ${p2Res.links.length} (isolated)`,
-          'Independent edits & both removal orders byte-identical',
+          isMixed
+            ? 'Independent edits, simulated P1/P2 removal orders & distinct `usb-b`/`usb-micro-b` budget'
+            : 'Independent edits, simulated P1/P2 removal orders & single-counted premade harness',
           `${review0.volumeIds.length} + ${review1.volumeIds.length} volumes`,
           `Preserved (0 mismatches) · ${geometryCheckNote}`,
         ].join(' | ') +
@@ -1052,13 +1207,13 @@ function runNegativeBoundaryMatrix(sampleEnclosure: MeasuredEnclosure): string[]
     { groundReachVerified: true },
   );
   const brookCableLine = required(
-    neutrikBrook.budgetLines.find((l) => l.key === 'usb:internal-cable'),
+    neutrikBrook.budgetLines.find((l) => l.key === 'usb:internal-cable:usb-b'),
   );
   const picoCableLine = required(
-    neutrikPico.budgetLines.find((l) => l.key === 'usb:internal-cable'),
+    neutrikPico.budgetLines.find((l) => l.key === 'usb:internal-cable:usb-micro-b'),
   );
   const miniCableLine = required(
-    neutrikMini.budgetLines.find((l) => l.key === 'usb:internal-cable'),
+    neutrikMini.budgetLines.find((l) => l.key === 'usb:internal-cable:unknown'),
   );
   assert.ok(brookCableLine.label.includes('USB-A to USB-B'));
   assert.ok(picoCableLine.label.includes('USB-A to USB Micro-B'));
@@ -1069,7 +1224,7 @@ function runNegativeBoundaryMatrix(sampleEnclosure: MeasuredEnclosure): string[]
     ),
   );
   rows.push(
-    '| Neutrik NAUSB-W USB-B vs Micro-B | `neutrik-nausb-w-ab` on Brook full, Pico R3 & Gen-5 Mini | `USB-B` / `USB Micro-B` / `unverified` | Internal mating cable matches encoder `usbPortType`; Mini emits `UNVERIFIED_ENCODER_USB_PORT`. |',
+    '| Neutrik NAUSB-W USB-B vs Micro-B | `neutrik-nausb-w-ab` on Brook full, Pico R3 & Gen-5 Mini | `USB-B` / `USB Micro-B` / `unverified` | Distinct `usb:internal-cable:usb-b` / `usb-micro-b` / `unknown` keys match encoder `usbPortType`; Mini emits `UNVERIFIED_ENCODER_USB_PORT`. |',
   );
 
   // 11. Unverified physical installation + DXF zero-leak check.
@@ -1399,12 +1554,12 @@ export async function auditWiringII() {
       '## Preset reconciliation (before vs after)',
       presetRows.join('\n'),
       '## Campaign 3 (#772) Encoder & Harness Matrix',
-      'Live verification across `encoder-profiles.mts`, `encoder-placement.mts`, `harness-matcher.mts`, `pcb-profile.mts`, `fightstick-references.mts`, `corner-geometry.mts`, `outline-solids.mts`, and `dxf-model.mts`. Software acceptance stays strictly separate from hardware, firmware, and console trials (`physicalHostTrial: not-tested`, `qualification: not-qualified`, `firmwareModified: false`).',
+      'Live verification across `encoder-profiles.mts`, `encoder-placement.mts`, `harness-matcher.mts`, `harness-reconcile.mts`, `encoder-trace.mts`, `pcb-profile.mts`, `fightstick-references.mts`, `corner-geometry.mts`, `outline-solids.mts`, and `dxf-model.mts`. Software acceptance stays strictly separate from hardware, firmware, and console trials (`physicalHostTrial: not-tested`, `qualification: not-qualified`, `firmwareModified: false`).',
       '### Fight-stick reference archetypes (5 presets · as-built vs catalog-resolved)',
       'As-built references link mechanical `hardwareProfileId` records without explicit switch `catalogVariantId` overrides or measured harness routes, so all five archetypes stay held at `review-required` (`UNKNOWN_SWITCH_TERMINAL` + `UNKNOWN_HARNESS_LENGTH` — never silently inferring switch terminal width from a mechanical profile or assuming unmeasured daisy-chain reach). Supplying exact per-part catalog switch variants alongside verified route reach (`groundReachVerified: true`) resolves every archetype cleanly with zero silent size conversion.',
       archetypeRows.join('\n'),
       '### Detachable docks · matched Brook Gen-5 vs mixed Brook / Pico, swaps & 500% rounded Twin dock geometry',
-      'All 3 dock presets (`dock`, `dock-32`, `dock-43`) exercise matched **Brook Gen-5 + Brook Gen-5** and mixed **Brook Gen-5 + GP2040-CE Pico** pairings with independent per-player ground chains, independent edit isolation, byte-identical preservation under both P1-removed and P2-removed orders, non-mutating P2 swap preview (`gp2040-pico-r3` → `brook-gen5-full`), independent 3D board placements, `boardScheduleRows` clearance columns, and lossless `Fight → Twin-stick → Fight` changeover (`checkSwapBoardPlacements`). On **Twin dock (`dock`)**, applying all four `0.5 in` side rounds (`GC4–GC7`) preserves high-resolution curved side solids (`0.008 in` tessellation tolerance for 500% zoom inspection), dock slot digests, wiring reconciliation, and both players’ 3D board placements with 0 mismatches.',
+      'All 3 dock presets (`dock`, `dock-32`, `dock-43`) exercise matched **Brook Gen-5 + Brook Gen-5** and mixed **Brook Gen-5 + GP2040-CE Pico** pairings with independent per-player ground chains, explicit premade `harnessIds` + `neutrik-nausb-w-ab` reconciliation (`reconcileWiringById` `allConsistent: true`), distinct `catalog:usb:internal-cable:usb-b` vs `catalog:usb:internal-cable:usb-micro-b` Budget rows, independent edit isolation, simulated P1-first and P2-first removal orders (`verifyRemovalOrders`), non-mutating P2 swap preview (`gp2040-pico-r3` → `brook-gen5-full`), independent 3D board placements, `boardScheduleRows` clearance columns, and lossless `Fight → Twin-stick → Fight` changeover (`checkSwapBoardPlacements`). On **Twin dock (`dock`)**, applying all four `0.5 in` side rounds (`GC4–GC7`) preserves high-resolution curved side solids (`0.008 in` tessellation tolerance for 500% zoom inspection), dock slot digests, wiring reconciliation, and both players’ 3D board placements with 0 mismatches.',
       dockMatrixRows.join('\n'),
       '### Open pedestal and 4-player deck isolation',
       specialDeckRows.join('\n'),

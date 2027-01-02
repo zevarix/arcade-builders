@@ -150,6 +150,8 @@ function slugId(input: string): string {
   return clean || 'station';
 }
 
+const groupBoardId = (g: WireGroup): string => `enc-${slugId(g.id).slice(0, 72)}`;
+
 function fnv1aHex(input: string): string {
   let hash = 0x811c9dc5;
   for (let i = 0; i < input.length; i++) {
@@ -330,7 +332,11 @@ export function deriveGroupTerminalRequirements(
     const isStick =
       hw === 'stick' || hw === 'fourWay' || /^(Up|Down|Left|Right)$/.test(target.label);
     const isAux = hw === 'auxiliary' || hw === 'aux' || hw === 'coin';
-    const override = resolveOverrideVariant(partVariantOverrides?.[target.part]);
+    const overrideRef =
+      partVariantOverrides && Object.hasOwn(partVariantOverrides, target.part)
+        ? partVariantOverrides[target.part]
+        : undefined;
+    const override = resolveOverrideVariant(overrideRef);
     const role = isStick ? 'lever-direction' : isAux ? 'aux-button' : 'action-button';
     const unknowns: string[] = [];
     if (override.note) unknowns.push(`${target.name}: ${override.note}`);
@@ -499,7 +505,9 @@ const FULL_ACTION_NAMES: Readonly<Record<string, string>> = {
 function normalizeActionRole(rawRole: string): string {
   const stripped = rawRole.replace(/\s*\([^)]*\)\s*$/, '').trim();
   const upper = key(stripped);
-  return FULL_ACTION_NAMES[upper] ?? stripped;
+  return Object.hasOwn(FULL_ACTION_NAMES, upper)
+    ? (FULL_ACTION_NAMES[upper] ?? stripped)
+    : stripped;
 }
 
 function matchSignalTerminal(
@@ -641,6 +649,27 @@ export function proposeCatalogWiring(
   const pushServiceNote = (msg: string): void => {
     if (!serviceNotes.includes(msg)) serviceNotes.push(msg);
   };
+  const pushDiff = (
+    link: Link,
+    target: WireTarget,
+    boardId: string,
+    boardName: string,
+    change: CatalogWireDiffEntry['change'],
+    connectorNote: string,
+    extra?: Pick<CatalogWireDiffEntry, 'beforePin' | 'afterPin' | 'beforePlug' | 'afterPlug'>,
+  ): void => {
+    diff.push({
+      wireId: link.id,
+      tag: link.tag,
+      targetId: link.target,
+      controlName: `${target.name} · ${target.label}`,
+      boardId,
+      boardName,
+      change,
+      ...extra,
+      connectorNote,
+    });
+  };
 
   const dockCount = groups.filter(
     (g) => g.panel.id.startsWith('dock:') || !!g.panel.removalCable,
@@ -754,7 +783,7 @@ export function proposeCatalogWiring(
       (!isDock || !usedDockBoards.has(existingGroupBoardIds[0]))
         ? existingGroupBoardIds[0]
         : undefined;
-    const deterministicSlug = `enc-${slugId(group.id).slice(0, 72)}`;
+    const deterministicSlug = groupBoardId(group);
     const existingBySlug = nextWiring.boards.find(
       (b) => b.id === deterministicSlug && (!isDock || !usedDockBoards.has(b.id)),
     );
@@ -774,48 +803,72 @@ export function proposeCatalogWiring(
       continue;
     }
 
+    // Validate explicit plug prefix BEFORE mutating nextWiring.boards or dock tracking sets.
+    const trimmedPlug = sel.plugPrefix?.trim();
+    if (sel.plugPrefix !== undefined) {
+      if (!trimmedPlug || trimmedPlug.length > 48 || /[\p{Cc}\u2028\u2029]/u.test(sel.plugPrefix)) {
+        pushHold(`${group.name} · Plug label must be single-line and up to 48 characters.`);
+        continue;
+      }
+      if (isDock && usedDockPlugs.has(key(trimmedPlug))) {
+        pushHold(`${group.name} · Use a distinct plug label for each detachable controller.`);
+        continue;
+      }
+    }
+
+    // Check hard global compatibility blockers BEFORE mutating nextWiring.boards or boardChanges.
+    // Boards held strictly for UNVERIFIED_ENCODER_PINOUT or MINI_BREAKOUT_REQUIRED (with no hard
+    // global blocker) are still intentionally persisted below.
+    const hardGlobalBlockerCodes = new Set([
+      'ENCODER_HEADER_MISSING',
+      'DUPLICATE_HEADER_CONFLICT',
+      'CROSS_PLAYER_GROUND_FORBIDDEN',
+    ]);
+    if (
+      harnessEval.issues.some(
+        (i) =>
+          i.severity === 'blocker' &&
+          i.code !== 'MINI_BREAKOUT_REQUIRED' &&
+          (hardGlobalBlockerCodes.has(i.code) || i.affectedPartIds.length === 0),
+      )
+    ) {
+      for (const issue of harnessEval.issues) {
+        if (issue.severity === 'blocker') pushHold(`${group.name} · ${issue.message}`);
+      }
+      continue;
+    }
+
+    const rawPlug =
+      trimmedPlug ?? defaultPlugFor(group, groups, sel.profileId, effectiveOpts, usedDockPlugs);
     const profile = encoderProfiles[sel.profileId];
     const trimmedPlayer = sel.playerLabel?.trim() ?? '';
     const defaultBoardName =
       `${trimmedPlayer.length > 0 ? trimmedPlayer : group.name} · ${profile.name}`.slice(0, 120);
     const boardName = sel.boardName?.trim() ? sel.boardName.trim().slice(0, 120) : defaultBoardName;
     const nextBoard = deterministicBoard(sel.profileId, boardId, boardName, meta, existingBoard);
+    let boardAction: CatalogBoardChange['action'] | undefined;
     if (existingBoardIdx >= 0) {
       if (JSON.stringify(existingBoard) !== JSON.stringify(nextBoard)) {
         nextWiring.boards[existingBoardIdx] = nextBoard;
-        boardChanges.push({
-          groupId: group.id,
-          boardId: nextBoard.id,
-          action: 'updated',
-          profileId: sel.profileId,
-          boardName: nextBoard.name,
-        });
+        boardAction = 'updated';
       }
     } else {
       nextWiring.boards.push(nextBoard);
+      boardAction = 'added';
+    }
+    if (boardAction) {
       boardChanges.push({
         groupId: group.id,
         boardId: nextBoard.id,
-        action: 'added',
+        action: boardAction,
         profileId: sel.profileId,
         boardName: nextBoard.name,
       });
     }
-    if (isDock) usedDockBoards.add(nextBoard.id);
-
-    // Determine plug label (unique across detachable dock modules).
-    const rawPlug = sel.plugPrefix?.trim()
-      ? sel.plugPrefix.trim()
-      : defaultPlugFor(group, groups, sel.profileId, effectiveOpts, usedDockPlugs);
-    if (rawPlug.length > 48 || /[\p{Cc}\u2028\u2029]/u.test(rawPlug)) {
-      pushHold(`${group.name} · Plug label must be single-line and up to 48 characters.`);
-      continue;
+    if (isDock) {
+      usedDockBoards.add(nextBoard.id);
+      usedDockPlugs.add(key(rawPlug));
     }
-    if (isDock && sel.plugPrefix?.trim() && usedDockPlugs.has(key(rawPlug))) {
-      pushHold(`${group.name} · Use a distinct plug label for each detachable controller.`);
-      continue;
-    }
-    if (isDock) usedDockPlugs.add(key(rawPlug));
 
     // Propagate service-loop / strain-relief advisories from dock removal metadata.
     if (group.panel.removalCable === 'connected') {
@@ -858,18 +911,18 @@ export function proposeCatalogWiring(
       if (!prev || !isLocked(prev)) continue;
       preservedLocked.push(prev);
       const pinObj = prev.pin ? boardPins.get(prev.pin) : undefined;
-      diff.push({
-        wireId: prev.id,
-        tag: prev.tag,
-        targetId: prev.target,
-        controlName: `${target.name} · ${target.label}`,
-        boardId: prev.board,
-        boardName: nextWiring.boards.find((b) => b.id === prev.board)?.name ?? prev.board,
-        change: 'preserved-locked',
-        ...(prev.pin ? { beforePin: prev.pin, afterPin: prev.pin } : {}),
-        ...(prev.plug ? { beforePlug: prev.plug, afterPlug: prev.plug } : {}),
-        connectorNote: 'Locked / measured / manual lead preserved untouched.',
-      });
+      pushDiff(
+        prev,
+        target,
+        prev.board,
+        nextWiring.boards.find((b) => b.id === prev.board)?.name ?? prev.board,
+        'preserved-locked',
+        'Locked / measured / manual lead preserved untouched.',
+        {
+          ...(prev.pin ? { beforePin: prev.pin, afterPin: prev.pin } : {}),
+          ...(prev.plug ? { beforePlug: prev.plug, afterPlug: prev.plug } : {}),
+        },
+      );
       if (prev.via) {
         const viaLink = linksById.get(prev.via);
         const viaOwner = viaLink ? targetOwner.get(viaLink.target) : undefined;
@@ -902,7 +955,7 @@ export function proposeCatalogWiring(
       }
     }
 
-    // Check pinout verification & global harness blockers.
+    // Check pinout verification & remaining harness holds.
     const inspection = inspectEncoderTerminals(nextBoard, 'front');
     if (
       !inspection.hasVerifiedPinout ||
@@ -912,7 +965,7 @@ export function proposeCatalogWiring(
         if (u.code === 'missing-pinout') pushHold(`${group.name} · ${u.message}`);
       }
       for (const issue of harnessEval.issues) {
-        if (issue.code === 'UNVERIFIED_ENCODER_PINOUT') {
+        if (issue.code === 'UNVERIFIED_ENCODER_PINOUT' || issue.code === 'MINI_BREAKOUT_REQUIRED') {
           pushHold(`${group.name} · ${issue.message}`);
         }
       }
@@ -921,48 +974,46 @@ export function proposeCatalogWiring(
           pushHold(`${group.name} · ${c}`);
         }
       }
-      // If unlocked leads exist on this group pointing to missing pins on the new board, clear pin cleanly (idempotent).
+      // Clear unlocked leads whose pin is missing or unverified ('unknown') on the new board (idempotent).
       for (const target of group.targets) {
         const prev = byTarget.get(target.id);
-        if (!prev || isLocked(prev)) continue;
-        if (prev.board === nextBoard.id && prev.pin && !boardPins.has(prev.pin)) {
-          const cleared: Link = { ...prev, pin: '', via: nextBoard.common ? prev.via : '' };
+        if (!prev || isLocked(prev) || prev.board !== nextBoard.id) continue;
+        const pinObj = prev.pin ? boardPins.get(prev.pin) : undefined;
+        const clearPin = Boolean(prev.pin && (!pinObj || pinObj.status === 'unknown'));
+        const clearVia = Boolean(prev.via && !nextBoard.common);
+        if (clearPin || clearVia) {
+          const cleared: Link = {
+            ...prev,
+            pin: clearPin ? '' : prev.pin,
+            via: clearVia ? '' : prev.via,
+          };
           byTarget.set(target.id, cleared);
           linksById.set(cleared.id, cleared);
           updated.push(cleared);
-          diff.push({
-            wireId: cleared.id,
-            tag: cleared.tag,
-            targetId: cleared.target,
-            controlName: `${target.name} · ${target.label}`,
-            boardId: nextBoard.id,
-            boardName: nextBoard.name,
-            change: 'updated',
-            beforePin: prev.pin,
-            afterPin: '',
-            beforePlug: prev.plug,
-            afterPlug: cleared.plug,
-            connectorNote: 'Pin cleared — unverified pinout held for manual review.',
-          });
+          pushDiff(
+            cleared,
+            target,
+            nextBoard.id,
+            nextBoard.name,
+            'updated',
+            'Pin cleared — unverified pinout held for manual review.',
+            {
+              ...(prev.pin ? { beforePin: prev.pin, afterPin: cleared.pin } : {}),
+              beforePlug: prev.plug,
+              afterPlug: cleared.plug,
+            },
+          );
         }
       }
       continue;
     }
 
-    const globalBlockerCodes = new Set([
-      'MINI_BREAKOUT_REQUIRED',
-      'ENCODER_HEADER_MISSING',
-      'DUPLICATE_HEADER_CONFLICT',
-      'CROSS_PLAYER_GROUND_FORBIDDEN',
-    ]);
     const blockedParts = new Set<string>();
-    let hasGlobalBlocker = false;
+    let hasMiniBlocker = false;
     for (const issue of harnessEval.issues) {
       if (issue.severity === 'blocker') {
         pushHold(`${group.name} · ${issue.message}`);
-        if (globalBlockerCodes.has(issue.code) || issue.affectedPartIds.length === 0) {
-          hasGlobalBlocker = true;
-        }
+        if (issue.code === 'MINI_BREAKOUT_REQUIRED') hasMiniBlocker = true;
         for (const pid of issue.affectedPartIds) blockedParts.add(pid);
       } else if (issue.code === 'MISSING_AUX_HARNESS' || issue.code === 'SWITCH_NOT_INSTALLED') {
         pushHold(`${group.name} · ${issue.message}`);
@@ -971,7 +1022,7 @@ export function proposeCatalogWiring(
         }
       }
     }
-    if (hasGlobalBlocker) continue;
+    if (hasMiniBlocker) continue;
 
     // Group switch contacts atomically (signals + ground per switch).
     const contacts = new Map<string, WireTarget[]>();
@@ -1145,38 +1196,35 @@ export function proposeCatalogWiring(
         const pinText = viaId ? `Via ${linksById.get(viaId)?.tag ?? viaId}` : (pinObj?.label ?? '');
         if (!prev) {
           added.push(nextLink);
-          diff.push({
-            wireId: nextLink.id,
-            tag: nextLink.tag,
-            targetId: nextLink.target,
-            controlName: `${target.name} · ${target.label}`,
-            boardId: nextBoard.id,
-            boardName: nextBoard.name,
-            change: 'added',
-            afterPin: pinText,
-            afterPlug: nextLink.plug,
-            connectorNote: connectorSummaryText(req, effectiveOpts, pinText),
-          });
+          pushDiff(
+            nextLink,
+            target,
+            nextBoard.id,
+            nextBoard.name,
+            'added',
+            connectorSummaryText(req, effectiveOpts, pinText),
+            { afterPin: pinText, afterPlug: nextLink.plug },
+          );
         } else if (JSON.stringify(prev) !== JSON.stringify(nextLink)) {
           const beforePinObj = prev.pin ? boardPins.get(prev.pin) : undefined;
           const beforePinText = prev.via
             ? `Via ${linksById.get(prev.via)?.tag ?? prev.via}`
             : (beforePinObj?.label ?? prev.pin);
           updated.push(nextLink);
-          diff.push({
-            wireId: nextLink.id,
-            tag: nextLink.tag,
-            targetId: nextLink.target,
-            controlName: `${target.name} · ${target.label}`,
-            boardId: nextBoard.id,
-            boardName: nextBoard.name,
-            change: 'updated',
-            beforePin: beforePinText,
-            afterPin: pinText,
-            beforePlug: prev.plug,
-            afterPlug: nextLink.plug,
-            connectorNote: connectorSummaryText(req, effectiveOpts, pinText),
-          });
+          pushDiff(
+            nextLink,
+            target,
+            nextBoard.id,
+            nextBoard.name,
+            'updated',
+            connectorSummaryText(req, effectiveOpts, pinText),
+            {
+              beforePin: beforePinText,
+              afterPin: pinText,
+              beforePlug: prev.plug,
+              afterPlug: nextLink.plug,
+            },
+          );
         }
         byTarget.set(target.id, nextLink);
         linksById.set(nextLink.id, nextLink);
@@ -1270,6 +1318,77 @@ export function reconcileEncoderBudgetLines(
       'Shared dock equipment (common across players). Per-player carried encoders, harnesses, and USB disconnects are listed separately.';
   }
 
+  // Precompute Electronics NAUSB-W count and active USB cable leads for single-counted deduplication.
+  const electronicsNausbQty = rows.reduce(
+    (sum, r) =>
+      r.id.startsWith('electronics:connector:') &&
+      /nausb/i.test(r.name) &&
+      typeof r.quantity === 'number'
+        ? sum + r.quantity
+        : sum,
+    0,
+  );
+  const elecCableIds = new Set(
+    rows.filter((r) => r.id.startsWith('electronics:cable:')).map((r) => r.id),
+  );
+  const plan = cabinet?.electronics;
+  const usbLeads =
+    plan && elecCableIds.size
+      ? plan.leads.filter((l) => {
+          if (l.kind !== 'usb') return false;
+          const h = l.harness.trim();
+          return elecCableIds.has('electronics:cable:' + (h ? 'group:usb:' + h : 'lead:' + l.id));
+        })
+      : [];
+  const elecUsbCoverage = (
+    board: Encoder,
+    panelId?: string,
+  ): { readonly internal: boolean; readonly external: boolean } => {
+    if (!plan || !usbLeads.length) return { internal: false, external: false };
+    const encIds = new Set(
+      plan.devices.filter((d) => d.part === 'encoder:' + board.id).map((d) => d.id),
+    );
+    if (board.mount?.device) encIds.add(board.mount.device);
+    const plugIds = new Set(
+      plan.devices
+        .filter((d) => d.kind === 'plug' && panelId && d.part === 'panel:' + panelId)
+        .map((d) => d.id),
+    );
+    let internal = false;
+    let external = false;
+    for (const l of usbLeads) {
+      if (!encIds.has(l.to)) continue;
+      const fromDev = plan.devices.find((d) => d.id === l.from);
+      if (fromDev?.kind === 'plug') {
+        plugIds.add(fromDev.id);
+        internal = true;
+      } else {
+        internal = external = true;
+      }
+    }
+    if (plugIds.size) {
+      external ||= usbLeads.some((l) => plugIds.has(l.to));
+      internal ||= usbLeads.some((l) => plugIds.has(l.from));
+    }
+    return { internal, external };
+  };
+
+  const panelPrefixForBoardId = (boardId: string): string | undefined => {
+    if (boardId === 'enc-controller') return 'controller';
+    const m = /^enc-(dock|mount|parts|players|snapshot)-/.exec(boardId);
+    return m?.[1] ? m[1] + ':' : undefined;
+  };
+
+  const physicalIdForPanel = (panelId?: string): string | undefined => {
+    if (!panelId) return undefined;
+    if (panelId.startsWith('dock:')) {
+      const slotId = panelId.split(':')[3];
+      return slotId ? 'controller-' + slotId : undefined;
+    }
+    if (/^(?:mount:|snapshot:|controller$)/.test(panelId)) return 'controller';
+    return /^(?:parts|players):/.test(panelId) ? 'cabinet' : undefined;
+  };
+
   interface AggregatedCatalogItem {
     readonly id: string;
     readonly name: string;
@@ -1309,23 +1428,30 @@ export function reconcileEncoderBudgetLines(
     const hasActiveLinks = boardLinks.length > 0;
     const anyLinksAnywhere = wiring.links.some((l) => l.board === board.id);
 
+    // Resolve the board's owning group/panel across ALL project groups first so dock/cabinet boards
+    // never leak into standalone 'controller' scope or fall back to an unrelated panel.
+    const explicitOwner =
+      groups.find((g) => boardLinks.some((l) => g.targets.some((t) => t.id === l.target))) ??
+      (board.mount ? groups.find((g) => g.panel.id === board.mount?.panel) : undefined) ??
+      groups.find((g) => groupBoardId(g) === board.id);
+    const explicitPanel =
+      explicitOwner?.panel.id ?? board.mount?.panel ?? panelPrefixForBoardId(board.id);
+
     // Exclude boards belonging strictly to dormant dock configs or out-of-scope panels.
     if (!hasActiveLinks) {
       if (dormantBoardIds.has(board.id) || anyLinksAnywhere) continue;
-      // Unwired catalog board (e.g. Brook Gen-5 Mini held for solder pads): match deterministic group slug or active scope.
-      const matchedGroup = groups.find(
-        (g) => `enc-${slugId(g.id).slice(0, 72)}` === board.id && groupInScope(g.panel.id),
-      );
-      if (scope === 'cabinet' && !matchedGroup) continue;
-      if (cabinet && !loose && !matchedGroup && !groups.some((g) => groupInScope(g.panel.id))) {
-        continue;
+      if (explicitPanel !== undefined) {
+        if (!groupInScope(explicitPanel)) continue;
+        if (!explicitOwner && /^(?:dock|mount|snapshot):$/.test(explicitPanel)) continue;
+      } else {
+        if (scope === 'cabinet') continue;
+        if (cabinet && !loose && !groups.some((g) => groupInScope(g.panel.id))) continue;
       }
     }
 
     const ownerGroup =
-      groups.find((g) => boardLinks.some((l) => g.targets.some((t) => t.id === l.target))) ??
-      groups.find((g) => `enc-${slugId(g.id).slice(0, 72)}` === board.id) ??
-      groups.find((g) => groupInScope(g.panel.id));
+      explicitOwner ??
+      (explicitPanel !== undefined ? undefined : groups.find((g) => groupInScope(g.panel.id)));
     const isCarried = Boolean(
       ownerGroup &&
       (ownerGroup.panel.id.startsWith('dock:') ||
@@ -1336,11 +1462,12 @@ export function reconcileEncoderBudgetLines(
       ? `${isCarried ? 'Carried by' : 'Shared'} ${ownerGroup.name}`
       : `Carried by ${board.name}`;
 
-    // Single-count physical board (never duplicate an already-linked pcb:* row).
+    // Single-count physical board (match exact physical PCB row ID so shared placement IDs never collide).
     const profile = encoderProfiles[meta.variantId];
-    const pcbRow = board.mount
-      ? rows.find((r) => r.id.startsWith('pcb:') && r.id.endsWith(':' + board.mount?.placement))
-      : undefined;
+    const physicalId = physicalIdForPanel(board.mount?.panel ?? ownerGroup?.panel.id);
+    const pcbRowId =
+      board.mount && physicalId ? `pcb:${physicalId}:${board.mount.placement}` : undefined;
+    const pcbRow = pcbRowId ? rows.find((r) => r.id === pcbRowId) : undefined;
     const boardRow = rows.find((r) => r.id === 'wiring:board:' + board.id);
     if (pcbRow && !boardRow) {
       pcbRow.positions = carrier;
@@ -1398,7 +1525,8 @@ export function reconcileEncoderBudgetLines(
     if (!selectedOpts.length) continue;
 
     const reqs = ownerGroup ? deriveGroupTerminalRequirements(project, ownerGroup) : [];
-    const ev = evaluateHarnessCombination(meta.variantId, reqs, selectedOpts, {
+    const usbCov = elecUsbCoverage(board, ownerGroup?.panel.id);
+    const evalCtx: HarnessEvaluationContext = {
       ...(ownerGroup?.panel.width !== null && ownerGroup?.panel.width !== undefined
         ? { panelWidthIn: ownerGroup.panel.width }
         : {}),
@@ -1406,7 +1534,10 @@ export function reconcileEncoderBudgetLines(
         ? { panelDepthIn: ownerGroup.panel.depth }
         : {}),
       playerCount: Math.max(1, groups.filter((g) => g.panel.id.startsWith('dock:')).length || 1),
-    });
+      ...(usbCov.internal ? { internalUsbCableIncluded: true } : {}),
+      ...(usbCov.external ? { externalUsbCableIncluded: true } : {}),
+    };
+    const ev = evaluateHarnessCombination(meta.variantId, reqs, selectedOpts, evalCtx);
     const budgetItems = harnessBudgetItems(ev);
     const hasPremadeHarness = budgetItems.some((item) => item.replacesDiscreteWire);
 
@@ -1415,13 +1546,6 @@ export function reconcileEncoderBudgetLines(
       if (
         (line.key.startsWith('discrete:') || line.key.startsWith('discrete-return:')) &&
         hasActiveLinks
-      ) {
-        continue;
-      }
-      // Deduplicate USB passthrough against Electronics connector row if already explicitly modeled.
-      if (
-        line.key === 'usb:neutrik-nausb-w-ab' &&
-        rows.some((r) => r.id.startsWith('electronics:connector:') && /nausb/i.test(r.name))
       ) {
         continue;
       }
@@ -1437,7 +1561,14 @@ export function reconcileEncoderBudgetLines(
     }
 
     if (hasPremadeHarness) {
-      const coveredParts = new Set(ev.coveredPartIds);
+      // Evaluate premade-only coverage separately when discrete-leads is also selected so supplemental
+      // discrete leads remain in uncoveredLinks and stay counted in wiring:wire & wiring:ends.
+      const premadeOpts = selectedOpts.filter((o) => o !== 'discrete-leads');
+      const premadeEv =
+        premadeOpts.length === selectedOpts.length
+          ? ev
+          : evaluateHarnessCombination(meta.variantId, reqs, premadeOpts, evalCtx);
+      const coveredParts = new Set(premadeEv.coveredPartIds);
       for (const link of boardLinks) {
         const target = ownerGroup?.targets.find((t) => t.id === link.target);
         const partCovered =
@@ -1445,13 +1576,20 @@ export function reconcileEncoderBudgetLines(
           (coveredParts.has(target.part) ||
             (reqs.length > 0 &&
               reqs.every((r) => r.terminalType === 'unknown') &&
-              !ev.issues.some((i) => i.severity === 'blocker')));
+              !premadeEv.issues.some((i) => i.severity === 'blocker')));
         if (partCovered) {
           coveredLinkIds.add(link.id);
           if (link.plug.trim()) coveredPlugs.add(JSON.stringify([link.board, link.plug.trim()]));
         }
       }
     }
+  }
+
+  // Reconcile catalog Neutrik NAUSB-W count against Electronics NAUSB-W connector rows without under-counting.
+  const nausbAgg = catalogAgg.get('catalog:usb:neutrik-nausb-w-ab');
+  if (nausbAgg && electronicsNausbQty > 0) {
+    nausbAgg.quantity = Math.max(0, nausbAgg.quantity - electronicsNausbQty);
+    if (nausbAgg.quantity === 0) catalogAgg.delete('catalog:usb:neutrik-nausb-w-ab');
   }
 
   // Push single-counted catalog harness/adapter/USB/accessory rows.

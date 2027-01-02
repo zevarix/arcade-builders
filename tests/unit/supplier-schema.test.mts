@@ -1139,6 +1139,21 @@ void test('production supplierCatalog validates against hardwareCatalog profiles
   );
 });
 
+void test('supplierCatalogDataset validates every catalogProfileId against hardwareCatalog without importing catalog.mts at runtime', async () => {
+  const knownProfileIds = new Set(hardwareCatalog.profiles.map((p) => p.id));
+  const validated = validateSupplierDataset(supplierCatalogDataset, knownProfileIds);
+  assert.equal(validated.parts.length, supplierCatalogDataset.parts.length);
+  assert.equal(validated.variants.length, supplierCatalogDataset.variants.length);
+
+  // Guard lazy-loading invariant: hardware/supplier-catalog.mts must never statically pull hardware/catalog.mts.
+  const source = await readFile('hardware/supplier-catalog.mts', 'utf8');
+  assert.equal(
+    /from\s+['"]\.\/catalog\.m?[jt]s['"]/.test(source),
+    false,
+    'supplier-catalog.mts must not import hardware/catalog.mts at runtime',
+  );
+});
+
 void test('validateSupplierDataset validates leadBreakdown and rejects self-referenced or contradictory switch links', () => {
   const base = buildFixtureDataset();
   const withHarness = validateSupplierDataset({
