@@ -14,7 +14,6 @@ import {
   previewEncoderProfileSwap,
   type EncoderProfile,
 } from './encoder-profiles.mjs';
-import { compatibility } from './first-compatibility.mjs';
 import {
   compareProcurementBaskets,
   type BasketCompareOptions,
@@ -37,11 +36,8 @@ import {
   validateProcurementState,
   type CurrencyTotalEntry,
   type CurrencyTotalsSummary,
-  type ProcurementQuote,
   type ProcurementState,
-  type SupplierTerms,
 } from './procurement-model.mjs';
-import { newWorkshop } from './ready-record.mjs';
 import { wirePanels, type Encoder } from './wire-model.mjs';
 
 export const NON_AUTOMATED_DISCLOSURE =
@@ -159,6 +155,11 @@ export interface SupplierChangeEntry {
   readonly afterSupplier: string | null;
 }
 
+export interface CompatibilityGroupLike {
+  readonly label: string;
+  readonly checks: readonly string[];
+}
+
 export interface ProcurementPreviewOptions {
   readonly scope?: DeriveDemandOptions['scope'];
   readonly asOfDate?: string | null | undefined;
@@ -166,6 +167,7 @@ export interface ProcurementPreviewOptions {
   readonly unlockedRequirementIds?: readonly string[] | undefined;
   readonly basketOptions?: BasketCompareOptions | undefined;
   readonly demandOptions?: DeriveDemandOptions | undefined;
+  readonly compatibilityGroups?: readonly CompatibilityGroupLike[] | undefined;
   readonly resolveVariantTerminals?:
     ((variantId: string) => readonly string[] | undefined) | undefined;
 }
@@ -214,52 +216,78 @@ export interface ApplyProcurementResult {
 
 const QTY_EPS = 1e-9;
 
-const KNOWN_VARIANT_TERMINALS: Readonly<Record<string, readonly string[]>> = {
-  'sanwa-obsf-30-110': ['.110-quick-disconnect'],
-  'sanwa-obsf-24-110': ['.110-quick-disconnect'],
-  'seimitsu-ps-14-g-110': ['.110-quick-disconnect'],
-  'sanwa-jlf-tp-8yt-5pin': ['5-pin-jst-ph'],
-  'seimitsu-ls-32-01-5pin': ['5-pin-jst-ph'],
-  'il-psl-l-d44x-187': ['.187-quick-disconnect'],
-  'il-psl-lcv-d44x-187': ['.187-quick-disconnect'],
-  'il-eurojoystick-2-d44x-187': ['.187-quick-disconnect'],
-  'brook-fighting-board-cable': ['.110-quick-disconnect', '20-pin-header', '4-pin-jst-ph'],
-  'fa-ufb20pin-harness': ['.110-quick-disconnect', '5-pin-jst-ph', '20-pin-header'],
-  'fa-usa-wire-bundle': ['.187-quick-disconnect', 'screw-terminal'],
-  'fa-187-to-5pin-lever-adapter': ['.187-quick-disconnect', '5-pin-jst-ph'],
-  'brook-gen5-full': ['20-pin-header', '4-pin-jst-ph', 'screw-terminal'],
-  'brook-gen5x-full': ['20-pin-header', '4-pin-jst-ph', 'screw-terminal'],
-  'brook-gen5w-full': ['20-pin-header', '4-pin-jst-ph'],
-  'brook-gen5-mini': ['solder-pad'],
-  'brook-gen5x-mini': ['solder-pad'],
-};
+const Q110 = '.110-quick-disconnect';
+const Q187 = '.187-quick-disconnect';
+const Q250 = '.250-quick-disconnect';
+const P5 = '5-pin-jst-ph';
+const H20 = '20-pin-header';
+const H4 = '4-pin-jst-ph';
+const SC = 'screw-terminal';
+const SP = 'solder-pad';
+
+const KNOWN_VARIANT_TERMINALS: Readonly<Record<string, readonly string[]>> = (() => {
+  const m: Record<string, readonly string[]> = {
+    'brook-fighting-board-cable': [Q110, H20, H4],
+    'fa-ufb20pin-harness': [Q110, P5, H20],
+    'fa-usa-wire-bundle': [Q187, SC],
+    'fa-187-to-5pin-lever-adapter': [Q187, P5],
+    'brook-gen5-full': [H20, H4, SC],
+    'brook-gen5x-full': [H20, H4, SC],
+    'brook-gen5w-full': [H20, H4],
+    'brook-gen5-mini': [SP],
+    'brook-gen5x-mini': [SP],
+  };
+  for (const id of [
+    'sanwa-obsf-30',
+    'sanwa-obsf-30-110',
+    'sanwa-obsf-24',
+    'sanwa-obsf-24-110',
+    'seimitsu-ps-14-g',
+    'seimitsu-ps-14-g-110',
+    'crown-202',
+  ]) {
+    m[id] = [Q110];
+  }
+  for (const id of [
+    'sanwa-jlf-tp-8yt',
+    'sanwa-jlf-tp-8yt-5pin',
+    'seimitsu-ls-32-01',
+    'seimitsu-ls-32-01-ss',
+    'seimitsu-ls-32-01-5pin',
+  ]) {
+    m[id] = [P5];
+  }
+  for (const id of [
+    'crown-309mj',
+    'il-psl-l',
+    'il-psl-l-d44x-187',
+    'il-psl-lcv',
+    'il-psl-lcv-d44x-187',
+    'il-eurojoystick-2',
+    'il-eurojoystick-2-d44x-187',
+    'suzo-happ-competition',
+    'suzo-happ-pushbutton',
+  ]) {
+    m[id] = [Q187];
+  }
+  return m;
+})();
 
 const TERMINAL_LABELS: Readonly<Record<string, string>> = {
-  '.110-quick-disconnect': '.110" (2.8 mm) quick-disconnect',
-  '.187-quick-disconnect': '.187" (4.8 mm) quick-disconnect',
-  '.250-quick-disconnect': '.250" (6.3 mm) quick-disconnect',
-  '5-pin-jst-ph': '5-pin JST PH lever header',
-  '20-pin-header': '20-pin .100" header',
-  '4-pin-jst-ph': '4-pin JST PH aux header',
-  'screw-terminal': 'screw terminal block',
-  'solder-pad': 'bare solder pads',
+  [Q110]: '.110" (2.8 mm) QD',
+  [Q187]: '.187" (4.8 mm) QD',
+  [Q250]: '.250" (6.3 mm) QD',
+  [P5]: '5-pin JST PH',
+  [H20]: '20-pin header',
+  [H4]: '4-pin JST PH',
+  [SC]: 'screw terminals',
+  [SP]: 'bare solder pads',
 };
 
-const QD_TERMINALS = new Set([
-  '.110-quick-disconnect',
-  '.187-quick-disconnect',
-  '.250-quick-disconnect',
-]);
+const QD_TERMINALS = new Set([Q110, Q187, Q250]);
 
 function dedupe(items: readonly string[]): readonly string[] {
-  const seen = new Set<string>();
-  const out: string[] = [];
-  for (const item of items) {
-    if (!item || seen.has(item)) continue;
-    seen.add(item);
-    out.push(item);
-  }
-  return out;
+  return [...new Set(items.filter(Boolean))];
 }
 
 function compareLex(a: string, b: string): number {
@@ -297,24 +325,12 @@ export function computeDemandRevision(demand: ProcurementDemandReport): string {
 
 function inferTerminalsFromText(text: string): string[] {
   const found: string[] = [];
-  if (/(?:^|[^\d])\.?110\b|2\.8\s*mm|-110(?:\b|$)/i.test(text)) {
-    found.push('.110-quick-disconnect');
-  }
-  if (/(?:^|[^\d])\.?187\b|4\.(?:75|8)\s*mm|-187(?:\b|$)/i.test(text)) {
-    found.push('.187-quick-disconnect');
-  }
-  if (/(?:^|[^\d])\.?250\b|6\.35?\s*mm|-250(?:\b|$)/i.test(text)) {
-    found.push('.250-quick-disconnect');
-  }
-  if (/\b5[- ]?pin\b|jst[- ]?ph[- ]?5/i.test(text)) {
-    found.push('5-pin-jst-ph');
-  }
-  if (/\b20[- ]?pin\b/i.test(text)) {
-    found.push('20-pin-header');
-  }
-  if (/\bsolder[- ]?pad/i.test(text)) {
-    found.push('solder-pad');
-  }
+  if (/(?:^|[^\d])\.?110\b|2\.8\s*mm|-110(?:\b|$)/i.test(text)) found.push(Q110);
+  if (/(?:^|[^\d])\.?187\b|4\.(?:75|8)\s*mm|-187(?:\b|$)/i.test(text)) found.push(Q187);
+  if (/(?:^|[^\d])\.?250\b|6\.35?\s*mm|-250(?:\b|$)/i.test(text)) found.push(Q250);
+  if (/\b5[- ]?pin\b|jst[- ]?ph[- ]?5/i.test(text)) found.push(P5);
+  if (/\b20[- ]?pin\b/i.test(text)) found.push(H20);
+  if (/\bsolder[- ]?pad/i.test(text)) found.push(SP);
   return found;
 }
 
@@ -331,9 +347,7 @@ function inferTerminals(
     if (known) out.push(...known);
     out.push(...inferTerminalsFromText(variantId));
   }
-  for (const hint of textHints) {
-    if (hint) out.push(...inferTerminalsFromText(hint));
-  }
+  for (const hint of textHints) if (hint) out.push(...inferTerminalsFromText(hint));
   return dedupe(out);
 }
 
@@ -344,32 +358,41 @@ function detectTerminalConflict(
 ): string | null {
   const expectedQds = expectedTerminals.filter((t) => QD_TERMINALS.has(t));
   const proposedQds = proposedTerminals.filter((t) => QD_TERMINALS.has(t));
-  if (expectedQds.length === 1 && proposedQds.length === 1) {
-    const exp = expectedQds[0];
-    const prop = proposedQds[0];
-    if (exp && prop && exp !== prop) {
-      return `Connector mismatch on ${contextLabel}: requires ${terminalLabel(exp)}, proposed offer specifies ${terminalLabel(prop)} — never force mismatched quick-disconnect terminals.`;
+  if (expectedQds.length >= 1 && proposedQds.length >= 1) {
+    const missing = expectedQds.filter((exp) => !proposedQds.includes(exp));
+    if (missing.length > 0) {
+      return `Connector mismatch on ${contextLabel}: requires ${missing.map(terminalLabel).join(' and ')}, offer specifies ${proposedQds.map(terminalLabel).join(', ')}.`;
     }
   }
-  const exp5Pin = expectedTerminals.includes('5-pin-jst-ph');
-  const prop5Pin = proposedTerminals.includes('5-pin-jst-ph');
-  if (
-    exp5Pin &&
-    !prop5Pin &&
-    proposedQds.includes('.187-quick-disconnect') &&
-    !proposedTerminals.includes('5-pin-jst-ph')
-  ) {
-    return `Lever connector mismatch on ${contextLabel}: requires 5-pin JST PH header, proposed offer uses .187" (4.8 mm) individual switches without a conversion adapter.`;
+  const expPlug = expectedTerminals.includes(H20) || expectedTerminals.includes(SC);
+  const propPlug = proposedTerminals.includes(H20) || proposedTerminals.includes(SC);
+  const expSolder = expectedTerminals.includes(SP);
+  const propSolder = proposedTerminals.includes(SP);
+  if (expPlug && propSolder && !propPlug) {
+    return `Board termination mismatch on ${contextLabel}: expects 20-pin header or screw terminals, offer uses bare solder pads.`;
   }
-  if (
-    !exp5Pin &&
-    expectedQds.includes('.187-quick-disconnect') &&
-    prop5Pin &&
-    !proposedQds.includes('.187-quick-disconnect')
-  ) {
-    return `Lever connector mismatch on ${contextLabel}: requires .187" (4.8 mm) individual switches, proposed offer specifies 5-pin JST PH header.`;
+  if (expSolder && !expPlug && propPlug && !propSolder) {
+    return `Board termination mismatch on ${contextLabel}: expects bare solder pads, offer specifies 20-pin header or screw terminals.`;
+  }
+  const exp5Pin = expectedTerminals.includes(P5);
+  const prop5Pin = proposedTerminals.includes(P5);
+  if (exp5Pin && !prop5Pin && proposedQds.includes(Q187)) {
+    return `Lever connector mismatch on ${contextLabel}: requires 5-pin JST PH, offer uses .187" switches without adapter.`;
+  }
+  if (!exp5Pin && expectedQds.includes(Q187) && prop5Pin && !proposedQds.includes(Q187)) {
+    return `Lever connector mismatch on ${contextLabel}: requires .187" switches, offer specifies 5-pin JST PH.`;
   }
   return null;
+}
+
+function boardPhysicalScope(panel: string): string | undefined {
+  if (panel.startsWith('dock:')) {
+    const slot = panel.split(':')[3];
+    return slot ? `controller-${slot}` : undefined;
+  }
+  if (/^(?:mount:|snapshot:|controller$)/.test(panel)) return 'controller';
+  if (/^(?:parts|players):/.test(panel)) return 'cabinet';
+  return undefined;
 }
 
 function wiredBoardForRequirement(project: ArtProject, requirementId: string): Encoder | undefined {
@@ -379,19 +402,42 @@ function wiredBoardForRequirement(project: ArtProject, requirementId: string): E
     return project.wiring.boards.find((b) => b.id === boardId);
   }
   if (requirementId.startsWith('pcb:')) {
-    const parts = requirementId.split(':');
-    const placement = parts[2];
-    if (placement) return project.wiring.boards.find((b) => b.mount?.placement === placement);
+    const [, scope, placement] = requirementId.split(':');
+    if (scope && placement) {
+      return project.wiring.boards.find(
+        (b) => b.mount?.placement === placement && boardPhysicalScope(b.mount.panel) === scope,
+      );
+    }
   }
   return undefined;
 }
 
+function boardScopeTokens(
+  board: Encoder,
+  panelLabels: ReadonlyMap<string, string>,
+): readonly string[] {
+  const panel = board.mount?.panel ?? '';
+  const hint = `${board.name} ${panelLabels.get(panel) ?? ''}`;
+  const out = [...positionTokens(hint)];
+  const low = hint.toLowerCase();
+  if (panel.endsWith(':left') || /\bp1\b|\bleft\b/.test(low)) out.push('player 1');
+  if (panel.endsWith(':right') || /\bp2\b|\bright\b/.test(low)) out.push('player 2');
+  if (/\bp3\b/.test(low)) out.push('player 3');
+  if (/\bp4\b/.test(low)) out.push('player 4');
+  return dedupe(out);
+}
+
 function wiredHarnessTerminals(project: ArtProject, line: DemandLineDetail): readonly string[] {
+  const lineToks = positionTokens(line.position);
+  const panelLabels = new Map(wirePanels(project).map((p) => [p.id, p.name] as const));
   const out: string[] = [];
   for (const board of project.wiring?.boards ?? []) {
     const meta = getEncoderCatalogMeta(board);
     if (!meta?.harnessIds?.length) continue;
-    // Match panel scope if board has a mount and line references a player/position.
+    if (lineToks.length > 0) {
+      const bToks = boardScopeTokens(board, panelLabels);
+      if (bToks.length > 0 && !lineToks.some((t) => bToks.includes(t))) continue;
+    }
     for (const hid of meta.harnessIds) {
       const known = KNOWN_VARIANT_TERMINALS[hid];
       if (known) out.push(...known);
@@ -404,7 +450,7 @@ function wiredHarnessTerminals(project: ArtProject, line: DemandLineDetail): rea
     return dedupe(out.filter((t) => QD_TERMINALS.has(t)));
   }
   if (line.requirementId.startsWith('control:stick')) {
-    return dedupe(out.filter((t) => t === '5-pin-jst-ph' || QD_TERMINALS.has(t)));
+    return dedupe(out.filter((t) => t === P5 || QD_TERMINALS.has(t)));
   }
   return [];
 }
@@ -420,16 +466,15 @@ function compareEncoderProfiles(
   readonly compatibilityFindings: readonly string[];
   readonly siblingUntouched: readonly string[];
 } {
-  const hw: string[] = [];
+  const hw: string[] = [
+    `Encoder model change: ${fromProfile.name} (${fromProfile.id}) -> ${toProfile.name} (${toProfile.id}).`,
+  ];
   const harness: string[] = [];
   const compat: string[] = [];
   const siblings: string[] = [];
 
-  hw.push(
-    `Encoder model change: ${fromProfile.name} (${fromProfile.id}) -> ${toProfile.name} (${toProfile.id}).`,
-  );
   if (fromProfile.formFactor !== toProfile.formFactor) {
-    hw.push(`Form factor changes from ${fromProfile.formFactor} to ${toProfile.formFactor}.`);
+    hw.push(`Form factor: ${fromProfile.formFactor} -> ${toProfile.formFactor}.`);
   }
   if (fromProfile.brookSpec && toProfile.brookSpec) {
     const a = fromProfile.brookSpec;
@@ -439,12 +484,12 @@ function compareEncoderProfiles(
       a.dimensionsMm.depth !== b.dimensionsMm.depth
     ) {
       hw.push(
-        `PCB footprint changes from ${a.dimensionsMm.width}×${a.dimensionsMm.depth} mm to ${b.dimensionsMm.width}×${b.dimensionsMm.depth} mm (mounting holes and standoffs must be re-verified).`,
+        `PCB footprint: ${a.dimensionsMm.width}×${a.dimensionsMm.depth} mm -> ${b.dimensionsMm.width}×${b.dimensionsMm.depth} mm.`,
       );
     }
     if (a.hasPreSoldered20Pin !== b.hasPreSoldered20Pin) {
       hw.push(
-        `20-pin header: ${a.hasPreSoldered20Pin ? 'pre-soldered' : 'absent/solder-pads'} -> ${b.hasPreSoldered20Pin ? 'pre-soldered' : 'absent/solder-pads'}.`,
+        `20-pin header: ${a.hasPreSoldered20Pin ? 'pre-soldered' : 'solder-pads'} -> ${b.hasPreSoldered20Pin ? 'pre-soldered' : 'solder-pads'}.`,
       );
     }
     if (a.hasScrewTerminals !== b.hasScrewTerminals) {
@@ -455,43 +500,27 @@ function compareEncoderProfiles(
     }
   }
   if (toProfile.breakoutOrSolderingRequired) {
-    hw.push(
-      `${toProfile.name} has unpopulated solder pads only and requires a breakout board or direct soldering.`,
-    );
+    hw.push(`${toProfile.name} has bare solder pads only (requires breakout or direct soldering).`);
     harness.push(
-      `MINI_BREAKOUT_REQUIRED: ${toProfile.name} lacks a pre-soldered 20-pin header; existing 20-pin fighting board cables cannot plug in directly.`,
+      `MINI_BREAKOUT_REQUIRED: ${toProfile.name} lacks a pre-soldered 20-pin header for 20-pin cables.`,
     );
   }
   if (!toProfile.hasVerifiedPinout) {
-    compat.push(
-      `${toProfile.name} lacks a verified pinout/layout drawing for automatic lead assignment; manual hardware verification required.`,
-    );
+    compat.push(`${toProfile.name} lacks a verified pinout drawing; manual verification required.`);
   }
 
-  // Reuse #772 previewEncoderProfileSwap & harness metadata checks on the matched board.
   if (board && project.wiring) {
-    const meta = getEncoderCatalogMeta(board);
-    for (const hid of meta?.harnessIds ?? []) {
+    const hasPre = (kind: string) =>
+      toProfile.connectors.some((c) => c.kind === kind && c.installed === 'pre-soldered');
+    for (const hid of getEncoderCatalogMeta(board)?.harnessIds ?? []) {
       if (
         (hid === 'brook-fighting-board-cable' || hid === 'fa-ufb20pin-harness') &&
-        (toProfile.breakoutOrSolderingRequired ||
-          !toProfile.connectors.some(
-            (c) => c.kind === '20-pin-header' && c.installed === 'pre-soldered',
-          ))
+        (toProfile.breakoutOrSolderingRequired || !hasPre(H20))
       ) {
-        harness.push(
-          `Attached harness "${hid}" on ${board.name} requires a pre-soldered 20-pin header, which ${toProfile.name} does not provide.`,
-        );
+        harness.push(`Harness "${hid}" on ${board.name} requires a pre-soldered 20-pin header.`);
       }
-      if (
-        hid === 'fa-usa-wire-bundle' &&
-        !toProfile.connectors.some(
-          (c) => c.kind === 'screw-terminal' && c.installed === 'pre-soldered',
-        )
-      ) {
-        harness.push(
-          `Attached harness "${hid}" on ${board.name} requires confirmed screw terminals, which ${toProfile.name} does not confirm.`,
-        );
+      if (hid === 'fa-usa-wire-bundle' && !hasPre(SC)) {
+        harness.push(`Harness "${hid}" on ${board.name} requires confirmed screw terminals.`);
       }
     }
     try {
@@ -501,20 +530,14 @@ function compareEncoderProfiles(
         board.id,
         toProfile.id,
       );
-      for (const c of swap.conflicts) {
-        harness.push(`#772 swap conflict (${c.kind}): ${c.reason}`);
-      }
-      for (const hold of swap.holdReasons) {
-        harness.push(`#772 swap hold: ${hold}`);
-      }
+      for (const c of swap.conflicts) harness.push(`#772 swap conflict (${c.kind}): ${c.reason}`);
+      for (const hold of swap.holdReasons) harness.push(`#772 swap hold: ${hold}`);
       for (const unk of swap.targetInspection.unknowns) {
         compat.push(`#772 terminal review: ${unk.message}`);
       }
       siblings.push(...swap.siblingIdsUntouched);
     } catch (e) {
-      harness.push(
-        e instanceof Error ? e.message : 'Unable to evaluate encoder swap compatibility.',
-      );
+      harness.push(e instanceof Error ? e.message : 'Unable to evaluate encoder swap.');
     }
   }
 
@@ -542,16 +565,15 @@ function evaluateSelectedOrders(
   demand: ProcurementDemandReport,
   state: ProcurementState,
   asOfDate: string | null,
+  basketOpts?: BasketCompareOptions,
 ): {
   readonly bySupplier: ReadonlyMap<string, SelectedSupplierEval>;
   readonly deliveredEntries: readonly CurrencyTotalEntry[];
   readonly merchandiseEntries: readonly CurrencyTotalEntry[];
 } {
-  const quotesById = new Map<string, ProcurementQuote>(state.quotes.map((q) => [q.id, q] as const));
-  const suppliersById = new Map<string, SupplierTerms>(
-    state.suppliers.map((s) => [s.supplierId, s] as const),
-  );
-
+  const r2 = roundCurrency;
+  const quotesById = new Map(state.quotes.map((q) => [q.id, q] as const));
+  const suppliersById = new Map(state.suppliers.map((s) => [s.supplierId, s] as const));
   const grouped = new Map<
     string,
     { supplierName: string; items: { currency: string; spend: number | null }[] }
@@ -567,27 +589,27 @@ function evaluateSelectedOrders(
       { requirementId: line.requirementId, unit: line.unit, variantId: line.variantId },
       { asOfDate, supplierTerms: suppliersById.get(quote.supplierId) },
     );
-    const packs = line.packsToBuy;
-    const effective = packs !== null && packs > 0 ? assess.effectivePackPrice(packs) : null;
-    const spend =
-      packs === 0
-        ? 0
-        : packs !== null && effective !== null
-          ? roundCurrency(packs * effective)
-          : null;
+    const rawPacks = line.packsToBuy;
+    const packs =
+      rawPacks !== null && rawPacks > 0 ? Math.max(rawPacks, quote.minOrderPacks ?? 1) : rawPacks;
+    const eff = packs !== null && packs > 0 ? assess.effectivePackPrice(packs) : null;
+    const spend = packs === 0 ? 0 : packs !== null && eff !== null ? r2(packs * eff) : null;
     merchandiseEntries.push({ currency: quote.currency, amount: spend });
-
-    const entry = grouped.get(quote.supplierId) ?? {
-      supplierName: quote.supplierName,
-      items: [],
-    };
+    const entry = grouped.get(quote.supplierId) ?? { supplierName: quote.supplierName, items: [] };
     entry.items.push({ currency: quote.currency, spend });
     grouped.set(quote.supplierId, entry);
   }
 
   const bySupplier = new Map<string, SelectedSupplierEval>();
-  const deliveredEntries: CurrencyTotalEntry[] = [];
-  const contingencyPct = state.contingencyPercent ?? 0;
+  const orderTotalsByCur = new Map<string, (number | null)[]>();
+  const budgetIncludesTax = basketOpts?.budgetAlreadyIncludesTax === true;
+  const contingencyPct =
+    basketOpts?.budgetAlreadyIncludesContingency === true ? 0 : (state.contingencyPercent ?? 0);
+  const pushOrd = (cur: string, amt: number | null): void => {
+    const arr = orderTotalsByCur.get(cur) ?? [];
+    arr.push(amt);
+    orderTotalsByCur.set(cur, arr);
+  };
 
   for (const [supplierId, bucket] of grouped) {
     const terms = suppliersById.get(supplierId);
@@ -598,13 +620,11 @@ function evaluateSelectedOrders(
     const notes: string[] = [];
 
     if (currencies.length !== 1 || bucket.items.some((i) => i.spend === null || !i.currency)) {
-      if (currencies.length > 1) {
-        notes.push(
-          `Mixed currencies (${currencies.join(', ')}) at ${supplierName}; totals kept separate.`,
-        );
-      } else {
-        notes.push(`One or more selected lines at ${supplierName} have unknown price or currency.`);
-      }
+      notes.push(
+        currencies.length > 1
+          ? `Mixed currencies (${currencies.join(', ')}) at ${supplierName}; kept separate.`
+          : `Unknown price or currency at ${supplierName}.`,
+      );
       bySupplier.set(supplierId, {
         supplierId,
         supplierName,
@@ -616,82 +636,62 @@ function evaluateSelectedOrders(
         orderTotal: null,
         notes,
       });
-      for (const item of bucket.items) {
-        deliveredEntries.push({ currency: item.currency, amount: null });
-      }
+      for (const item of bucket.items) pushOrd(item.currency, null);
       continue;
     }
 
     const currency = currencies[0] ?? '';
     let merch = 0;
-    for (const item of bucket.items) merch = roundCurrency(merch + (item.spend ?? 0));
+    for (const item of bucket.items) merch = r2(merch + (item.spend ?? 0));
 
-    const usableTerms =
+    const usable =
       terms && terms.currency !== '' && terms.currency === currency ? terms : undefined;
-    if (!terms) {
-      notes.push(`Supplier terms missing for ${supplierName}; shipping cannot be assumed zero.`);
-    } else if (terms.currency === '') {
-      notes.push(`Supplier terms currency missing for ${supplierName}.`);
-    } else if (terms.currency !== currency) {
-      notes.push(
-        `Supplier terms currency (${terms.currency}) mismatches quote currency (${currency}).`,
-      );
+    if (!terms) notes.push(`Terms missing for ${supplierName}; shipping unknown.`);
+    else if (terms.currency !== currency) {
+      notes.push(`Terms currency (${terms.currency || 'missing'}) mismatches ${currency}.`);
     }
 
-    const pctDisc =
-      usableTerms?.discountPercent != null && usableTerms.discountPercent > 0
-        ? roundCurrency((merch * usableTerms.discountPercent) / 100)
-        : 0;
-    const amtDisc =
-      usableTerms?.discountAmount != null && usableTerms.discountAmount > 0
-        ? roundCurrency(usableTerms.discountAmount)
-        : 0;
-    const discountApplied = roundCurrency(Math.min(merch, roundCurrency(pctDisc + amtDisc)));
-    const discounted = roundCurrency(merch - discountApplied);
+    const pctDisc = usable?.discountPercent ? r2((merch * usable.discountPercent) / 100) : 0;
+    const amtDisc = usable?.discountAmount ? r2(usable.discountAmount) : 0;
+    const discountApplied = r2(Math.min(merch, r2(pctDisc + amtDisc)));
+    const discounted = r2(merch - discountApplied);
 
     let shipping: number | null = null;
-    if (usableTerms && usableTerms.shipping !== null) {
-      const freeOver = usableTerms.freeShippingOver;
-      shipping =
-        freeOver != null && discounted >= freeOver ? 0 : roundCurrency(usableTerms.shipping);
+    if (usable && usable.shipping !== null) {
+      const freeOver = usable.freeShippingOver;
+      shipping = freeOver != null && discounted >= freeOver ? 0 : r2(usable.shipping);
       if (freeOver != null && discounted < freeOver) {
         notes.push(
-          `Add ${roundCurrency(freeOver - discounted).toFixed(2)} ${currency} at ${supplierName} to reach free shipping.`,
+          `Add ${r2(freeOver - discounted).toFixed(2)} ${currency} at ${supplierName} for free shipping.`,
         );
       }
-    } else if (usableTerms?.shipping === null) {
-      notes.push(`Shipping for ${supplierName} is unknown and cannot be assumed zero.`);
+    } else if (usable?.shipping === null) {
+      notes.push(`Shipping for ${supplierName} is unknown.`);
     }
 
-    if (usableTerms?.minOrderSubtotal != null && merch < usableTerms.minOrderSubtotal) {
+    if (usable?.minOrderSubtotal != null && merch < usable.minOrderSubtotal) {
       notes.push(
-        `${supplierName} is ${roundCurrency(usableTerms.minOrderSubtotal - merch).toFixed(2)} ${currency} below minimum order subtotal.`,
+        `${supplierName} is ${r2(usable.minOrderSubtotal - merch).toFixed(2)} ${currency} below min order.`,
       );
     }
 
     let tax: number | null = 0;
-    if (usableTerms?.taxRatePercent != null) {
-      const inclShip = usableTerms.taxIncludesShipping === true;
+    if (budgetIncludesTax) {
+      if (usable?.taxRatePercent) notes.push(`Tax suppressed (already in Budget).`);
+    } else if (usable?.taxRatePercent != null) {
+      const inclShip = usable.taxIncludesShipping === true;
       if (inclShip && shipping === null) {
         tax = null;
         notes.push(`Tax for ${supplierName} includes unknown shipping.`);
       } else {
-        const base = roundCurrency(discounted + (inclShip ? (shipping ?? 0) : 0));
-        tax = roundCurrency((base * usableTerms.taxRatePercent) / 100);
+        tax = r2((r2(discounted + (inclShip ? (shipping ?? 0) : 0)) * usable.taxRatePercent) / 100);
       }
-    } else if (!usableTerms && terms?.taxRatePercent != null) {
+    } else if (!usable && terms?.taxRatePercent != null) {
       tax = null;
     }
 
-    const baseOrderTotal =
-      shipping !== null && tax !== null
-        ? roundCurrency(roundCurrency(discounted + shipping) + tax)
-        : null;
     const orderTotal =
-      baseOrderTotal !== null && contingencyPct > 0
-        ? roundCurrency(baseOrderTotal + roundCurrency((baseOrderTotal * contingencyPct) / 100))
-        : baseOrderTotal;
-
+      shipping !== null && tax !== null ? r2(r2(discounted + shipping) + tax) : null;
     bySupplier.set(supplierId, {
       supplierId,
       supplierName,
@@ -703,7 +703,21 @@ function evaluateSelectedOrders(
       orderTotal,
       notes,
     });
-    deliveredEntries.push({ currency, amount: orderTotal });
+    pushOrd(currency, orderTotal);
+  }
+
+  const deliveredEntries: CurrencyTotalEntry[] = [];
+  for (const [currency, amounts] of orderTotalsByCur) {
+    if (amounts.some((a) => a === null)) {
+      deliveredEntries.push({ currency, amount: null });
+      continue;
+    }
+    let sum = 0;
+    for (const a of amounts) sum = r2(sum + (a ?? 0));
+    deliveredEntries.push({
+      currency,
+      amount: contingencyPct > 0 ? r2(sum + r2((sum * contingencyPct) / 100)) : sum,
+    });
   }
 
   return { bySupplier, deliveredEntries, merchandiseEntries };
@@ -901,16 +915,9 @@ export function previewProcurementPlan(
     blockReasons.push(err);
   }
 
-  // Lazy #716 compatibility & #772 detachable harness summaries (computed once if cabinet exists).
-  const compatGroups = project.cabinet
-    ? compatibility(
-        project.cabinet,
-        project.workshop?.record ?? newWorkshop(project.cabinet, ''),
-        'in',
-        project.design,
-        project,
-      )
-    : [];
+  // Optional #716 compatibility groups (lazily supplied by caller to keep zero catalog imports)
+  // & #772 detachable harness summaries.
+  const compatGroups = options?.compatibilityGroups ?? [];
   const detachablePlans = detachableHarnessPlans(project);
 
   const allReqIds = [...new Set([...beforeLines.keys(), ...afterLines.keys()])].sort(compareLex);
@@ -1096,6 +1103,29 @@ export function previewProcurementPlan(
       const statusSubst =
         aQuote.matchStatus === 'incompatible' || aQuote.matchStatus === 'unverified-substitute';
 
+      const matchEncText = (text: string): EncoderProfile['id'] | null => {
+        const norm = text.toLowerCase();
+        if (/gen-?5x-?\s*mini/.test(norm)) return 'brook-gen5x-mini';
+        if (/gen-?5-?\s*mini/.test(norm)) return 'brook-gen5-mini';
+        if (/gen-?5w/.test(norm)) return 'brook-gen5w-full';
+        if (/gen-?5x/.test(norm)) return 'brook-gen5x-full';
+        if (/gen-?5/.test(norm)) return 'brook-gen5-full';
+        return null;
+      };
+      const resolveEnc = (rawId: string | null, labelHint = ''): EncoderProfile['id'] | null => {
+        const fromHint = labelHint ? matchEncText(labelHint) : null;
+        if (fromHint) return fromHint;
+        if (rawId && isEncoderProfileId(rawId)) return rawId;
+        return rawId ? matchEncText(rawId) : null;
+      };
+      const board = wiredBoardForRequirement(project, reqId);
+      const fromEncId =
+        (requiredVariant && isEncoderProfileId(requiredVariant) ? requiredVariant : null) ??
+        (board ? detectEncoderProfileId(board) : null) ??
+        resolveEnc(requiredVariant, bLine?.label ?? '');
+      const toEncId = resolveEnc(afterVariant, `${aQuote.label} ${aQuote.sku} ${aQuote.notes}`);
+      const encoderMismatch = Boolean(fromEncId && toEncId && fromEncId !== toEncId);
+
       const expectedTerms = inferTerminals(
         requiredVariant ?? beforeVariant,
         [bLine?.label ?? '', bQuote?.label ?? '', bQuote?.sku ?? ''],
@@ -1103,7 +1133,7 @@ export function previewProcurementPlan(
       );
       const wiredTerms = wiredHarnessTerminals(project, aLine);
       const proposedTerms = inferTerminals(
-        afterVariant,
+        encoderMismatch ? toEncId : afterVariant,
         [aQuote.label, aQuote.sku, aQuote.notes],
         options?.resolveVariantTerminals,
       );
@@ -1111,11 +1141,11 @@ export function previewProcurementPlan(
         detectTerminalConflict(expectedTerms, proposedTerms, aLine.label) ??
         detectTerminalConflict(wiredTerms, proposedTerms, `${aLine.label} (wired harness)`);
 
-      if (variantMismatch || statusSubst || termConflict !== null) {
+      if (variantMismatch || statusSubst || termConflict !== null || encoderMismatch) {
         hardwareSubstitution = true;
-        if (variantMismatch) {
+        if (variantMismatch || encoderMismatch) {
           lineHwDiffs.push(
-            `Hardware variant differs: required "${requiredVariant ?? beforeVariant ?? 'unspecified'}", proposed "${afterVariant ?? aQuote.label}".`,
+            `Hardware variant differs: required "${fromEncId ?? requiredVariant ?? beforeVariant ?? 'unspecified'}", proposed "${toEncId ?? afterVariant ?? aQuote.label}".`,
           );
         }
         if (aQuote.matchStatus === 'incompatible') {
@@ -1130,23 +1160,6 @@ export function previewProcurementPlan(
           lineHarness.push(`#772 harness terminal conflict: ${termConflict}`);
           lineCompat.push(termConflict);
         }
-
-        // Encoder profile comparison & #772 swap preview when switching encoders (e.g., Gen-5 -> Gen-5 Mini).
-        const resolveEnc = (rawId: string | null, labelHint = ''): EncoderProfile['id'] | null => {
-          if (rawId && isEncoderProfileId(rawId)) return rawId;
-          const norm = `${rawId ?? ''} ${labelHint}`.toLowerCase();
-          if (/gen-?5x-?\s*mini/.test(norm)) return 'brook-gen5x-mini';
-          if (/gen-?5-?\s*mini/.test(norm)) return 'brook-gen5-mini';
-          if (/gen-?5w/.test(norm)) return 'brook-gen5w-full';
-          if (/gen-?5x/.test(norm)) return 'brook-gen5x-full';
-          if (/gen-?5/.test(norm)) return 'brook-gen5-full';
-          return null;
-        };
-        const board = wiredBoardForRequirement(project, reqId);
-        const fromEncId =
-          resolveEnc(requiredVariant, bLine?.label ?? '') ??
-          (board ? detectEncoderProfileId(board) : null);
-        const toEncId = resolveEnc(afterVariant, aQuote.label);
 
         if (fromEncId && toEncId && fromEncId !== toEncId) {
           const fromProf = getEncoderProfile(fromEncId);
@@ -1329,8 +1342,8 @@ export function previewProcurementPlan(
       afterSupplier: d.afterSupplier,
     }));
 
-  const beforeOrders = evaluateSelectedOrders(baselineDemand, currentState, asOfDate);
-  const afterOrders = evaluateSelectedOrders(proposedDemand, nextState, asOfDate);
+  const beforeOrders = evaluateSelectedOrders(baselineDemand, currentState, asOfDate, basketOpts);
+  const afterOrders = evaluateSelectedOrders(proposedDemand, nextState, asOfDate, basketOpts);
   const supplierIds = [
     ...new Set([...beforeOrders.bySupplier.keys(), ...afterOrders.bySupplier.keys()]),
   ].sort(compareLex);

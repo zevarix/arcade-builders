@@ -1019,8 +1019,10 @@ export function renderProcurementCsv(model: ProcurementExportModel): string {
 
   const t = model.totals;
   for (const cur of isPrivate && t.currencies.length > 0 ? t.currencies : ['']) {
+    const partial = !model.isZeroDemand && (t.unresolvedLineCount > 0 || t.hasUnknownAmounts);
     const contVal = cur ? (t.contingencyByCurrency[cur] ?? null) : null;
-    const delivVal = model.isZeroDemand ? 0 : cur ? (t.deliveredByCurrency[cur] ?? null) : null;
+    const rawDeliv = model.isZeroDemand ? 0 : cur ? (t.deliveredByCurrency[cur] ?? null) : null;
+    const delivCell = partial ? 'Unknown' : moneyCell(rawDeliv);
     put('Summary', [
       [
         'Item',
@@ -1049,6 +1051,9 @@ export function renderProcurementCsv(model: ProcurementExportModel): string {
           `Active: ${t.activeLineCount}`,
           isPrivate ? `Orders: ${model.recordedOrders.length}` : `Covered: ${t.coveredLineCount}`,
           `Unresolved: ${t.unresolvedLineCount}`,
+          partial && isPrivate && rawDeliv !== null && cur
+            ? `Assigned partial subtotal (${cur}): ${rawDeliv.toFixed(2)}`
+            : '',
           t.hasMixedCurrencies ? 'Currencies separate' : '',
           model.uiFilterNote,
           model.zeroDemandMessage,
@@ -1058,7 +1063,7 @@ export function renderProcurementCsv(model: ProcurementExportModel): string {
         ? ([
             ['Currency', cur || (t.currency ?? '')],
             ['Contingency', model.isZeroDemand ? '0.00' : moneyCell(contVal)],
-            ['Delivered total', moneyCell(delivVal)],
+            ['Delivered total', delivCell],
             ['Quote date', model.asOfDate ?? ''],
           ] as const)
         : []),
@@ -1242,12 +1247,23 @@ export function renderProcurementHtml(model: ProcurementExportModel): string {
       ['Unresolved', String(t.unresolvedLineCount)],
       ['Orders', String(model.recordedOrders.length)],
     ];
+    const partial = t.unresolvedLineCount > 0 || t.hasUnknownAmounts;
+    const pushDeliv = (c: string): void => {
+      const d = t.deliveredByCurrency[c] ?? null;
+      if (partial) {
+        summary.push(
+          [`Assigned subtotal (partial, ${c})`, fmtMoney(d, c)],
+          [`Delivered (${c})`, 'Unknown'],
+        );
+      } else {
+        summary.push([`Delivered (${c})`, fmtMoney(d, c)]);
+      }
+    };
     if (model.isZeroDemand) {
       summary.push(['Remaining spend', t.currency ? fmtMoney(0, t.currency) : '0.00']);
     } else if (t.hasMixedCurrencies) {
       summary.push(['Currencies', `${t.currencies.join(', ')} (not summed)`]);
-      for (const c of t.currencies)
-        summary.push([`Delivered (${c})`, fmtMoney(t.deliveredByCurrency[c] ?? null, c)]);
+      for (const c of t.currencies) pushDeliv(c);
     } else {
       for (const c of t.currencies) {
         summary.push(
@@ -1258,8 +1274,8 @@ export function renderProcurementHtml(model: ProcurementExportModel): string {
             `Contingency ${t.contingencyPercent}% (${c})`,
             fmtMoney(t.contingencyByCurrency[c] ?? null, c),
           ],
-          [`Delivered (${c})`, fmtMoney(t.deliveredByCurrency[c] ?? null, c)],
         );
+        pushDeliv(c);
       }
     }
     for (const c of t.committedOrderTotals.currencies) {

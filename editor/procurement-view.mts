@@ -227,7 +227,10 @@ export async function openProcurementStudio(options: ProcurementStudioOptions): 
   let draft: ProcurementState = opened.records?.procurement
     ? validateProcurementState(structuredClone(opened.records.procurement))
     : emptyProcurementState();
-  let baselineRevision = computeDemandRevision(deriveProcurementDemand(opened, draft));
+  let baselineRevision = computeDemandRevision(
+    deriveProcurementDemand(opened, opened.records?.procurement),
+  );
+  let compatGroups: readonly { readonly label: string; readonly checks: readonly string[] }[] = [];
   const unlockedIds = new Set<string>();
   let tab: TabKey = 'quotes';
   let filterText = '';
@@ -291,34 +294,40 @@ export async function openProcurementStudio(options: ProcurementStudioOptions): 
       options.onExport(kind, options.current());
       return;
     }
+    const snapProject = options.current();
+    const snapDraft = draft;
+    const snapRev = computeDemandRevision(
+      deriveProcurementDemand(snapProject, snapProject.records?.procurement),
+    );
     const filterDesc = [filterPos, filterText.trim()].filter(Boolean).join(' · ');
     const exportOpts = {
       privacy: 'private-order-list' as const,
-      objective: draft.objective,
+      objective: snapDraft.objective,
       uiFilterActive: Boolean(filterDesc),
       uiFilterDescription: filterDesc || undefined,
     };
     say(kind === 'csv' ? 'Preparing private supplier CSV…' : 'Preparing private printable sheet…');
     void import('./procurement-output.mjs')
       .then(({ procurementCsv, procurementSheetHtml }) => {
+        if (!dialog.isConnected) return;
         if (kind === 'csv') {
           download(
-            procurementCsv(options.current(), draft, exportOpts),
+            procurementCsv(snapProject, snapDraft, exportOpts),
             'text/csv;charset=utf-8',
-            `procurement-order-list-${baselineRevision}.csv`,
+            `procurement-order-list-${snapRev}.csv`,
           );
           say('Exported complete private supplier CSV (keep local; shareable copies omit quotes).');
         } else {
           download(
-            procurementSheetHtml(options.current(), draft, exportOpts),
+            procurementSheetHtml(snapProject, snapDraft, exportOpts),
             'text/html;charset=utf-8',
-            `procurement-order-list-${baselineRevision}.html`,
+            `procurement-order-list-${snapRev}.html`,
           );
           say('Prepared complete private printable shopping sheet (keep local).');
         }
       })
       .catch((e: unknown) => {
-        say(errorMessage(e), true);
+        if (dialog.isConnected) say(errorMessage(e), true);
       });
   }
 
@@ -342,6 +351,7 @@ export async function openProcurementStudio(options: ProcurementStudioOptions): 
         const res = applyProcurementPlan(options.current(), draft, {
           expectedDemandRevision: baselineRevision,
           unlockedRequirementIds: [...unlockedIds],
+          compatibilityGroups: compatGroups,
         });
         void Promise.resolve(options.apply(res.project))
           .then(() => {
@@ -376,10 +386,30 @@ export async function openProcurementStudio(options: ProcurementStudioOptions): 
     if (returnFocus?.isConnected) returnFocus.focus();
   };
 
+  if (opened.cabinet) {
+    const cab = opened.cabinet;
+    void Promise.all([import('./first-compatibility.mjs'), import('./ready-record.mjs')])
+      .then(([{ compatibility }, { newWorkshop }]) => {
+        if (!dialog.isConnected || options.current() !== opened) return;
+        compatGroups = compatibility(
+          cab,
+          opened.workshop?.record ?? newWorkshop(cab, ''),
+          'in',
+          opened.design,
+          opened,
+        );
+        render();
+      })
+      .catch(() => {
+        // Optional #716 context unavailable; core #772 and terminal checks remain active.
+      });
+  }
+
   function getPreview(): ProcurementPlanPreview {
     return previewProcurementPlan(options.current(), draft, {
       expectedDemandRevision: baselineRevision,
       unlockedRequirementIds: [...unlockedIds],
+      compatibilityGroups: compatGroups,
     });
   }
 
@@ -392,7 +422,8 @@ export async function openProcurementStudio(options: ProcurementStudioOptions): 
   function toggleRequirementLock(reqId: string): void {
     const existing = draft.selections.find((s) => s.requirementId === reqId);
     const nextLocked = !(existing?.locked ?? false);
-    if (!nextLocked) unlockedIds.add(reqId);
+    if (nextLocked) unlockedIds.delete(reqId);
+    else unlockedIds.add(reqId);
     const selections = existing
       ? draft.selections.map((s) => (s.requirementId === reqId ? { ...s, locked: nextLocked } : s))
       : [
@@ -535,6 +566,7 @@ export async function openProcurementStudio(options: ProcurementStudioOptions): 
       const importBtn = button('Import curated #771 catalog offers…', () => {
         void import('../hardware/supplier-catalog.mjs')
           .then(({ supplierCatalog }) => {
+            if (!dialog.isConnected) return;
             const matches = activeLine.variantId
               ? supplierCatalog.offersForVariant(activeLine.variantId)
               : supplierCatalog.dataset.offers
@@ -565,7 +597,9 @@ export async function openProcurementStudio(options: ProcurementStudioOptions): 
               `Imported ${matches.length} curated catalog reference${matches.length === 1 ? '' : 's'} (prices stay Unknown until you enter a dated quote).`,
             );
           })
-          .catch((e: unknown) => say(errorMessage(e), true));
+          .catch((e: unknown) => {
+            if (dialog.isConnected) say(errorMessage(e), true);
+          });
       });
       importBtn.id = 'proc-import-catalog';
       reqBtns.append(importBtn);
@@ -1281,28 +1315,30 @@ export async function openProcurementStudio(options: ProcurementStudioOptions): 
 
     const grid = node('div', 'ps-baskets');
     grid.id = 'proc-baskets-grid';
+    const shownKeys = new Set<string>();
+    const addBasketCard = (b: ProcurementBasket, heading: string): void => {
+      const k = `${b.strategy}:${b.currency ?? 'multi'}:${b.supplierIds.join(',')}`;
+      if (shownKeys.has(k)) return;
+      shownKeys.add(k);
+      grid.append(renderBasketCard(b, heading, preview));
+    };
     if (baskets.bestConsolidated) {
-      grid.append(
-        renderBasketCard(baskets.bestConsolidated, 'Best Consolidated (1 supplier)', preview),
-      );
+      addBasketCard(baskets.bestConsolidated, 'Best Consolidated (1 supplier)');
     }
     if (baskets.bestSplit) {
-      grid.append(
-        renderBasketCard(
-          baskets.bestSplit,
-          `Best Split (${baskets.bestSplit.supplierCount} suppliers)`,
-          preview,
-        ),
-      );
+      addBasketCard(baskets.bestSplit, `Best Split (${baskets.bestSplit.supplierCount} suppliers)`);
     }
-    if (!baskets.bestConsolidated && !baskets.bestSplit && baskets.completeBaskets.length) {
-      for (const b of baskets.completeBaskets.slice(0, 2)) {
-        grid.append(
-          renderBasketCard(
-            b,
-            `${b.strategy === 'consolidated' ? 'Consolidated' : 'Split'} (${b.currency ?? 'Multi'})`,
-            preview,
-          ),
+    const completeCurCount = new Set(baskets.completeBaskets.map((b) => b.currency).filter(Boolean))
+      .size;
+    if (
+      baskets.completeBaskets.length &&
+      (!baskets.bestConsolidated || !baskets.bestSplit || completeCurCount > 1)
+    ) {
+      for (const b of baskets.completeBaskets) {
+        if (grid.children.length >= 4) break;
+        addBasketCard(
+          b,
+          `${b.strategy === 'consolidated' ? 'Consolidated' : 'Split'} (${b.currency ?? 'Multi'})`,
         );
       }
     }
@@ -1373,10 +1409,11 @@ export async function openProcurementStudio(options: ProcurementStudioOptions): 
       );
       const refreshBtn = button('Refresh & re-compare', () => {
         const live = options.current();
-        const liveDemand = deriveProcurementDemand(live, draft);
-        baselineRevision = computeDemandRevision(liveDemand);
+        const baselineLive = deriveProcurementDemand(live, live.records?.procurement);
+        baselineRevision = computeDemandRevision(baselineLive);
+        const draftDemand = deriveProcurementDemand(live, draft);
         setDraft(
-          refreshProcurementSnapshots(draft, liveDemand),
+          refreshProcurementSnapshots(draft, draftDemand),
           'Refreshed demand baseline; review any retired or changed offers before applying.',
         );
       });

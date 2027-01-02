@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
 import { test } from 'node:test';
 import { defaultDesign } from '../../.build/editor/model.mjs';
 import {
@@ -30,7 +31,10 @@ import {
 } from '../../.build/editor/editor/cost-model.mjs';
 import { costItems, costRevision } from '../../.build/editor/editor/cost-items.mjs';
 import { createCatalogEncoder } from '../../.build/editor/editor/encoder-profiles.mjs';
-import { americanFightStick } from '../../.build/editor/editor/fightstick-references.mjs';
+import {
+  americanFightStick,
+  japaneseFightStick,
+} from '../../.build/editor/editor/fightstick-references.mjs';
 import { buildLegend } from '../../.build/editor/editor/legend-builder.mjs';
 import { legends } from '../../.build/editor/editor/legend-catalog.mjs';
 import { compareProcurementBaskets } from '../../.build/editor/editor/procurement-baskets.mjs';
@@ -846,4 +850,247 @@ void test('mixed currencies in preview stay strictly separated and never sum acr
     { currency: 'EUR', beforeAmount: 0, afterAmount: 70, delta: 70 },
     { currency: 'USD', beforeAmount: 0, afterAmount: 75, delta: 75 },
   ]);
+});
+
+void test('compiled procurement-preview has zero static hardware/catalog or first-compatibility imports', async () => {
+  const compiled = await readFile(
+    new URL('../../.build/editor/editor/procurement-preview.mjs', import.meta.url),
+    'utf8',
+  );
+  const runtimeImports = compiled.split('\n').filter((line) => /^\s*import\s/.test(line));
+  assert.ok(runtimeImports.length > 0);
+  for (const stmt of runtimeImports) {
+    assert.doesNotMatch(
+      stmt,
+      /first-compatibility|hardware\/catalog|hardware\/supplier-catalog|\.\.\/hardware\//,
+    );
+  }
+});
+
+void test('Brook Gen-5 Mini offer is blocked even with blank or pre-filled brook-gen5-full variantId, and base sanwa-obsf-30 blocks .187" offers', async () => {
+  // 1. Pre-filled or blank variantId cannot mask Brook Gen-5 Mini solder-pad substitution.
+  const project = await twinDockWithEncoders();
+  const demand = deriveProcurementDemand(project);
+  for (const maskedVariant of [undefined, 'brook-gen5-full'] as const) {
+    const quote = makeQuote({
+      id: `q-mini-${maskedVariant ?? 'blank'}`,
+      requirementId: 'wiring:board:enc-p1',
+      ...(maskedVariant !== undefined ? { variantId: maskedVariant } : {}),
+      supplierId: 'alt-shop',
+      supplierName: 'Alt Shop',
+      sku: 'GEN5-MINI',
+      label: 'Brook Gen-5 Mini Fighting Board (solder pads)',
+      packPrice: 39.95,
+      matchStatus: 'exact-match',
+    });
+    let next = validateProcurementState({ ...emptyProcurementState(), quotes: [quote] });
+    next = selectQuoteForRequirement(next, 'wiring:board:enc-p1', quote.id, {
+      revision: demand.revision,
+      unit: 'each',
+      qty: 1,
+      variantId: 'brook-gen5-full',
+    });
+    const preview = previewProcurementPlan(project, next);
+    assert.equal(
+      preview.blocked,
+      true,
+      `Expected blocked=true for variant=${String(maskedVariant)}`,
+    );
+    assert.equal(preview.canApply, false);
+    const diff = required(preview.lineDiffs.find((d) => d.requirementId === 'wiring:board:enc-p1'));
+    assert.equal(diff.hardwareSubstitution, true);
+    assert.equal(diff.blocked, true);
+  }
+
+  // 2. Unwired japaneseFightStick() emits base profile 'sanwa-obsf-30' and blocks blank-variant .187" offer.
+  const jp = fromController(japaneseFightStick());
+  const jpDemand = deriveProcurementDemand(jp);
+  const btnLine = required(jpDemand.lines.find((l) => l.variantId === 'sanwa-obsf-30'));
+  const bad187 = makeQuote({
+    id: 'q-il-187-blank-var',
+    requirementId: btnLine.requirementId,
+    supplierId: 'alt-shop',
+    supplierName: 'Alt Shop',
+    label: 'IL PSL-L .187" Switch Button',
+    packPrice: 2.5,
+    matchStatus: 'exact-match',
+  });
+  let jpNext = validateProcurementState({ ...emptyProcurementState(), quotes: [bad187] });
+  jpNext = selectQuoteForRequirement(jpNext, btnLine.requirementId, bad187.id, {
+    revision: jpDemand.revision,
+    unit: btnLine.unit,
+    qty: btnLine.grossNeeded,
+    variantId: btnLine.variantId,
+  });
+  const jpPreview = previewProcurementPlan(jp, jpNext);
+  assert.equal(jpPreview.blocked, true);
+  assert.equal(jpPreview.canApply, false);
+  assert.ok(jpPreview.hardwareDifferences.some((d) => d.includes('.110"') && d.includes('.187"')));
+});
+
+void test('Mixed Twin dock scopes harness terminal conflicts per player so P1 .110" does not blind P2 .187" mismatch', async () => {
+  const base = await twinDockWithEncoders();
+  const [p1Board, p2Board] = base.wiring?.boards ?? [];
+  assert.ok(p1Board && p2Board);
+  const mixed = await validateProject({
+    ...base,
+    wiring: {
+      ...required(base.wiring),
+      boards: [
+        {
+          ...p1Board,
+          name: 'Player 1 Brook Gen-5',
+          meta: { ...p1Board.meta, harnessIds: ['fa-ufb20pin-harness'] },
+        },
+        {
+          ...p2Board,
+          name: 'Player 2 Brook Gen-5',
+          meta: { ...p2Board.meta, harnessIds: ['fa-usa-wire-bundle'] },
+        },
+      ],
+    },
+  });
+  const demand = deriveProcurementDemand(mixed);
+  const p2Btn = required(
+    demand.lines.find(
+      (l) =>
+        l.requirementId.startsWith('control:button') &&
+        l.position.toLowerCase().includes('player 2'),
+    ),
+  );
+  const bad110 = makeQuote({
+    id: 'q-p2-110-mismatch',
+    requirementId: p2Btn.requirementId,
+    supplierId: 'alt-shop',
+    supplierName: 'Alt Shop',
+    label: 'Generic .110" (2.8 mm) Button Pack',
+    packPrice: 12,
+    matchStatus: 'exact-match',
+  });
+  let next = validateProcurementState({ ...emptyProcurementState(), quotes: [bad110] });
+  next = selectQuoteForRequirement(next, p2Btn.requirementId, bad110.id, {
+    revision: demand.revision,
+    unit: p2Btn.unit,
+    qty: p2Btn.grossNeeded,
+    variantId: p2Btn.variantId,
+  });
+  const preview = previewProcurementPlan(mixed, next);
+  assert.equal(preview.blocked, true, 'P2 .110" offer must be blocked against P2 .187" harness');
+  assert.equal(preview.canApply, false);
+  assert.ok(preview.harnessFindings.some((f) => f.includes('.187"') && f.includes('.110"')));
+});
+
+void test('evaluateSelectedOrders honors minOrderPacks, tax/contingency double-count guards, and per-currency penny rounding parity with baskets', async () => {
+  const project = await twinDockWithEncoders();
+  const demand = deriveProcurementDemand(project);
+  const q1 = makeQuote({
+    id: 'q-s1',
+    requirementId: 'wiring:board:enc-p1',
+    variantId: 'brook-gen5-full',
+    supplierId: 'sup-a',
+    supplierName: 'Supplier A',
+    currency: 'USD',
+    packQty: 1,
+    minOrderPacks: 3,
+    packPrice: 10.04,
+  });
+  const q2 = makeQuote({
+    id: 'q-s2',
+    requirementId: 'wiring:board:enc-p2',
+    variantId: 'brook-gen5-full',
+    supplierId: 'sup-b',
+    supplierName: 'Supplier B',
+    currency: 'USD',
+    packQty: 1,
+    packPrice: 10.04,
+  });
+  let state = validateProcurementState({
+    ...emptyProcurementState(),
+    contingencyPercent: 10,
+    quotes: [q1, q2],
+    suppliers: [
+      makeTerms({
+        supplierId: 'sup-a',
+        supplierName: 'Supplier A',
+        currency: 'USD',
+        shipping: 0,
+        taxRatePercent: 8,
+      }),
+      makeTerms({
+        supplierId: 'sup-b',
+        supplierName: 'Supplier B',
+        currency: 'USD',
+        shipping: 0,
+        taxRatePercent: 8,
+      }),
+    ],
+  });
+  state = selectQuoteForRequirement(state, 'wiring:board:enc-p1', 'q-s1', {
+    revision: demand.revision,
+    unit: 'each',
+    qty: 1,
+    variantId: 'brook-gen5-full',
+  });
+  state = selectQuoteForRequirement(state, 'wiring:board:enc-p2', 'q-s2', {
+    revision: demand.revision,
+    unit: 'each',
+    qty: 1,
+    variantId: 'brook-gen5-full',
+  });
+
+  // 1. With double-count guards enabled: tax=0, contingency=0, minOrderPacks=3 -> 3*$10.04=$30.12 + $10.04 = $40.16!
+  const guarded = previewProcurementPlan(project, state, {
+    basketOptions: { budgetAlreadyIncludesTax: true, budgetAlreadyIncludesContingency: true },
+  });
+  const supA = required(guarded.perOrderCharges.find((c) => c.supplierId === 'sup-a'));
+  const supB = required(guarded.perOrderCharges.find((c) => c.supplierId === 'sup-b'));
+  assert.equal(supA.afterTax, 0);
+  assert.equal(supA.afterOrderTotal, 30.12);
+  assert.equal(supB.afterTax, 0);
+  assert.equal(supB.afterOrderTotal, 10.04);
+  assert.equal(guarded.proposedTotals.singleCurrencyTotal, 40.16);
+
+  // 2. Without guards and minOrderPacks=1 on two $10.04 suppliers + 10% contingency:
+  // Supplier order totals stay $10.04 each; basket contingency rounds ONCE on $20.08 -> $2.01 -> $22.09!
+  const q1Plain = makeQuote({ ...q1, minOrderPacks: 1 });
+  const twoTen = validateProcurementState({
+    ...state,
+    quotes: [q1Plain, q2],
+    suppliers: [
+      makeTerms({ supplierId: 'sup-a', supplierName: 'Supplier A', currency: 'USD', shipping: 0 }),
+      makeTerms({ supplierId: 'sup-b', supplierName: 'Supplier B', currency: 'USD', shipping: 0 }),
+    ],
+  });
+  const unguarded = previewProcurementPlan(project, twoTen);
+  assert.equal(
+    required(unguarded.perOrderCharges.find((c) => c.supplierId === 'sup-a')).afterOrderTotal,
+    10.04,
+  );
+  assert.equal(
+    required(unguarded.perOrderCharges.find((c) => c.supplierId === 'sup-b')).afterOrderTotal,
+    10.04,
+  );
+  assert.equal(unguarded.proposedTotals.singleCurrencyTotal, 22.09);
+
+  // 3. Stale refresh with a staged order in draft clears stale when baselineRevision comes from live.records?.procurement.
+  const stagedWithOrder = recordOrder(twoTen, {
+    id: 'ord-staged-refresh',
+    requirementId: 'wiring:board:enc-p1',
+    supplierId: 'sup-a',
+    supplierName: 'Supplier A',
+    unit: 'each',
+    packQty: 1,
+    packsOrdered: 1,
+    packPriceAtOrder: 10.04,
+    currency: 'USD',
+    orderedOn: '2027-01-02',
+  });
+  const refreshedBaseline = computeDemandRevision(
+    deriveProcurementDemand(project, project.records?.procurement),
+  );
+  const afterRefresh = previewProcurementPlan(project, stagedWithOrder, {
+    expectedDemandRevision: refreshedBaseline,
+  });
+  assert.equal(afterRefresh.stale, false);
+  assert.equal(afterRefresh.canApply, true);
 });

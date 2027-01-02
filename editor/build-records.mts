@@ -56,7 +56,7 @@ export function shareRecords(
     rawProc && !options.notes
       ? {
           ...rawProc,
-          quotes: rawProc.quotes.map((q) => ({ ...q, notes: '' })),
+          quotes: rawProc.quotes.map((q) => ({ ...q, availabilityNote: '', notes: '' })),
           suppliers: rawProc.suppliers.map((s) => ({ ...s, notes: '' })),
           orders: rawProc.orders.map((o) => ({ ...o, notes: '' })),
         }

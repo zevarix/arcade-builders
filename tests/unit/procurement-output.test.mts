@@ -1281,6 +1281,7 @@ void test('Default shareable ZIP strips records.procurement while explicit full 
         packQty: 1,
         currency: 'USD',
         packPrice: 17.25,
+        availabilityNote: secretNote,
         notes: secretNote,
       }),
     ],
@@ -1336,7 +1337,7 @@ void test('Default shareable ZIP strips records.procurement while explicit full 
   );
   assert.equal(stagedShared.project.records?.procurement, undefined);
 
-  // 2. Partial ZIP (`costs: true, notes: false`) keeps quotes/orders but strips ALL notes.
+  // 2. Partial ZIP (`costs: true, notes: false`) keeps quotes/orders but strips ALL notes & availabilityNote.
   const costOnly = await sharedProject(fullProject, {
     notes: false,
     costs: true,
@@ -1353,6 +1354,7 @@ void test('Default shareable ZIP strips records.procurement while explicit full 
   );
   assert.equal(stagedCostOnly.project.records?.procurement?.quotes.length, 1);
   assert.equal(stagedCostOnly.project.records?.procurement?.quotes[0]?.notes, '');
+  assert.equal(stagedCostOnly.project.records?.procurement?.quotes[0]?.availabilityNote, '');
   assert.equal(stagedCostOnly.project.records?.procurement?.suppliers[0]?.notes, '');
   assert.equal(stagedCostOnly.project.records?.procurement?.orders[0]?.notes, '');
 
@@ -1370,4 +1372,53 @@ void test('Default shareable ZIP strips records.procurement while explicit full 
     fromController,
   );
   assert.deepEqual(stagedBackup.project.records?.procurement, procState);
+});
+
+void test('Partial private exports with unresolved active lines report Delivered total as Unknown and label partial subtotal explicitly', () => {
+  const project = fromController(defaultDesign());
+  const demand = deriveProcurementDemand(project, emptyProcurementState());
+  const pricedLine = required(demand.lines.find((l) => !l.excluded && l.packsToBuy !== null));
+  assert.ok(demand.lines.filter((l) => !l.excluded).length > 1, 'Need multiple active lines');
+
+  const partialState = validateProcurementState({
+    version: 1,
+    quotes: [
+      makeQuote({
+        id: 'q-only-one',
+        requirementId: pricedLine.requirementId,
+        supplierId: 'focus-attack',
+        supplierName: 'Focus Attack',
+        currency: 'USD',
+        packQty: 1,
+        packPrice: 25,
+      }),
+    ],
+    suppliers: [
+      validateSupplierTerms({
+        supplierId: 'focus-attack',
+        supplierName: 'Focus Attack',
+        currency: 'USD',
+        shipping: 10,
+        notes: '',
+      }),
+    ],
+    orders: [],
+    selections: [],
+  });
+
+  const model = buildProcurementExportModel(project, partialState, {
+    privacy: 'private-order-list',
+  });
+  assert.ok(model.totals.unresolvedLineCount > 0);
+  assert.equal(model.totals.singleCurrencyDeliveredTotal, null);
+
+  const parsed = parseProcurementCsv(renderProcurementCsv(model));
+  const summary = required(parsed.rows.find((r) => r['Record'] === 'Summary'));
+  assert.equal(summary['Status'], 'Incomplete');
+  assert.equal(summary['Delivered total'], 'Unknown');
+  assert.match(summary['Notes'] ?? '', /Assigned partial subtotal \(USD\):/);
+
+  const html = renderProcurementHtml(model);
+  assert.ok(html.includes('Assigned subtotal (partial, USD)'));
+  assert.match(html, /<dt>Delivered \(USD\)<\/dt><dd>Unknown<\/dd>/);
 });
