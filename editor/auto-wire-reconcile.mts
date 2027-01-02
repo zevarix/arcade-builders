@@ -1,10 +1,11 @@
 import type { ArtProject } from './art-model.mjs';
 import { inspectionRoutes } from './assembly-inspect-model.mjs';
 import { labelPlan } from './assembly-labels-model.mjs';
-import { estimateHarness } from './auto-wire-estimates.mjs';
+import { coveredCatalogLinkIds, expectedWireFeet } from './encoder-budget.mjs';
 import { isLocked, proposeWiring, wireGroups, type WireChoice } from './auto-wire-model.mjs';
 import { firmwareAction, guideReview } from './controller-project.mjs';
 import { costItems, costRevision } from './cost-items.mjs';
+import type { CostItem } from './cost-model.mjs';
 import type { Unit } from './plan-document.mjs';
 import { harnessPlan } from './wire-harness.mjs';
 import {
@@ -97,7 +98,11 @@ export function wireReconciliationRevision(project: ArtProject): string {
  * Compare saved project wiring against 3D traces, printed wire labels, cut list,
  * Budget cost and connection checks by canonical wire ID (link.id).
  */
-export function reconcileWiringById(project: ArtProject, unit: Unit = 'in'): WiringReconciliation {
+export function reconcileWiringById(
+  project: ArtProject,
+  unit: Unit = 'in',
+  costsOverride?: readonly CostItem[],
+): WiringReconciliation {
   const wiring = project.wiring ?? { boards: [], links: [] };
   const panels = wirePanels(project);
   const harness = harnessPlan(wiring, panels, unit);
@@ -105,7 +110,7 @@ export function reconcileWiringById(project: ArtProject, unit: Unit = 'in'): Wir
   const traces = project.cabinet ? inspectionRoutes(project.cabinet, unit, wiring) : undefined;
   const guide = guideReview(project);
   const scope = project.cabinet ? 'combined' : 'controller';
-  const costs = costItems(project, scope);
+  const costs = costsOverride ?? costItems(project, scope);
   const rev = costRevision(project);
   const wireRev = wireReconciliationRevision(project);
 
@@ -201,40 +206,26 @@ export function reconcileWiringById(project: ArtProject, unit: Unit = 'in'): Wir
   const wireRow = costs.find((item) => item.id === 'wiring:wire');
   const eq = endsRow?.quantity ?? null;
   const wq = wireRow?.quantity ?? null;
-  const premade = costs.some((item) => item.id.startsWith('catalog:harness:'));
-  if (scopedLinks.length) {
-    const maxEnds = scopedLinks.length * 2;
+  const covered = coveredCatalogLinkIds(project, scope);
+  const discrete = scopedLinks.filter((l) => !covered.has(l.id));
+  if (discrete.length) {
+    const maxEnds = discrete.length * 2;
     if (!endsRow) {
-      if (!premade) globalMismatches.push('Budget is missing wiring:ends row for active wires.');
-    } else if (premade ? eq === null || eq < 0 || eq > maxEnds : eq !== maxEnds) {
+      globalMismatches.push('Budget is missing wiring:ends row for active wires.');
+    } else if (eq !== maxEnds) {
       globalMismatches.push(
         'Budget terminations (' +
           String(eq) +
-          ') do not match 2 × scoped wires (' +
+          ') do not match 2 × discrete wires (' +
           String(maxEnds) +
           ').',
       );
     }
-    let expectedInches = 0;
-    let unknown = false;
-    for (const link of scopedLinks) {
-      const len = wireLength(link);
-      if (len !== null) expectedInches += len;
-      else {
-        const est = estimateHarness(link, wiring, panels);
-        if (est === null) unknown = true;
-        else expectedInches += est;
-      }
-    }
-    const expectedFeet = unknown ? null : expectedInches / 12;
+    const expectedFeet = expectedWireFeet(project, discrete, scope, panels);
     if (!wireRow) {
-      if (!premade) globalMismatches.push('Budget is missing wiring:wire row for active wires.');
+      globalMismatches.push('Budget is missing wiring:wire row for active wires.');
     } else if (
-      premade
-        ? wq !== null && (wq < 0 || (expectedFeet !== null && wq > expectedFeet + 1e-6))
-        : expectedFeet === null
-          ? wq !== null
-          : wq === null || Math.abs(wq - expectedFeet) > 1e-6
+      expectedFeet === null ? wq !== null : wq === null || Math.abs(wq - expectedFeet) > 1e-6
     ) {
       globalMismatches.push(
         'Budget wire feet (' +
@@ -244,6 +235,9 @@ export function reconcileWiringById(project: ArtProject, unit: Unit = 'in'): Wir
           ').',
       );
     }
+  } else {
+    if (endsRow) globalMismatches.push('Budget has unexpected wiring:ends row for covered wires.');
+    if (wireRow) globalMismatches.push('Budget has unexpected wiring:wire row for covered wires.');
   }
 
   return {

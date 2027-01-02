@@ -28,6 +28,7 @@ import {
 import { traceRemovableModule } from './encoder-trace.mjs';
 import {
   deriveGroupTerminalRequirements,
+  deterministicGroupBoardId,
   groupEnclosureContext,
   proposeCatalogWiring,
   type CatalogWiringProposal,
@@ -133,14 +134,6 @@ function makeTable(
   return wrap;
 }
 
-function groupBoardSlug(groupId: string): string {
-  const clean = groupId
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, '-')
-    .replace(/^-+|-+$/g, '');
-  return 'enc-' + (clean || 'station').slice(0, 72);
-}
-
 function initialGroupState(
   project: ArtProject,
   group: WireGroup,
@@ -157,7 +150,7 @@ function initialGroupState(
   const boardId = groupLinks[0]?.board;
   const board =
     wiring.boards.find((b) => b.id === boardId) ??
-    wiring.boards.find((b) => b.id === groupBoardSlug(group.id));
+    wiring.boards.find((b) => b.id === deterministicGroupBoardId(group.id));
   const profileId: EncoderProfileId = board ? detectEncoderProfileId(board) : 'brook-gen5-full';
   const meta = board ? getEncoderCatalogMeta(board) : undefined;
   const savedOpts: HarnessOptionId[] = [];
@@ -429,7 +422,7 @@ export async function openEncoderStudio(
     const lockedCount = groupLinks.filter((l) => isLocked(l)).length;
     const curBoard =
       existingWiring.boards.find((b) => b.id === groupLinks[0]?.board) ??
-      existingWiring.boards.find((b) => b.id === groupBoardSlug(activeGroup.id));
+      existingWiring.boards.find((b) => b.id === deterministicGroupBoardId(activeGroup.id));
     const liveBoard =
       curBoard && detectEncoderProfileId(curBoard) === state.profileId ? curBoard : undefined;
     const inspection = inspectEncoderTerminals(
@@ -730,7 +723,11 @@ export async function openEncoderStudio(
       ),
       badge(
         `Slack: ${modTrace.usbDisconnect.slackStatus}`,
-        modTrace.usbDisconnect.slackStatus === 'insufficient' ? 'conflict' : 'info',
+        modTrace.usbDisconnect.slackStatus === 'insufficient'
+          ? 'conflict'
+          : modTrace.usbDisconnect.slackStatus === 'unmeasured'
+            ? 'warn'
+            : 'info',
       ),
       badge(
         modTrace.zeroCrossPlayerGround
@@ -750,6 +747,17 @@ export async function openEncoderStudio(
         [
           modTrace.usbDisconnect.unplugPoint,
           modTrace.usbDisconnect.separationNote,
+          ...(modTrace.usbDisconnect.hops.length
+            ? [
+                'USB path: ' +
+                  modTrace.usbDisconnect.hops
+                    .map(
+                      (h) =>
+                        `${h.fromDevice} → ${h.toDevice}${h.unplugHere ? ' [UNPLUG HERE]' : ''}`,
+                    )
+                    .join(' · '),
+              ]
+            : []),
           ...(modTrace.usbDisconnect.removalTravelIn !== null
             ? [
                 `Removal travel: ${m.length(modTrace.usbDisconnect.removalTravelIn)} · Measured USB slack: ${m.length(modTrace.usbDisconnect.measuredUsbSlackIn)}`,
@@ -760,6 +768,19 @@ export async function openEncoderStudio(
         'es-usb-disconnect',
       ),
     );
+    if (modTrace.usbDisconnect.checks.length) {
+      const hasUsbConflict = modTrace.usbDisconnect.checks.some((c) =>
+        /power only|duplicate|conflict|multiple|cycle|pinch|strain/i.test(c),
+      );
+      traceNodes.push(
+        callout(
+          `USB disconnect checks (${modTrace.usbDisconnect.checks.length})`,
+          modTrace.usbDisconnect.checks.slice(0, 8),
+          hasUsbConflict ? 'conflict' : 'warn',
+          'es-usb-checks',
+        ),
+      );
+    }
     const sampleTraces = [
       ...modTrace.joystickTraces.slice(0, 2),
       ...modTrace.buttonTraces.slice(0, 2),
@@ -785,12 +806,39 @@ export async function openEncoderStudio(
         ),
       );
     }
-    if (modTrace.pinchedOrUnknownRoutes.length) {
+    const controlIssues = modTrace.allTraces.flatMap((tr) =>
+      tr.issues
+        .filter(
+          (msg) =>
+            Boolean(tr.wireId) ||
+            Boolean(tr.groundReturn.wireId) ||
+            !/Unassigned signal|Missing ground/i.test(msg),
+        )
+        .map((msg) => `${tr.controlName}: ${msg}`),
+    );
+    if (controlIssues.length) {
+      const hasControlConflict = controlIssues.some((c) =>
+        /missing encoder board|missing board|cycle|crosses player/i.test(c),
+      );
       traceNodes.push(
         callout(
-          `Pinched or unknown routes (${modTrace.pinchedOrUnknownRoutes.length})`,
-          modTrace.pinchedOrUnknownRoutes.slice(0, 6),
+          `Control wiring trace issues (${controlIssues.length})`,
+          controlIssues.slice(0, 8),
+          hasControlConflict ? 'conflict' : 'warn',
+          'es-trace-issues',
+        ),
+      );
+    }
+    const remainingRoutes = modTrace.pinchedOrUnknownRoutes.filter(
+      (msg) => !modTrace.usbDisconnect.checks.includes(msg),
+    );
+    if (remainingRoutes.length) {
+      traceNodes.push(
+        callout(
+          `Pinched or unknown routes (${remainingRoutes.length})`,
+          remainingRoutes.slice(0, 6),
           'warn',
+          'es-route-checks',
         ),
       );
     }

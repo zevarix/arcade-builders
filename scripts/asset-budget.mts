@@ -376,6 +376,7 @@ export async function checkAssetBudget(output: string): Promise<void> {
     .size;
   const encoderProfilesBytes = (await stat(join(output, 'editor/encoder-profiles.mjs'))).size;
   const encoderPlacementBytes = (await stat(join(output, 'editor/encoder-placement.mjs'))).size;
+  const encoderBudgetBytes = (await stat(join(output, 'editor/encoder-budget.mjs'))).size;
   const harnessMatcherBytes = (await stat(join(output, 'editor/harness-matcher.mjs'))).size;
   const harnessReconcileBytes = (await stat(join(output, 'editor/harness-reconcile.mjs'))).size;
   const encoderTraceBytes = (await stat(join(output, 'editor/encoder-trace.mjs'))).size;
@@ -846,6 +847,8 @@ export async function checkAssetBudget(output: string): Promise<void> {
         encoderProfilesLimit: 36 * 1024,
         encoderPlacementBytes,
         encoderPlacementLimit: 24 * 1024,
+        encoderBudgetBytes,
+        encoderBudgetLimit: 16 * 1024,
         harnessMatcherBytes,
         harnessMatcherLimit: 32 * 1024,
         harnessReconcileBytes,
@@ -1023,6 +1026,10 @@ export async function checkAssetBudget(output: string): Promise<void> {
   assert.ok(
     encoderPlacementBytes <= 24 * 1024,
     'Lazy encoder placement and clearance review exceed 24 KiB',
+  );
+  assert.ok(
+    encoderBudgetBytes <= 16 * 1024,
+    'Lazy encoder and harness budget reconciliation exceeds 16 KiB',
   );
   assert.ok(
     harnessMatcherBytes <= 32 * 1024,

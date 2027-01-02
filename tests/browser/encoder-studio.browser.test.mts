@@ -12,7 +12,10 @@ import {
   type ArtProject,
 } from '../../.build/editor/editor/art-model.mjs';
 import { ArtSources } from '../../.build/editor/editor/art-sources.mjs';
+import { autoElectronics } from '../../.build/editor/editor/auto-electronics.mjs';
+import { wireGroups } from '../../.build/editor/editor/auto-wire-model.mjs';
 import { bindSlot, pinEnclosure, sourceOf } from '../../.build/editor/editor/dock-model.mjs';
+import { draftPlan, withElectronics } from '../../.build/editor/editor/electronics-project.mjs';
 import {
   previewMeasurementChange,
   reference,
@@ -24,9 +27,11 @@ import {
 } from '../../.build/editor/editor/enclosure-model.mjs';
 import { getEncoderCatalogMeta } from '../../.build/editor/editor/encoder-profiles.mjs';
 import { japaneseFightStick } from '../../.build/editor/editor/fightstick-references.mjs';
+import { proposeCatalogWiring } from '../../.build/editor/editor/harness-reconcile.mjs';
 import { buildLegend } from '../../.build/editor/editor/legend-builder.mjs';
 import { legends } from '../../.build/editor/editor/legend-catalog.mjs';
 import { mountSource } from '../../.build/editor/editor/mount-model.mjs';
+import { wirePanels } from '../../.build/editor/editor/wire-model.mjs';
 import { defaultDesign } from '../../.build/editor/model.mjs';
 import { serve } from '../../scripts/serve.mts';
 import { checkAccessibility } from '../accessibility.mts';
@@ -444,6 +449,11 @@ void test('configures matched Brook and mixed Brook/Pico twin-stick dock, single
     await page.check('#es-opt-neutrik-nausb-w-ab');
     await page.fill('#es-plug-prefix', 'P1-BROOK');
     await page.locator('#es-usb-disconnect').waitFor();
+    await page.locator('#es-usb-checks').waitFor();
+    assert.match(
+      await page.locator('#es-usb-checks').innerText(),
+      /not yet recorded in Electronics/i,
+    );
     await page.locator('#es-trace-table').waitFor();
     await page.click('#es-apply');
     await dialog.waitFor({ state: 'detached' });
@@ -508,4 +518,149 @@ void test('configures matched Brook and mixed Brook/Pico twin-stick dock, single
     await page.click('#assembly-tab-wiring');
     await page.locator('#assembly-wiring .tr-studio').waitFor();
     await page.keyboard.press('Escape');
+  }));
+
+void test('renders power-only USB check warnings, marks only the upstream external cable UNPLUG HERE, and preserves custom board name & metadata with 0 spurious changes on reopen', () =>
+  withSession(async (page) => {
+    const base = await buildDockedJapaneseProject();
+    const dockGroups = wireGroups(wirePanels(base)).filter((g) => g.panel.id.startsWith('dock:'));
+    const p1 = required(dockGroups[0]);
+    const p2 = required(dockGroups[1]);
+
+    const proposed = proposeCatalogWiring(base, [
+      {
+        groupId: p1.id,
+        profileId: 'brook-gen5-full',
+        harnessIds: ['brook-fighting-board-cable', 'neutrik-nausb-w-ab'],
+        plugPrefix: 'P1-J20',
+      },
+      {
+        groupId: p2.id,
+        profileId: 'gp2040-pico-r3',
+        harnessIds: ['discrete-leads', 'neutrik-nausb-w-ab'],
+        plugPrefix: 'P2-PICO',
+      },
+    ]);
+    assert.equal(proposed.holds.length, 0, proposed.holds.join('; '));
+
+    const wiring = structuredClone(proposed.nextWiring);
+    const p1Board = required(wiring.boards[0]);
+    const p2Board = required(wiring.boards[1]);
+    p1Board.name = 'Custom Left Fightstick PCB';
+    p1Board.meta = {
+      ...required(p1Board.meta),
+      observedPlatforms: ['ps5', 'pc'],
+      breakoutNote: 'Bench verified on PS5',
+    };
+
+    const baseCabinet = required(base.cabinet);
+    const { plan } = autoElectronics(baseCabinet, draftPlan(baseCabinet, wiring), wiring);
+    const p2PlugDev = plan.devices.find(
+      (d) => d.kind === 'plug' && d.part === 'panel:' + p2.panel.id,
+    );
+    for (const [idx, lead] of plan.leads.entries()) {
+      if (lead.kind !== 'usb') continue;
+      const to = plan.devices.find((d) => d.id === lead.to);
+      const isP2Enc = to?.kind === 'encoder' && to.part === 'encoder:' + p2Board.id;
+      const isP2External = p2PlugDev?.id === lead.to;
+      lead.usb = {
+        path: to?.kind === 'hub' ? 'hub' : to?.kind === 'encoder' ? 'detachable' : 'panel',
+        fromEnd: 'aPlug',
+        toEnd: isP2Enc ? 'microPlug' : 'bPlug',
+        data: isP2External ? 'power' : 'data',
+        relief: 'both',
+      };
+      lead.fromPort = 'Port ' + (idx + 1);
+      lead.toPort = 'Input';
+      lead.connector = to?.kind === 'plug' ? 'Neutrik NAUSB-W' : 'USB cable ' + (idx + 1);
+      lead.slack = 4;
+      lead.cut = 14;
+    }
+
+    const wiredProject = await validateProject({
+      ...base,
+      wiring,
+      cabinet: withElectronics(baseCabinet, plan),
+    });
+    const archive = await buildArtArchive(wiredProject, references(wiredProject), new ArtSources());
+
+    await studioChoice(page, 'Wiring');
+    await page.locator('#wire-tab-project').waitFor();
+    await page.click('#wire-tab-project');
+    const [chooser] = await Promise.all([
+      page.waitForEvent('filechooser'),
+      page.click('#art-open'),
+    ]);
+    await chooser.setFiles({
+      name: 'dock-usb-checks.zip',
+      mimeType: 'application/zip',
+      buffer: Buffer.from(await archive.arrayBuffer()),
+    });
+    await page.click('#art-confirm');
+
+    // Open Encoder Studio on P1: verify 0 spurious changes, custom board name, single UNPLUG HERE, 0 USB warnings.
+    await page.click('#wire-encoder-studio');
+    const dialog = page.locator('#encoder-studio');
+    await dialog.waitFor();
+    await page.selectOption('#es-station', p1.id);
+    assert.match(await dialog.innerText(), /Current board: Custom Left Fightstick PCB/);
+    assert.match(await page.locator('#es-preview-status').innerText(), /No wiring changes/);
+    assert.equal(
+      await page.locator('#es-apply').isDisabled(),
+      true,
+      'Reopening a saved board with custom name & metadata must produce 0 spurious changes',
+    );
+    assert.equal(
+      await page.locator('#es-usb-checks').count(),
+      0,
+      'Clean P1 USB data path must emit 0 USB check warnings',
+    );
+
+    const p1UsbText = await page.locator('#es-usb-disconnect').innerText();
+    assert.match(p1UsbText, /USB path:/);
+    assert.equal(
+      p1UsbText.match(/\[UNPLUG HERE\]/g)?.length ?? 0,
+      1,
+      'Only the single upstream external cable entering the panel plug may be marked [UNPLUG HERE]',
+    );
+    const p1TraceRows = await page.locator('#es-trace-table tbody tr').allInnerTexts();
+    assert.ok(p1TraceRows.length > 0);
+    for (const rowText of p1TraceRows) {
+      assert.equal(
+        rowText.match(/\[UNPLUG HERE\]/g)?.length ?? 0,
+        1,
+        'Each sample trace row must show exactly one [UNPLUG HERE] external disconnect point',
+      );
+    }
+
+    // Apply a harness edit on P1 and verify custom name, observedPlatforms, and breakoutNote survive intact.
+    await page.uncheck('#es-opt-neutrik-nausb-w-ab');
+    assert.equal(await page.locator('#es-apply').isDisabled(), false);
+    await page.click('#es-apply');
+    await dialog.waitFor({ state: 'detached' });
+
+    const afterEdit = await readCurrentProject(page);
+    const editedP1 = required(afterEdit.wiring?.boards.find((b) => b.id === p1Board.id));
+    assert.equal(editedP1.name, 'Custom Left Fightstick PCB');
+    assert.deepEqual(getEncoderCatalogMeta(editedP1)?.observedPlatforms, ['ps5', 'pc']);
+    assert.equal(getEncoderCatalogMeta(editedP1)?.breakoutNote, 'Bench verified on PS5');
+
+    // Reopen Studio and switch to P2: power-only USB cable warning MUST render in #es-usb-checks!
+    await page.click('#wire-encoder-studio');
+    await dialog.waitFor();
+    await page.selectOption('#es-station', p2.id);
+    await page.locator('#es-usb-checks').waitFor();
+    assert.match(
+      await page.locator('#es-usb-checks').innerText(),
+      /Power only cannot carry USB data/i,
+    );
+    const p2UsbText = await page.locator('#es-usb-disconnect').innerText();
+    assert.equal(
+      p2UsbText.match(/\[UNPLUG HERE\]/g)?.length ?? 0,
+      1,
+      'P2 USB path must also mark only the single external cable entering the panel plug [UNPLUG HERE]',
+    );
+    await checkAccessibility(page, 'Encoder Studio USB checks warning');
+    await page.keyboard.press('Escape');
+    await dialog.waitFor({ state: 'detached' });
   }));

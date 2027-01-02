@@ -619,6 +619,7 @@ export async function assembleSite(output: string): Promise<void> {
     'fightstick-references.mjs',
     'encoder-profiles.mjs',
     'encoder-placement.mjs',
+    'encoder-budget.mjs',
     'harness-matcher.mjs',
     'harness-reconcile.mjs',
     'encoder-trace.mjs',

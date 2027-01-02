@@ -14,6 +14,7 @@ import {
   reconcileWiringById,
   wireReconciliationRevision,
 } from '../../.build/editor/editor/auto-wire-reconcile.mjs';
+import { newCabinet } from '../../.build/editor/editor/cabinet-model.mjs';
 import {
   disconnectRevision,
   hardwarePositions,
@@ -39,6 +40,7 @@ import {
   snapshot as enclosureSnapshot,
 } from '../../.build/editor/editor/enclosure-model.mjs';
 import {
+  createCatalogEncoder,
   detectEncoderProfileId,
   getEncoderCatalogMeta,
 } from '../../.build/editor/editor/encoder-profiles.mjs';
@@ -54,6 +56,7 @@ import {
 } from '../../.build/editor/editor/fightstick-references.mjs';
 import {
   deriveGroupTerminalRequirements,
+  deterministicGroupBoardId,
   proposeCatalogWiring,
   reconcileEncoderBudgetLines,
 } from '../../.build/editor/editor/harness-reconcile.mjs';
@@ -66,6 +69,7 @@ import {
   type BoardPlacement,
   type BoardProfile,
 } from '../../.build/editor/editor/pcb-profile.mjs';
+import { examplePlayers } from '../../.build/editor/editor/station-model.mjs';
 import { wireHarness } from '../../.build/editor/editor/wire-harness.mjs';
 import {
   emptyWiring,
@@ -404,6 +408,11 @@ void test('Mixed Brook P1 / Pico P2 twin-stick dock isolates boards, plugs, grou
     p1TraceBeforeElec.usbDisconnect.connectors.some((c) => c.sideA.includes('encoder USB-B')),
   );
 
+  // Without an Electronics USB plan, removal-order verification MUST NOT claim allIsolated!
+  const noUsbOrders = verifyRemovalOrders(withoutElec);
+  assert.equal(noUsbOrders.allIsolated, false);
+  assert.ok(noUsbOrders.issues.length > 0);
+
   // Attach full Electronics USB topology with 4 in slack (> 3.5 in travel) and verify L->R & R->L removal orders.
   const full = attachElectronicsUsb(withoutElec, 'bPlug', 'microPlug', 4);
   const orders = verifyRemovalOrders(full);
@@ -445,11 +454,13 @@ void test('Mixed Brook P1 / Pico P2 twin-stick dock isolates boards, plugs, grou
   assert.equal(p2Trace.usbDisconnect.removalTravelIn, 3.5);
   assert.equal(p2Trace.usbDisconnect.measuredUsbSlackIn, 4);
 
-  // Insufficient USB slack (< travel) MUST flag pinch/strain risk!
+  // Insufficient USB slack (< travel) MUST flag pinch/strain risk and block allIsolated!
   const pinched = attachElectronicsUsb(withoutElec, 'bPlug', 'microPlug', 1.5);
   const pinchedTrace = traceRemovableModule(pinched, p2.id);
   assert.equal(pinchedTrace.usbDisconnect.slackStatus, 'insufficient');
   assert.ok(pinchedTrace.pinchedOrUnknownRoutes.some((msg) => /pinch\/strain risk/i.test(msg)));
+  const pinchedOrders = verifyRemovalOrders(pinched);
+  assert.equal(pinchedOrders.allIsolated, false);
 
   // Independent mutation check: Lock a manual lead on P2 and re-wire P1 ONLY -> zero sibling bleed!
   const withP2Lock = structuredClone(full);
@@ -1592,4 +1603,738 @@ void test('MEDIUM #10: deriveGroupTerminalRequirements handles Object.prototype 
   assert.equal(deckReqs.length, 2);
   assert.equal(required(deckReqs[0]).terminalType, 'unknown');
   assert.equal(required(deckReqs[1]).terminalType, 'unknown');
+});
+
+void test('PR #804 Thread #6: deterministicGroupBoardId hashes long dock group IDs without collision and preserves linked board IDs', async () => {
+  const sharedPrefix =
+    'dock:11111111-1111-1111-1111-111111111111:22222222-2222-2222-2222-222222222222:';
+  assert.ok(sharedPrefix.length > 72);
+  const longSlot1 = `${sharedPrefix}slot-left:aaaa1111-0000-0000-0000-000000000001`;
+  const longSlot2 = `${sharedPrefix}slot-right:bbbb2222-0000-0000-0000-000000000002`;
+
+  const id1 = deterministicGroupBoardId(longSlot1);
+  const id2 = deterministicGroupBoardId(longSlot2);
+  assert.notEqual(id1, id2, 'Long dock group IDs sharing the first 72 chars must not collide');
+  assert.match(id1, /^[\w-]{1,96}$/);
+  assert.match(id2, /^[\w-]{1,96}$/);
+  assert.equal(deterministicGroupBoardId('controller'), 'enc-controller');
+
+  // Verify real dock project slot IDs stay distinct regardless of Apply order, while existing linked IDs stay preserved.
+  const jp = japaneseFightStick();
+  const dockBase = await buildDockProject({ p1Design: jp, p2Design: jp });
+  const dockGroups = wireGroups(wirePanels(dockBase)).filter((g) => g.panel.id.startsWith('dock:'));
+  const p1 = required(dockGroups[0]);
+  const p2 = required(dockGroups[1]);
+  assert.notEqual(deterministicGroupBoardId(p1.id), deterministicGroupBoardId(p2.id));
+
+  // Wire Slot 2 first, then Slot 1: each gets its own deterministic ID independent of apply order.
+  const p2First = proposeCatalogWiring(dockBase, [
+    {
+      groupId: p2.id,
+      profileId: 'brook-gen5-full',
+      harnessIds: ['brook-fighting-board-cable'],
+    },
+  ]);
+  assert.equal(required(p2First.nextWiring.boards[0]).id, deterministicGroupBoardId(p2.id));
+
+  const thenP1 = proposeCatalogWiring({ ...dockBase, wiring: p2First.nextWiring }, [
+    {
+      groupId: p1.id,
+      profileId: 'brook-gen5-full',
+      harnessIds: ['brook-fighting-board-cable'],
+    },
+  ]);
+  assert.equal(thenP1.nextWiring.boards.length, 2);
+  assert.equal(
+    thenP1.nextWiring.boards.some((b) => b.id === deterministicGroupBoardId(p1.id)),
+    true,
+  );
+
+  // Existing custom linked board ID is preserved on reopen without creating a new board.
+  const customWiring = structuredClone(thenP1.nextWiring);
+  const p1DefaultId = deterministicGroupBoardId(p1.id);
+  const p1Board = required(customWiring.boards.find((b) => b.id === p1DefaultId));
+  p1Board.id = 'custom-linked-p1';
+  for (const link of customWiring.links) {
+    if (link.board === p1DefaultId) link.board = 'custom-linked-p1';
+  }
+  const reopened = proposeCatalogWiring({ ...dockBase, wiring: customWiring }, [
+    {
+      groupId: p1.id,
+      profileId: 'brook-gen5-full',
+      harnessIds: ['brook-fighting-board-cable'],
+    },
+  ]);
+  assert.equal(reopened.changedCount, 0);
+  assert.equal(
+    reopened.nextWiring.boards.some((b) => b.id === 'custom-linked-p1'),
+    true,
+  );
+});
+
+void test('PR #804 Thread #7: hybrid 20-pin + discrete-leads assigns supplemental .187" signals and returns to screw terminals (or holds when unavailable)', () => {
+  const baseJp = japaneseFightStick();
+  const sampleAction = required(baseJp.parts.find((p) => p.kind === 'button'));
+  const sampleAux = required(baseJp.parts.find((p) => p.kind === 'auxiliary'));
+  const existingControls = baseJp.parts
+    .filter((p) => p.kind !== 'stick')
+    .map((p): Component => {
+      if (p.kind === 'button') {
+        return { ...p, hardwareProfileId: 'sanwa-obsf-30', catalogVariantId: 'sanwa-obsf-30-110' };
+      }
+      if (p.kind === 'auxiliary') {
+        return { ...p, hardwareProfileId: 'sanwa-obsf-24', catalogVariantId: 'sanwa-obsf-24-110' };
+      }
+      return p;
+    });
+  const hybridDesign = normalizeDesign({
+    ...baseJp,
+    groups: [],
+    parts: [
+      ...existingControls,
+      {
+        ...sampleAux,
+        id: 'l3-aux',
+        label: 'L3',
+        x: sampleAux.x + 2.5,
+        y: sampleAux.y,
+        hardwareProfileId: 'sanwa-obsf-24',
+        catalogVariantId: 'sanwa-obsf-24-110',
+      },
+      {
+        ...sampleAction,
+        id: 'b7-il',
+        label: 'L1',
+        x: sampleAction.x + 4.5,
+        y: sampleAction.y,
+        hardwareProfileId: 'il-a0211',
+        catalogVariantId: 'il-psl-l-d44x-187',
+      },
+      {
+        ...sampleAction,
+        id: 'b8-il',
+        label: 'L2',
+        x: sampleAction.x + 4.5,
+        y: sampleAction.y + 1.5,
+        hardwareProfileId: 'il-a0211',
+        catalogVariantId: 'il-psl-l-d44x-187',
+      },
+    ],
+  });
+
+  const proj = makeStandaloneProject(hybridDesign);
+  const group = required(wireGroups(wirePanels(proj))[0]);
+  const proposed = proposeCatalogWiring(proj, [
+    {
+      groupId: group.id,
+      profileId: 'brook-gen5-full',
+      harnessIds: ['brook-fighting-board-cable', 'discrete-leads'],
+    },
+  ]);
+  assert.equal(proposed.holds.length, 0, proposed.holds.join('; '));
+
+  const linkFor = (targetId: string): Link =>
+    required(proposed.nextWiring.links.find((l) => l.target === targetId));
+
+  // Premade .110" buttons use J20 (and J4 for L3), with ground chain rooted on J20.
+  for (const partId of ['b1', 'b2', 'b3', 'b4', 'b5', 'b6', 'coin', 'start']) {
+    assert.match(
+      linkFor(`controller:${partId}:input`).pin,
+      /^j-20pin-/,
+      `${partId} (.110") must map to J20`,
+    );
+  }
+  assert.equal(linkFor('controller:l3-aux:input').pin, 'j-4pin-aux-4');
+  const premadeGndRoot = linkFor('controller:b1:ground');
+  assert.match(premadeGndRoot.pin, /^j-20pin-/);
+
+  // Supplemental .187" buttons MUST use screw terminals for signals AND returns (never occupied J20!).
+  const b7Sig = linkFor('controller:b7-il:input');
+  const b8Sig = linkFor('controller:b8-il:input');
+  assert.equal(b7Sig.pin, 'j-screw-4p');
+  assert.equal(b8Sig.pin, 'j-screw-4k');
+  const b7Gnd = linkFor('controller:b7-il:ground');
+  const b8Gnd = linkFor('controller:b8-il:ground');
+  assert.equal(b7Gnd.pin, 'j-screw-gnd');
+  assert.equal(b7Gnd.via, '');
+  assert.equal(b8Gnd.pin, '');
+  assert.equal(
+    b8Gnd.via,
+    b7Gnd.id,
+    'Second supplemental .187" ground must chain via screw ground root, not J20 ground root',
+  );
+  assert.notEqual(b8Gnd.via, premadeGndRoot.id);
+  assert.equal(
+    wiringChecks(proposed.nextWiring, wirePanels(proj)).filter((c) => c.level === 'conflict')
+      .length,
+    0,
+  );
+
+  // Second pass must remain idempotent.
+  const pass2 = proposeCatalogWiring({ ...proj, wiring: proposed.nextWiring }, [
+    {
+      groupId: group.id,
+      profileId: 'brook-gen5-full',
+      harnessIds: ['brook-fighting-board-cable', 'discrete-leads'],
+    },
+  ]);
+  assert.equal(pass2.changedCount, 0);
+
+  // When screw terminals are unavailable/unverified, supplemental .187" buttons MUST be held (never placed on J20).
+  const noScrewBoard = createCatalogEncoder('brook-gen5-full', {
+    id: deterministicGroupBoardId(group.id),
+  });
+  for (const t of noScrewBoard.terminals) {
+    if (t.id.startsWith('j-screw-')) t.status = 'unknown';
+  }
+  const noScrewProj: ArtProject = {
+    ...proj,
+    wiring: { boards: [noScrewBoard], links: [] },
+  };
+  const noScrewProp = proposeCatalogWiring(noScrewProj, [
+    {
+      groupId: group.id,
+      profileId: 'brook-gen5-full',
+      harnessIds: ['brook-fighting-board-cable', 'discrete-leads'],
+    },
+  ]);
+  assert.ok(
+    noScrewProp.holds.some((h) => /screw terminal/i.test(h)),
+    'Missing screw terminals for supplemental discrete leads must emit an explicit hold',
+  );
+  assert.equal(
+    noScrewProp.nextWiring.links.some(
+      (l) => l.target.includes(':b7-il:') || l.target.includes(':b8-il:'),
+    ),
+    false,
+    'Supplemental .187" buttons must never be assigned to J20 when screw terminals are unavailable',
+  );
+  assert.match(
+    required(noScrewProp.nextWiring.links.find((l) => l.target === 'controller:b1:input')).pin,
+    /^j-20pin-/,
+    'Premade .110" buttons still wire cleanly to J20',
+  );
+
+  // When screw signal terminals exist but screw ground is unavailable, supplemental .187" buttons are STILL held.
+  const noScrewGndBoard = createCatalogEncoder('brook-gen5-full', {
+    id: deterministicGroupBoardId(group.id),
+  });
+  const screwGndTerm = required(noScrewGndBoard.terminals.find((t) => t.id === 'j-screw-gnd'));
+  screwGndTerm.status = 'unknown';
+  const noScrewGndProp = proposeCatalogWiring(
+    { ...proj, wiring: { boards: [noScrewGndBoard], links: [] } },
+    [
+      {
+        groupId: group.id,
+        profileId: 'brook-gen5-full',
+        harnessIds: ['brook-fighting-board-cable', 'discrete-leads'],
+      },
+    ],
+  );
+  assert.ok(noScrewGndProp.holds.some((h) => /screw-terminal ground/i.test(h)));
+  assert.equal(
+    noScrewGndProp.nextWiring.links.some(
+      (l) => l.target.includes(':b7-il:') || l.target.includes(':b8-il:'),
+    ),
+    false,
+  );
+});
+
+void test('PR #804 Thread #8: multi-station player deck sharing one board allocates a separate board when Station 1 switches profile', async () => {
+  const baseCab = await newCabinet(true);
+  const deckCab = { ...baseCab, players: examplePlayers(baseCab, 2) };
+  const deckProj: ArtProject = {
+    version: 1,
+    design: defaultDesign(),
+    artwork: emptyArtwork(),
+    cabinet: deckCab,
+  };
+  const deckGroups = wireGroups(wirePanels(deckProj)).filter((g) =>
+    g.panel.id.startsWith('players:'),
+  );
+  assert.equal(deckGroups.length, 2);
+  const p1Group = required(deckGroups[0]);
+  const p2Group = required(deckGroups[1]);
+
+  // Wire Station 1 to shared Pico board 'enc-shared', then also wire Station 2 onto unused pins of 'enc-shared'.
+  const p1Initial = proposeCatalogWiring(deckProj, [
+    {
+      groupId: p1Group.id,
+      profileId: 'gp2040-pico-r3',
+      harnessIds: ['discrete-leads'],
+      boardId: 'enc-shared',
+    },
+  ]);
+  const sharedWiring = structuredClone(p1Initial.nextWiring);
+  const sharedBoard = required(sharedWiring.boards.find((b) => b.id === 'enc-shared'));
+  const usedPins = new Set(sharedWiring.links.map((l) => l.pin).filter(Boolean));
+  const freeSigs = sharedBoard.terminals.filter(
+    (t) => t.kind === 'signal' && t.status === 'available' && !usedPins.has(t.id),
+  );
+  const freeGnd = required(
+    sharedBoard.terminals.find((t) => t.kind === 'ground' && t.status === 'available'),
+  );
+  const p2SigTarget = required(p2Group.targets.find((t) => t.kind === 'signal'));
+  const p2GndTarget = required(
+    p2Group.targets.find((t) => t.kind === 'ground' && t.part === p2SigTarget.part),
+  );
+  const p2SigPin = required(freeSigs[0]);
+  sharedWiring.links.push(
+    {
+      id: 'p2-shared-sig',
+      auto: true,
+      target: p2SigTarget.id,
+      board: 'enc-shared',
+      pin: p2SigPin.id,
+      via: '',
+      action: p2SigTarget.role ?? 'Action',
+      tag: 'P2-S1',
+      color: '#2467bb',
+      plug: 'P2-SHARED',
+      route: [],
+      length: null,
+      slack: null,
+    },
+    {
+      id: 'p2-shared-gnd',
+      auto: true,
+      target: p2GndTarget.id,
+      board: 'enc-shared',
+      pin: freeGnd.id,
+      via: '',
+      action: '',
+      tag: 'P2-G1',
+      color: '#475569',
+      plug: 'P2-SHARED',
+      route: [],
+      length: null,
+      slack: null,
+    },
+  );
+  const sharedProj: ArtProject = { ...deckProj, wiring: validateWiring(sharedWiring) };
+  const sharedBoardBefore = structuredClone(sharedBoard);
+  const p2LinksBefore = structuredClone(
+    sharedWiring.links.filter((l) => l.id === 'p2-shared-sig' || l.id === 'p2-shared-gnd'),
+  );
+
+  // Switch Station 1 ONLY from Pico to Brook Gen-5 -> MUST allocate a separate board for Station 1!
+  const switched = proposeCatalogWiring(sharedProj, [
+    {
+      groupId: p1Group.id,
+      profileId: 'brook-gen5-full',
+      harnessIds: ['discrete-leads'],
+    },
+  ]);
+  assert.equal(switched.nextWiring.boards.length, 2);
+  const sharedBoardAfter = required(switched.nextWiring.boards.find((b) => b.id === 'enc-shared'));
+  assert.deepEqual(
+    sharedBoardAfter,
+    sharedBoardBefore,
+    'Shared board referenced by unselected Station 2 must not be mutated in place',
+  );
+  const p2LinksAfter = switched.nextWiring.links.filter(
+    (l) => l.id === 'p2-shared-sig' || l.id === 'p2-shared-gnd',
+  );
+  assert.deepEqual(p2LinksAfter, p2LinksBefore, 'Unselected Station 2 leads must remain untouched');
+  const p1NewBoard = required(switched.nextWiring.boards.find((b) => b.id !== 'enc-shared'));
+  assert.equal(detectEncoderProfileId(p1NewBoard), 'brook-gen5-full');
+  assert.equal(p1NewBoard.id, deterministicGroupBoardId(p1Group.id));
+  const p1TargetSet = new Set(p1Group.targets.map((t) => t.id));
+  const p1LinksAfter = switched.nextWiring.links.filter((l) => p1TargetSet.has(l.target));
+  assert.ok(p1LinksAfter.length > 0);
+  assert.ok(p1LinksAfter.every((l) => l.board === p1NewBoard.id));
+  assert.equal(
+    wiringChecks(switched.nextWiring, wirePanels(deckProj)).filter((c) => c.level === 'conflict')
+      .length,
+    0,
+  );
+
+  // Second identical pass on Station 1 is idempotent.
+  const pass2 = proposeCatalogWiring({ ...deckProj, wiring: switched.nextWiring }, [
+    {
+      groupId: p1Group.id,
+      profileId: 'brook-gen5-full',
+      harnessIds: ['discrete-leads'],
+    },
+  ]);
+  assert.equal(pass2.changedCount, 0);
+
+  // Edge case: shared board ID already equals deterministicGroupBoardId(p1Group.id) -> deduplicates new ID cleanly.
+  const slugCollisionWiring = structuredClone(sharedWiring);
+  const p1Slug = deterministicGroupBoardId(p1Group.id);
+  required(slugCollisionWiring.boards.find((b) => b.id === 'enc-shared')).id = p1Slug;
+  for (const l of slugCollisionWiring.links) {
+    if (l.board === 'enc-shared') l.board = p1Slug;
+  }
+  const deduped = proposeCatalogWiring(
+    { ...deckProj, wiring: validateWiring(slugCollisionWiring) },
+    [
+      {
+        groupId: p1Group.id,
+        profileId: 'brook-gen5-full',
+        harnessIds: ['discrete-leads'],
+      },
+    ],
+  );
+  assert.equal(deduped.nextWiring.boards.length, 2);
+  assert.equal(
+    detectEncoderProfileId(required(deduped.nextWiring.boards.find((b) => b.id === p1Slug))),
+    'gp2040-pico-r3',
+  );
+  const dedupedP1Board = required(deduped.nextWiring.boards.find((b) => b.id !== p1Slug));
+  assert.equal(detectEncoderProfileId(dedupedP1Board), 'brook-gen5-full');
+});
+
+void test('PR #804 Thread #9: blocked contacts clear unlocked incompatible/dangling pins and ground chains (recorded in diff) while preserving locked leads', () => {
+  const usaDesign = withButtonVariants(americanFightStick(), 'il-a0211', 'il-psl-l-d44x-187');
+  const usaStickId = required(usaDesign.parts.find((p) => p.kind === 'stick')).id;
+  const usaProj = makeStandaloneProject(usaDesign);
+  const usaGroup = required(wireGroups(wirePanels(usaProj))[0]);
+  const overrides = { [usaStickId]: 'il-eurojoystick-2-d44x-187' };
+
+  // (a) Wired .187" Brook USA panel -> switching to .110" Brook cable clears unlocked signals + ground chain, preserves locked lead.
+  const brookUsa = proposeCatalogWiring(usaProj, [
+    {
+      groupId: usaGroup.id,
+      profileId: 'brook-gen5-full',
+      harnessIds: ['fa-usa-wire-bundle'],
+      partVariantOverrides: overrides,
+    },
+  ]);
+  assert.ok(brookUsa.added.length >= 16);
+  const withBrookLock = structuredClone(brookUsa.nextWiring);
+  const lockedBrookSig = required(
+    withBrookLock.links.find((l) => l.target === 'controller:b1:input'),
+  );
+  lockedBrookSig.length = 8;
+  lockedBrookSig.slack = 2;
+  assert.equal(isLocked(lockedBrookSig), true);
+  assert.ok(
+    withBrookLock.links.some((l) => !isLocked(l) && l.via !== ''),
+    'Fixture must include unlocked ground-chain links',
+  );
+
+  const brookTo110 = proposeCatalogWiring({ ...usaProj, wiring: withBrookLock }, [
+    {
+      groupId: usaGroup.id,
+      profileId: 'brook-gen5-full',
+      harnessIds: ['brook-fighting-board-cable'],
+      partVariantOverrides: overrides,
+    },
+  ]);
+  assert.ok(brookTo110.holds.some((h) => h.includes('.187"')));
+  const unlockedBrookAfter = brookTo110.nextWiring.links.filter((l) => !isLocked(l));
+  assert.ok(unlockedBrookAfter.length > 0);
+  assert.ok(
+    unlockedBrookAfter.every((l) => l.pin === '' && l.via === ''),
+    'Every unlocked incompatible .187" signal and ground-chain link must have pin and via cleared',
+  );
+  for (const cleared of unlockedBrookAfter) {
+    const entry = brookTo110.diff.find((d) => d.wireId === cleared.id && d.change === 'updated');
+    assert.ok(entry, `Expected diff entry for cleared lead ${cleared.target}`);
+    assert.equal(entry.afterPin, '');
+    assert.ok(entry.beforePin && entry.beforePin.length > 0);
+  }
+  assert.deepEqual(
+    brookTo110.nextWiring.links.find((l) => l.id === lockedBrookSig.id),
+    lockedBrookSig,
+    'Locked lead must be preserved untouched',
+  );
+  const brookTo110Pass2 = proposeCatalogWiring({ ...usaProj, wiring: brookTo110.nextWiring }, [
+    {
+      groupId: usaGroup.id,
+      profileId: 'brook-gen5-full',
+      harnessIds: ['brook-fighting-board-cable'],
+      partVariantOverrides: overrides,
+    },
+  ]);
+  assert.equal(brookTo110Pass2.changedCount, 0);
+
+  // (b) Wired .187" Pico R3 panel -> switching to Brook Gen-5 + .110" cable leaves ZERO dangling Pico terminals on unlocked links.
+  const picoUsa = proposeCatalogWiring(usaProj, [
+    {
+      groupId: usaGroup.id,
+      profileId: 'gp2040-pico-r3',
+      harnessIds: ['discrete-leads'],
+      partVariantOverrides: overrides,
+    },
+  ]);
+  assert.ok(picoUsa.added.length >= 16);
+  const withPicoLock = structuredClone(picoUsa.nextWiring);
+  const lockedPicoSig = required(
+    withPicoLock.links.find((l) => l.target === 'controller:b1:input'),
+  );
+  lockedPicoSig.length = 9;
+  lockedPicoSig.slack = 1.5;
+
+  const picoToBrook110 = proposeCatalogWiring({ ...usaProj, wiring: withPicoLock }, [
+    {
+      groupId: usaGroup.id,
+      profileId: 'brook-gen5-full',
+      harnessIds: ['brook-fighting-board-cable'],
+      partVariantOverrides: overrides,
+    },
+  ]);
+  const unlockedPicoAfter = picoToBrook110.nextWiring.links.filter((l) => !isLocked(l));
+  assert.ok(unlockedPicoAfter.length > 0);
+  assert.ok(
+    unlockedPicoAfter.every((l) => l.pin === '' && l.via === ''),
+    'Replacing Pico with Brook on blocked contacts must never leave dangling Pico pins or chains',
+  );
+  assert.ok(
+    picoToBrook110.updated.length === unlockedPicoAfter.length,
+    'Every cleared unlocked link must be recorded in updated',
+  );
+  assert.deepEqual(
+    picoToBrook110.nextWiring.links.find((l) => l.id === lockedPicoSig.id),
+    lockedPicoSig,
+  );
+  assert.ok(picoToBrook110.holds.some((h) => /references pin missing/i.test(h)));
+  const picoToBrookPass2 = proposeCatalogWiring({ ...usaProj, wiring: picoToBrook110.nextWiring }, [
+    {
+      groupId: usaGroup.id,
+      profileId: 'brook-gen5-full',
+      harnessIds: ['brook-fighting-board-cable'],
+      partVariantOverrides: overrides,
+    },
+  ]);
+  assert.equal(picoToBrookPass2.changedCount, 0);
+});
+
+void test('PR #804 Thread #10: locked ground with blank, missing, or non-ground pin is never chosen as the ground-chain root', () => {
+  const jpProj = makeStandaloneProject(japaneseFightStick());
+  const group = required(wireGroups(wirePanels(jpProj))[0]);
+  const firstGndTarget = required(group.targets.find((t) => t.kind === 'ground'));
+  const boardId = deterministicGroupBoardId(group.id);
+
+  for (const invalidCase of [
+    { label: 'blank pin', pin: '' },
+    { label: 'missing pin', pin: 'missing-terminal-id' },
+    { label: 'signal pin', pin: 'j-20pin-13' },
+    { label: 'reserved power pin', pin: 'j-20pin-1' },
+  ]) {
+    const board = createCatalogEncoder('brook-gen5-full', { id: boardId });
+    const badLockedGround: Link = {
+      id: 'locked-invalid-gnd',
+      target: firstGndTarget.id,
+      board: boardId,
+      pin: invalidCase.pin,
+      via: '',
+      action: '',
+      tag: 'LOCKED-GND',
+      color: '#475569',
+      plug: 'J1-J20',
+      route: [],
+      length: 6,
+      slack: 1,
+    };
+    const proj: ArtProject = {
+      ...jpProj,
+      wiring: { boards: [board], links: [badLockedGround] },
+    };
+    const prop = proposeCatalogWiring(proj, [
+      {
+        groupId: group.id,
+        profileId: 'brook-gen5-full',
+        harnessIds: ['brook-fighting-board-cable'],
+        commonGroundChain: true,
+      },
+    ]);
+
+    // Locked ground itself stays untouched.
+    assert.deepEqual(
+      prop.nextWiring.links.find((l) => l.id === 'locked-invalid-gnd'),
+      badLockedGround,
+      `${invalidCase.label}: locked ground must stay untouched`,
+    );
+
+    // NO newly generated return may route through the invalid locked ground!
+    const generatedGrounds = prop.nextWiring.links.filter(
+      (l) => l.id !== 'locked-invalid-gnd' && l.target.endsWith(':ground'),
+    );
+    assert.ok(generatedGrounds.length >= 2);
+    assert.equal(
+      generatedGrounds.some((l) => l.via === 'locked-invalid-gnd'),
+      false,
+      `${invalidCase.label}: generated returns must not chain via invalid locked ground`,
+    );
+
+    // A valid available ground terminal on nextBoard is allocated as the chain root for generated returns.
+    const nextBoard = required(prop.nextWiring.boards.find((b) => b.id === boardId));
+    const rootLinks = generatedGrounds.filter((l) => l.pin !== '' && l.via === '');
+    assert.equal(
+      rootLinks.length,
+      1,
+      `${invalidCase.label}: expected 1 valid generated ground root`,
+    );
+    const rootLink = required(rootLinks[0]);
+    const rootTerm = required(nextBoard.terminals.find((t) => t.id === rootLink.pin));
+    assert.equal(rootTerm.kind, 'ground');
+    assert.equal(rootTerm.status, 'available');
+    for (const chained of generatedGrounds.filter((l) => l.id !== rootLink.id)) {
+      assert.equal(chained.via, rootLink.id);
+      assert.equal(chained.pin, '');
+    }
+
+    // Re-running is idempotent.
+    const pass2 = proposeCatalogWiring({ ...jpProj, wiring: prop.nextWiring }, [
+      {
+        groupId: group.id,
+        profileId: 'brook-gen5-full',
+        harnessIds: ['brook-fighting-board-cable'],
+        commonGroundChain: true,
+      },
+    ]);
+    assert.equal(pass2.changedCount, 0, `${invalidCase.label}: second pass must be idempotent`);
+  }
+
+  // Positive control: a locked ground on a valid available ground terminal IS reused as chain root.
+  const validBoard = createCatalogEncoder('brook-gen5-full', { id: boardId });
+  const validLockedGround: Link = {
+    id: 'locked-valid-gnd',
+    target: firstGndTarget.id,
+    board: boardId,
+    pin: 'j-20pin-4',
+    via: '',
+    action: '',
+    tag: 'LOCKED-VALID-GND',
+    color: '#475569',
+    plug: 'J1-J20',
+    route: [],
+    length: 6,
+    slack: 1,
+  };
+  const validProp = proposeCatalogWiring(
+    { ...jpProj, wiring: { boards: [validBoard], links: [validLockedGround] } },
+    [
+      {
+        groupId: group.id,
+        profileId: 'brook-gen5-full',
+        harnessIds: ['brook-fighting-board-cable'],
+        commonGroundChain: true,
+      },
+    ],
+  );
+  const validGeneratedGrounds = validProp.nextWiring.links.filter(
+    (l) => l.id !== 'locked-valid-gnd' && l.target.endsWith(':ground'),
+  );
+  assert.ok(validGeneratedGrounds.length >= 2);
+  assert.ok(validGeneratedGrounds.every((l) => l.via === 'locked-valid-gnd' && l.pin === ''));
+});
+
+void test('PR #804 Thread #14: reopening or editing harness preserves observedPlatforms and breakoutNote when profile is unchanged', () => {
+  const proj = makeStandaloneProject(japaneseFightStick());
+  const group = required(wireGroups(wirePanels(proj))[0]);
+
+  const initial = proposeCatalogWiring(proj, [
+    {
+      groupId: group.id,
+      profileId: 'brook-gen5-full',
+      harnessIds: ['brook-fighting-board-cable'],
+      observedPlatforms: ['ps5', 'pc'],
+      breakoutNote: 'Verified M2.5 standoffs + USB-B clearance',
+    },
+  ]);
+  const wiredProj: ArtProject = { ...proj, wiring: initial.nextWiring };
+
+  // Reopen without supplying observedPlatforms or breakoutNote -> zero spurious diff & host trial preserved!
+  const reopen = proposeCatalogWiring(wiredProj, [
+    {
+      groupId: group.id,
+      profileId: 'brook-gen5-full',
+      harnessIds: ['brook-fighting-board-cable'],
+      targetPlatform: 'ps5',
+    },
+  ]);
+  assert.equal(reopen.changedCount, 0);
+  assert.equal(reopen.boardChanges.length, 0);
+  const reopenedMeta = getEncoderCatalogMeta(required(reopen.nextWiring.boards[0]));
+  assert.deepEqual(reopenedMeta?.observedPlatforms, ['ps5', 'pc']);
+  assert.equal(reopenedMeta?.breakoutNote, 'Verified M2.5 standoffs + USB-B clearance');
+  assert.equal(reopen.platformChecks[group.id]?.physicalHostTrial, 'user-observed');
+
+  // Harness edit on same profile still preserves observedPlatforms and breakoutNote!
+  const harnessEdit = proposeCatalogWiring(wiredProj, [
+    {
+      groupId: group.id,
+      profileId: 'brook-gen5-full',
+      harnessIds: ['brook-fighting-board-cable', 'neutrik-nausb-w-ab'],
+    },
+  ]);
+  const editedMeta = getEncoderCatalogMeta(required(harnessEdit.nextWiring.boards[0]));
+  assert.deepEqual(editedMeta?.observedPlatforms, ['ps5', 'pc']);
+  assert.equal(editedMeta?.breakoutNote, 'Verified M2.5 standoffs + USB-B clearance');
+  assert.equal(editedMeta?.usbPassThroughId, 'neutrik-nausb-w-ab');
+
+  // Switching to a different encoder profile must NOT copy old board's observedPlatforms or breakoutNote.
+  const swappedProfile = proposeCatalogWiring(wiredProj, [
+    {
+      groupId: group.id,
+      profileId: 'gp2040-pico-r3',
+      harnessIds: ['discrete-leads'],
+    },
+  ]);
+  const swappedMeta = getEncoderCatalogMeta(required(swappedProfile.nextWiring.boards[0]));
+  assert.equal(swappedMeta?.observedPlatforms, undefined);
+  assert.equal(swappedMeta?.breakoutNote, undefined);
+});
+
+void test('PR #804 Thread #15: reopening or editing an existing board preserves custom user-entered board name unless explicitly replaced', () => {
+  const proj = makeStandaloneProject(japaneseFightStick());
+  const group = required(wireGroups(wirePanels(proj))[0]);
+
+  const initial = proposeCatalogWiring(proj, [
+    {
+      groupId: group.id,
+      profileId: 'brook-gen5-full',
+      harnessIds: ['brook-fighting-board-cable'],
+      boardName: 'My Custom P1 Brook',
+    },
+  ]);
+  assert.equal(required(initial.nextWiring.boards[0]).name, 'My Custom P1 Brook');
+  const wiredProj: ArtProject = { ...proj, wiring: initial.nextWiring };
+
+  // Reopen without boardName or playerLabel -> changedCount === 0 and custom name preserved!
+  const reopen = proposeCatalogWiring(wiredProj, [
+    {
+      groupId: group.id,
+      profileId: 'brook-gen5-full',
+      harnessIds: ['brook-fighting-board-cable'],
+    },
+  ]);
+  assert.equal(reopen.changedCount, 0);
+  assert.equal(reopen.boardChanges.length, 0);
+  assert.equal(required(reopen.nextWiring.boards[0]).name, 'My Custom P1 Brook');
+
+  // Harness edit without boardName/playerLabel still retains custom name.
+  const harnessEdit = proposeCatalogWiring(wiredProj, [
+    {
+      groupId: group.id,
+      profileId: 'brook-gen5-full',
+      harnessIds: ['brook-fighting-board-cable', 'neutrik-nausb-w-ab'],
+    },
+  ]);
+  assert.equal(required(harnessEdit.nextWiring.boards[0]).name, 'My Custom P1 Brook');
+
+  // Explicit boardName updates the name.
+  const explicitRename = proposeCatalogWiring(wiredProj, [
+    {
+      groupId: group.id,
+      profileId: 'brook-gen5-full',
+      harnessIds: ['brook-fighting-board-cable'],
+      boardName: 'Renamed P1 Brook',
+    },
+  ]);
+  assert.equal(required(explicitRename.nextWiring.boards[0]).name, 'Renamed P1 Brook');
+
+  // Explicit playerLabel updates the name.
+  const playerRename = proposeCatalogWiring(wiredProj, [
+    {
+      groupId: group.id,
+      profileId: 'brook-gen5-full',
+      harnessIds: ['brook-fighting-board-cable'],
+      playerLabel: 'Player 1',
+    },
+  ]);
+  assert.match(required(playerRename.nextWiring.boards[0]).name, /^Player 1 · /);
 });

@@ -3,13 +3,14 @@
 
 import type { ArtProject } from './art-model.mjs';
 import { inspectionRoutes } from './assembly-inspect-model.mjs';
-import { wireGroups } from './auto-wire-model.mjs';
+import { wireGroups, type WireGroup } from './auto-wire-model.mjs';
 import { activeConfiguration } from './dock-config-model.mjs';
 import {
   snapshotActiveConfiguration,
   switchProjectConfiguration,
   type ConfigurationIdentitySnapshot,
 } from './dock-restore.mjs';
+import { electronicsChecks, port as normalizePort } from './electronics-checks.mjs';
 import { ends } from './electronics-usb.mjs';
 import { analyzeBoardPlacement, type BoardPlacementReview } from './encoder-placement.mjs';
 import {
@@ -163,6 +164,18 @@ export interface ModuleSwapWiringVerification {
 }
 
 const key = (text: string): string => text.trim().toUpperCase();
+const pushUnique = (list: string[], msg: string): void => {
+  if (!list.includes(msg)) list.push(msg);
+};
+const portKey = (dev: string, p: string): string => {
+  const n = normalizePort(p);
+  return dev && n ? `${dev}\0${n}` : '';
+};
+const slotIdOf = (g: WireGroup): string =>
+  g.panel.id.startsWith('dock:') ? (g.panel.id.split(':')[3] ?? g.id) : g.id;
+const matchesPlug = (d: { kind: string; part: string }, g: WireGroup, shared: boolean): boolean =>
+  d.kind === 'plug' &&
+  (d.part === 'panel:' + g.id || (!shared && d.part === 'panel:' + g.panel.id));
 
 function boardUsbPortDescription(profileId: EncoderProfileId | null): string {
   if (profileId === 'gp2040-pico-r3') return 'encoder USB Micro-B';
@@ -176,17 +189,18 @@ function boardUsbPortDescription(profileId: EncoderProfileId | null): string {
   return 'unverified encoder/breakout USB port';
 }
 
-function resolveTracePanel(
-  project: ArtProject,
+function resolveTraceGroup(
+  panels: WirePanel[],
+  groups: WireGroup[],
   slotIdOrOrder?:
     string | number | { readonly slotId?: string; readonly order?: 'p1-first' | 'p2-first' },
 ): {
+  readonly group: WireGroup;
   readonly panel: WirePanel;
   readonly slotId: string;
   readonly order: 'single' | 'p1-first' | 'p2-first';
 } {
-  const panels = wirePanels(project);
-  const dockPanels = panels.filter((p) => p.id.startsWith('dock:'));
+  const dockGroups = groups.filter((g) => g.panel.id.startsWith('dock:'));
   const order: 'single' | 'p1-first' | 'p2-first' =
     typeof slotIdOrOrder === 'object' && slotIdOrOrder.order
       ? slotIdOrOrder.order
@@ -201,74 +215,77 @@ function resolveTracePanel(
         : slotIdOrOrder === 'p2-first'
           ? 1
           : slotIdOrOrder;
-
-  let chosen: WirePanel | undefined;
+  const list = dockGroups.length ? dockGroups : groups;
+  const toGroup = (p: WirePanel): WireGroup => ({
+    id: p.id,
+    name: p.name,
+    panel: p,
+    targets: p.targets,
+  });
+  let chosen: WireGroup | undefined;
   if (typeof lookup === 'number') {
-    chosen = (dockPanels.length ? dockPanels : panels)[lookup];
+    chosen = list[lookup];
   } else if (typeof lookup === 'string' && lookup.trim()) {
     const q = lookup.trim();
+    const ql = q.toLowerCase();
     chosen =
-      panels.find((p) => p.id === q) ??
-      dockPanels.find((p) => p.id.split(':')[3] === q) ??
-      panels.find((p) => p.name.toLowerCase() === q.toLowerCase()) ??
-      (q.toLowerCase() === 'p1'
-        ? dockPanels[0]
-        : q.toLowerCase() === 'p2'
-          ? dockPanels[1]
-          : undefined) ??
-      panels.find((p) => q.startsWith(p.id + ':'));
+      groups.find((g) => g.id === q) ??
+      groups.find((g) => g.panel.id === q) ??
+      dockGroups.find((g) => g.panel.id.split(':')[3] === q) ??
+      groups.find((g) => g.name.toLowerCase() === ql || g.panel.name.toLowerCase() === ql) ??
+      (ql === 'p1' ? list[0] : ql === 'p2' ? list[1] : undefined) ??
+      groups.find((g) => q.startsWith(g.id + ':') || q.startsWith(g.panel.id + ':'));
+    if (!chosen) {
+      const p = panels.find((x) => x.id === q);
+      if (p) chosen = toGroup(p);
+    }
   }
-  const panel = chosen ?? dockPanels[0] ?? panels[0];
-  if (!panel) throw Error('Project has no wiring panel to trace.');
-  const slotId = panel.id.startsWith('dock:') ? (panel.id.split(':')[3] ?? panel.id) : panel.id;
-  return { panel, slotId, order };
+  let group = chosen ?? list[0];
+  if (!group) {
+    const dockPanels = panels.filter((p) => p.id.startsWith('dock:'));
+    const pList = dockPanels.length ? dockPanels : panels;
+    const panel = (typeof lookup === 'number' ? pList[lookup] : undefined) ?? pList[0];
+    if (!panel) throw Error('Project has no wiring panel to trace.');
+    group = toGroup(panel);
+  }
+  return { group, panel: group.panel, slotId: slotIdOf(group), order };
 }
 
-function viaChainTouches(
-  start: Link,
-  otherTargets: ReadonlySet<string>,
-  otherBoards: ReadonlySet<string>,
-  allLinksById: ReadonlyMap<string, Link>,
-): boolean {
-  if (!start.via) return false;
-  const seen = new Set<string>([start.id]);
-  let hop = allLinksById.get(start.via);
-  while (hop && !seen.has(hop.id)) {
-    seen.add(hop.id);
-    if (otherTargets.has(hop.target) || (hop.board && otherBoards.has(hop.board))) return true;
-    hop = hop.via ? allLinksById.get(hop.via) : undefined;
-  }
-  return false;
-}
-
-function viaChainNodeIds(
-  links: readonly Link[],
-  allLinksById: ReadonlyMap<string, Link>,
-): Set<string> {
-  const nodes = new Set<string>();
+function walkVia(links: readonly Link[], allLinksById: ReadonlyMap<string, Link>): Set<Link> {
+  const nodes = new Set<Link>();
   for (const start of links) {
     if (!start.via) continue;
     const seen = new Set<string>([start.id]);
     let hop = allLinksById.get(start.via);
     while (hop && !seen.has(hop.id)) {
       seen.add(hop.id);
-      nodes.add(hop.id);
+      nodes.add(hop);
       hop = hop.via ? allLinksById.get(hop.via) : undefined;
     }
   }
   return nodes;
 }
 
-function stripSlotFromProject(project: ArtProject, removedPanel: WirePanel): ArtProject {
+const chainTouches = (
+  nodes: ReadonlySet<Link>,
+  otherTargets: ReadonlySet<string>,
+  otherBoards: ReadonlySet<string>,
+): boolean =>
+  [...nodes].some((h) => otherTargets.has(h.target) || (h.board && otherBoards.has(h.board)));
+
+function stripSlotFromProject(project: ArtProject, removedGroup: WireGroup): ArtProject {
   const cloned = structuredClone(project);
-  const removedTargets = new Set(removedPanel.targets.map((t) => t.id));
+  const removedTargets = new Set(removedGroup.targets.map((t) => t.id));
   const removedBoardIds = new Set<string>();
+  const shared = removedGroup.id !== removedGroup.panel.id;
   if (cloned.wiring) {
     for (const l of cloned.wiring.links) {
       if (removedTargets.has(l.target) && l.board) removedBoardIds.add(l.board);
     }
-    for (const b of cloned.wiring.boards) {
-      if (b.mount?.panel === removedPanel.id) removedBoardIds.add(b.id);
+    if (!shared) {
+      for (const b of cloned.wiring.boards) {
+        if (b.mount?.panel === removedGroup.panel.id) removedBoardIds.add(b.id);
+      }
     }
     cloned.wiring = {
       boards: cloned.wiring.boards.filter((b) => !removedBoardIds.has(b.id)),
@@ -278,12 +295,10 @@ function stripSlotFromProject(project: ArtProject, removedPanel: WirePanel): Art
   const elec = cloned.cabinet?.electronics;
   if (elec) {
     const removedDeviceIds = new Set<string>();
-    const panelPlugPart = 'panel:' + removedPanel.id;
     for (const d of elec.devices) {
-      if (d.kind === 'plug' && d.part === panelPlugPart) removedDeviceIds.add(d.id);
-      else if (
-        d.kind === 'encoder' &&
-        [...removedBoardIds].some((bid) => d.part === 'encoder:' + bid)
+      if (
+        matchesPlug(d, removedGroup, shared) ||
+        (d.kind === 'encoder' && [...removedBoardIds].some((bid) => d.part === 'encoder:' + bid))
       ) {
         removedDeviceIds.add(d.id);
       }
@@ -365,32 +380,27 @@ export function traceRemovableModule(
     string | number | { readonly slotId?: string; readonly order?: 'p1-first' | 'p2-first' },
 ): RemovableModuleTrace {
   const panels = wirePanels(project);
-  const wiring = project.wiring ?? emptyWiring();
-  const { panel, slotId, order } = resolveTracePanel(project, slotIdOrOrder);
   const groups = wireGroups(panels);
-  const group = groups.find((g) => g.panel.id === panel.id) ?? {
-    id: panel.id,
-    name: panel.name,
-    panel,
-    targets: panel.targets,
-  };
+  const wiring = project.wiring ?? emptyWiring();
+  const { group, panel, slotId, order } = resolveTraceGroup(panels, groups, slotIdOrOrder);
   const ctx = groupEnclosureContext(project, panel.id);
   const reqs = deriveGroupTerminalRequirements(project, group);
   const reqByPart = new Map(reqs.map((r) => [r.partId, r] as const));
 
-  const targetOwnerPanel = new Map<string, WirePanel>();
-  for (const p of panels) for (const t of p.targets) targetOwnerPanel.set(t.id, p);
+  const targetOwnerGroup = new Map<string, WireGroup>();
+  for (const g of groups) for (const t of g.targets) targetOwnerGroup.set(t.id, g);
 
-  const panelTargetIds = new Set(panel.targets.map((t) => t.id));
-  const panelLinks = wiring.links.filter(
-    (l) => !isDormantTarget(l.target, panels) && panelTargetIds.has(l.target),
+  const groupTargetIds = new Set(group.targets.map((t) => t.id));
+  const groupLinks = wiring.links.filter(
+    (l) => !isDormantTarget(l.target, panels) && groupTargetIds.has(l.target),
   );
-  const linkByTarget = new Map(panelLinks.map((l) => [l.target, l] as const));
+  const linkByTarget = new Map(groupLinks.map((l) => [l.target, l] as const));
   const allLinksById = new Map(wiring.links.map((l) => [l.id, l] as const));
 
-  const signalLink = panelLinks.find((l) =>
-    panel.targets.some((t) => t.id === l.target && t.kind === 'signal'),
-  );
+  const signalTargets = group.targets.filter((t) => t.kind === 'signal');
+  const signalTargetIds = new Set(signalTargets.map((t) => t.id));
+  const groupSignalLinks = groupLinks.filter((l) => signalTargetIds.has(l.target));
+  const signalLink = groupSignalLinks[0];
   const encoder = wiring.boards.find((b) => b.id === signalLink?.board) ?? null;
   const profileId = encoder ? detectEncoderProfileId(encoder) : null;
   const meta = encoder ? getEncoderCatalogMeta(encoder) : undefined;
@@ -406,9 +416,8 @@ export function traceRemovableModule(
     : 'not-docked';
   const plan = project.cabinet?.electronics;
   const usbLeads = plan?.leads.filter((l) => l.kind === 'usb') ?? [];
-  const panelPlugPart = 'panel:' + panel.id;
-  const panelPlugs =
-    plan?.devices.filter((d) => d.kind === 'plug' && d.part === panelPlugPart) ?? [];
+  const sharedPanel = groups.filter((g) => g.panel.id === panel.id).length > 1;
+  const panelPlugs = plan?.devices.filter((d) => matchesPlug(d, group, sharedPanel)) ?? [];
   const encoderDevs =
     encoder && plan
       ? plan.devices.filter((d) => d.kind === 'encoder' && d.part === 'encoder:' + encoder.id)
@@ -420,6 +429,7 @@ export function traceRemovableModule(
   const usbChecks: string[] = [];
   const usbConnectors: ConnectorMatingHalves[] = [];
   const visitedUsbDevices = new Set<string>();
+  const internalLeadIds = new Set<string>();
   let cursor = encoderDevice ?? plugDevice;
   while (plan && cursor && cursor.kind !== 'host') {
     if (visitedUsbDevices.has(cursor.id)) {
@@ -448,11 +458,11 @@ export function traceRemovableModule(
     const sideB = [cursor.label, lead.toPort, lead.usb ? ends[lead.usb.toEnd] : 'unverified end']
       .filter(Boolean)
       .join(' · ');
-    const isDisconnectPoint =
-      cursor.id === plugDevice?.id ||
-      fromDev?.id === plugDevice?.id ||
-      lead.usb?.path === 'detachable' ||
-      lead.usb?.path === 'panel';
+    const unplugHere = plugDevice
+      ? cursor.id === plugDevice.id
+      : cursor.id === encoderDevice?.id &&
+        (isDocked || lead.usb?.path === 'detachable' || lead.usb?.path === 'panel');
+    if (plugDevice && fromDev?.id === plugDevice.id) internalLeadIds.add(lead.id);
     usbHops.unshift({
       leadId: lead.id,
       label: lead.label,
@@ -462,19 +472,57 @@ export function traceRemovableModule(
       toPort: lead.toPort,
       sideA,
       sideB,
-      unplugHere:
-        isDisconnectPoint && (fromDev?.id === plugDevice?.id || cursor.id === plugDevice?.id),
+      unplugHere,
       slackIn: lead.slack,
       cutIn: lead.cut,
       connector: lead.connector || 'Connector unspecified',
     });
-    if (lead.usb?.data !== 'data') {
+    if (lead.usb?.data !== 'data' && lead.usb?.data !== 'power') {
       usbChecks.push(`${lead.label} · Confirm USB data capability.`);
+    }
+    if (
+      fromDev?.kind === 'hub' &&
+      !normalizePort(lead.fromPort) &&
+      usbLeads.filter((l) => l.from === fromDev.id).length > 1
+    ) {
+      usbChecks.push(`${lead.label} · Specify distinct output ports on ${fromDev.label}.`);
     }
     if (lead.slack === null) {
       pinchedOrUnknownRoutes.push(`${lead.label} · USB service slack unmeasured.`);
     }
     cursor = fromDev;
+  }
+
+  if (usbHops.length > 0 && cursor?.kind !== 'host' && !usbChecks.length) {
+    usbChecks.push(`${group.name} · USB path does not reach a USB host.`);
+  }
+  const tracedLeadIds = new Set(usbHops.map((h) => h.leadId));
+  const tracedLeads = usbLeads.filter((l) => tracedLeadIds.has(l.id));
+  const tracedDeviceIds = new Set<string>([
+    ...visitedUsbDevices,
+    ...panelPlugs.map((d) => d.id),
+    ...encoderDevs.map((d) => d.id),
+    ...(cursor ? [cursor.id] : []),
+  ]);
+  const tracedSourcePorts = new Set(
+    tracedLeads.map((l) => portKey(l.from, l.fromPort)).filter(Boolean),
+  );
+  const tracedTargetPorts = new Set(
+    tracedLeads.map((l) => portKey(l.to, l.toPort)).filter(Boolean),
+  );
+  if (plan && (tracedLeadIds.size || tracedDeviceIds.size)) {
+    const leadsById = new Map(plan.leads.map((l) => [l.id, l] as const));
+    for (const f of electronicsChecks(plan)) {
+      if (f.level !== 'conflict') continue;
+      const fl = f.lead ? leadsById.get(f.lead) : undefined;
+      const hit = fl
+        ? fl.kind === 'usb' &&
+          (tracedLeadIds.has(fl.id) ||
+            tracedSourcePorts.has(portKey(fl.from, fl.fromPort)) ||
+            tracedTargetPorts.has(portKey(fl.to, fl.toPort)))
+        : Boolean(f.device && tracedDeviceIds.has(f.device)) && /USB|plug|encoder/i.test(f.message);
+      if (hit) pushUnique(usbChecks, f.message);
+    }
   }
 
   const passThroughId = meta?.usbPassThroughId ?? null;
@@ -489,9 +537,14 @@ export function traceRemovableModule(
         unplugDuringRemoval: hop.unplugHere,
         verified: hop.connector !== 'Connector unspecified',
         note: hop.unplugHere
-          ? 'Player-specific USB disconnect boundary — unplug here during stick removal.'
-          : 'Upstream USB host/hub segment.',
+          ? 'Player USB disconnect — unplug here for stick removal.'
+          : internalLeadIds.has(hop.leadId)
+            ? 'Internal stick USB lead (stays connected).'
+            : 'Upstream USB host/hub segment.',
       });
+    }
+    if (isDocked && removalMode === 'disconnected' && !usbHops.some((h) => h.unplugHere)) {
+      usbChecks.push(`${group.name} · No detachable USB disconnect point recorded.`);
     }
   } else {
     const boardUsbPort = boardUsbPortDescription(profileId);
@@ -505,7 +558,7 @@ export function traceRemovableModule(
       passThroughId === USB_OPTION_ID
         ? 'Dock/host side: Neutrik NAUSB-W front USB-B (reversible A/B insert) ↔ external host USB cable'
         : isDocked
-          ? `Dock/host side: ${panel.name} detachable USB plug (record in Electronics)`
+          ? `Dock/host side: ${group.name} detachable USB plug (record in Electronics)`
           : 'Host side: External USB data cable to host';
     usbConnectors.push({
       stage: 'usb-disconnect',
@@ -519,13 +572,13 @@ export function traceRemovableModule(
       unplugDuringRemoval: isDocked,
       verified: false,
       note: isDocked
-        ? 'Record the player-specific detachable USB plug and mating cables in Electronics.'
+        ? 'Record detachable USB plug and cables in Electronics.'
         : 'Standalone host USB cable boundary.',
     });
     if (isDocked) {
-      pinchedOrUnknownRoutes.push(
-        `${panel.name} · Detachable USB disconnect route is not yet recorded in Electronics.`,
-      );
+      const msg = `${group.name} · Detachable USB disconnect route is not yet recorded in Electronics.`;
+      pinchedOrUnknownRoutes.push(msg);
+      pushUnique(usbChecks, msg);
     }
   }
 
@@ -539,21 +592,21 @@ export function traceRemovableModule(
     if (removalTravelIn !== null && measuredUsbSlackIn !== null) {
       slackStatus = measuredUsbSlackIn >= removalTravelIn ? 'sufficient' : 'insufficient';
       if (slackStatus === 'insufficient') {
-        const msg = `${panel.name} · Measured USB slack (${measuredUsbSlackIn} in) is less than removal travel (${removalTravelIn} in) — pinch/strain risk.`;
+        const msg = `${group.name} · USB slack (${measuredUsbSlackIn} in) < removal travel (${removalTravelIn} in) — pinch/strain risk.`;
         pinchedOrUnknownRoutes.push(msg);
         usbChecks.push(msg);
       }
     } else {
       slackStatus = 'unmeasured';
-      pinchedOrUnknownRoutes.push(
-        `${panel.name} · Cable stays connected during removal, but removal travel (${removalTravelIn ?? 'unknown'}) or USB slack (${measuredUsbSlackIn ?? 'unknown'}) is unmeasured.`,
-      );
+      const msg = `${group.name} · Connected removal travel (${removalTravelIn ?? 'unknown'}) or USB slack (${measuredUsbSlackIn ?? 'unknown'}) unmeasured.`;
+      pinchedOrUnknownRoutes.push(msg);
+      usbChecks.push(msg);
     }
   } else {
     slackStatus = 'unmeasured';
     if (isDocked) {
       pinchedOrUnknownRoutes.push(
-        `${panel.name} · Removal cable handling is "${removalMode}"; verify disconnect or slack before lifting.`,
+        `${group.name} · Removal cable mode "${removalMode}"; verify disconnect or slack.`,
       );
     }
   }
@@ -565,8 +618,7 @@ export function traceRemovableModule(
       if (r.panel && r.panel !== panel.id) continue;
       for (const chk of r.checks) {
         if (/travel envelope|pinch|position unknown|underside unavailable/i.test(chk)) {
-          const msg = `${r.title} · ${chk}`;
-          if (!pinchedOrUnknownRoutes.includes(msg)) pinchedOrUnknownRoutes.push(msg);
+          pushUnique(pinchedOrUnknownRoutes, `${r.title} · ${chk}`);
         }
       }
     }
@@ -596,32 +648,29 @@ export function traceRemovableModule(
   const unplugPoint =
     removalMode === 'disconnected'
       ? plugDevice
-        ? `Unplug at ${plugDevice.label} (${disconnectHop?.connector ?? 'detachable USB plug'}) before lifting ${panel.name}.`
+        ? `Unplug at ${plugDevice.label} (${disconnectHop?.connector ?? 'detachable USB plug'}) before lifting ${group.name}.`
         : passThroughId === USB_OPTION_ID
-          ? `Unplug external host cable at Neutrik NAUSB-W front receptacle on ${panel.name} before lifting.`
-          : `Unplug player-specific USB disconnect on ${panel.name} before lifting.`
+          ? `Unplug external host cable at Neutrik NAUSB-W front on ${group.name} before lifting.`
+          : `Unplug player USB disconnect on ${group.name} before lifting.`
       : removalMode === 'connected'
-        ? `USB cable stays attached through lift (${removalTravelIn !== null ? `${removalTravelIn} in travel` : 'travel unmeasured'}); unplug at ${plugDevice?.label ?? 'host/dock USB port'} only if removing completely.`
+        ? `USB stays attached through lift (${removalTravelIn !== null ? `${removalTravelIn} in travel` : 'travel unmeasured'}); unplug at ${plugDevice?.label ?? 'host/dock USB port'} to remove.`
         : `Standalone / unrecorded USB disconnect (${passThroughId === USB_OPTION_ID ? 'Neutrik NAUSB-W front' : 'encoder USB port'}).`;
 
   const separationNote =
-    'USB disconnect boundary is strictly separate from internal switch wiring: internal switch-to-encoder harness leads stay connected inside the removable module while only the player-specific USB connector is unplugged during removal.';
+    'USB disconnect is separate from internal switch wiring: internal leads stay mated inside the stick while only the player USB plug disconnects.';
 
-  const signalTargets = panel.targets.filter((t) => t.kind === 'signal');
-  const signalTargetIds = new Set(signalTargets.map((t) => t.id));
-  const panelSignalLinks = panelLinks.filter((l) => signalTargetIds.has(l.target));
-  const myBoards = new Set(panelLinks.map((l) => l.board).filter(Boolean));
+  const myBoards = new Set(groupLinks.map((l) => l.board).filter(Boolean));
   if (encoder) myBoards.add(encoder.id);
   const unwiredDockPanel =
-    isDocked && signalTargets.length > 0 && (!encoder || panelSignalLinks.length === 0);
+    isDocked && signalTargets.length > 0 && (!encoder || groupSignalLinks.length === 0);
 
-  const siblingPanels = panels.filter((p) =>
+  const siblingGroups = groups.filter((g) =>
     isDocked
-      ? p.id.startsWith('dock:') && p.id !== panel.id
-      : p.id !== panel.id && p.id !== 'controller',
+      ? g.panel.id.startsWith('dock:') && g.id !== group.id
+      : g.id !== group.id && g.panel.id !== 'controller',
   );
   const siblingBoardIds = new Set<string>();
-  for (const sib of siblingPanels) {
+  for (const sib of siblingGroups) {
     const sibTargetSet = new Set(sib.targets.map((t) => t.id));
     for (const l of wiring.links) {
       if (!isDormantTarget(l.target, panels) && sibTargetSet.has(l.target) && l.board) {
@@ -655,8 +704,8 @@ export function traceRemovableModule(
       if (gLink.via) viaWireTag = allLinksById.get(gLink.via)?.tag ?? gLink.via;
       while (hop && !seen.has(hop.id)) {
         seen.add(hop.id);
-        const hopPanel = targetOwnerPanel.get(hop.target);
-        if (hopPanel && hopPanel.id !== panel.id) {
+        const hopGroup = targetOwnerGroup.get(hop.target);
+        if (hopGroup && hopGroup.id !== group.id) {
           isolatedToPlayer = false;
           zeroCrossPlayerGround = false;
         }
@@ -669,7 +718,9 @@ export function traceRemovableModule(
         }
         if (!hop.via) {
           const gBoard = wiring.boards.find((b) => b.id === hop?.board);
-          const gPin = gBoard?.terminals.find((t) => t.id === hop?.pin);
+          const gPin = gBoard?.terminals.find(
+            (t) => t.id === hop?.pin && t.kind === 'ground' && t.status === 'available',
+          );
           ultimateGroundPin = gPin
             ? `${gPin.label}${gPin.gpio ? ` (${gPin.gpio})` : ''}`
             : 'Unresolved';
@@ -802,13 +853,19 @@ export function traceRemovableModule(
     });
   }
 
-  const missingDockGrounds =
-    isDocked && panelSignalLinks.length > 0 && allTraces.every((t) => !t.groundReturn.wireId);
+  const ungroundedControls = allTraces.filter((t) => Boolean(t.wireId) && !groundReturnIntact(t));
+  const hasMissingGrounds = ungroundedControls.length > 0;
+  const ungroundedSummary =
+    ungroundedControls
+      .slice(0, 4)
+      .map((t) => t.controlName)
+      .join(', ') +
+    (ungroundedControls.length > 4 ? ` (+${ungroundedControls.length - 4} more)` : '');
 
-  // Verify sibling dock/player isolation (full board-ID sets, plugs, transitive ground chains, and USB plug).
-  const myPlugs = new Set(panelLinks.map((l) => key(l.plug)).filter(Boolean));
-  const myChainNodes = viaChainNodeIds(panelLinks, allLinksById);
-  const siblingIsolation: SiblingIsolationCheck[] = siblingPanels.map((sib) => {
+  // Verify sibling dock/player isolation (boards, plugs, transitive ground chains, and USB ports).
+  const myPlugs = new Set(groupLinks.map((l) => key(l.plug)).filter(Boolean));
+  const myChainNodes = walkVia(groupLinks, allLinksById);
+  const siblingIsolation: SiblingIsolationCheck[] = siblingGroups.map((sib) => {
     const sibTargets = new Set(sib.targets.map((t) => t.id));
     const sibLinks = wiring.links.filter(
       (l) => !isDormantTarget(l.target, panels) && sibTargets.has(l.target),
@@ -823,74 +880,93 @@ export function traceRemovableModule(
       const p = key(l.plug);
       return Boolean(p && myPlugs.has(p));
     });
-    const sibChainNodes = viaChainNodeIds(sibLinks, allLinksById);
+    const sibChainNodes = walkVia(sibLinks, allLinksById);
     const sharesGroundChain =
-      panelLinks.some((l) => viaChainTouches(l, sibTargets, sibBoards, allLinksById)) ||
-      sibLinks.some((l) => viaChainTouches(l, panelTargetIds, myBoards, allLinksById)) ||
-      [...myChainNodes].some((id) => sibChainNodes.has(id));
-    const sibPlug = plan?.devices.find((d) => d.kind === 'plug' && d.part === 'panel:' + sib.id);
-    const sharesUsbDisconnect = Boolean(
-      plugDevice && sibPlug && (plugDevice.id === sibPlug.id || visitedUsbDevices.has(sibPlug.id)),
-    );
+      chainTouches(myChainNodes, sibTargets, sibBoards) ||
+      chainTouches(sibChainNodes, groupTargetIds, myBoards) ||
+      [...myChainNodes].some((h) => sibChainNodes.has(h));
+    const sibPlug = plan?.devices.find((d) => matchesPlug(d, sib, sib.id !== sib.panel.id));
+    const sibEncDevs = plan
+      ? plan.devices.filter(
+          (d) => d.kind === 'encoder' && [...sibBoards].some((bid) => d.part === 'encoder:' + bid),
+        )
+      : [];
+    const sharesUsbPort = usbLeads.some((sl) => {
+      if (sl.to !== sibPlug?.id && !sibEncDevs.some((d) => d.id === sl.to)) return false;
+      const pk = portKey(sl.from, sl.fromPort);
+      return Boolean(
+        pk && tracedLeads.some((ml) => ml.id !== sl.id && portKey(ml.from, ml.fromPort) === pk),
+      );
+    });
+    const sharesUsbDisconnect =
+      Boolean(
+        plugDevice &&
+        sibPlug &&
+        (plugDevice.id === sibPlug.id || visitedUsbDevices.has(sibPlug.id)),
+      ) || sharesUsbPort;
     if (sharesGroundChain) zeroCrossPlayerGround = false;
     const sibIssues: string[] = [];
-    if (unwiredDockPanel) {
-      sibIssues.push(
-        `${panel.name} has no assigned encoder or signal leads; isolation from ${sib.name} is unverified.`,
-      );
-    }
-    if (missingDockGrounds) {
-      sibIssues.push(`${panel.name} has wired signals without ground returns.`);
-    }
+    if (unwiredDockPanel)
+      sibIssues.push(`${group.name} unwired; isolation from ${sib.name} unverified.`);
+    if (hasMissingGrounds)
+      sibIssues.push(`${group.name} missing ground return (${ungroundedSummary}).`);
     if (sharesBoard) sibIssues.push(`Shares encoder board with ${sib.name}.`);
     if (sharesPlug) sibIssues.push(`Shares harness plug label with ${sib.name}.`);
     if (sharesGroundChain) sibIssues.push(`Ground chain crosses into ${sib.name}.`);
-    if (sharesUsbDisconnect) sibIssues.push(`Shares USB disconnect plug with ${sib.name}.`);
+    if (sharesUsbDisconnect) {
+      sibIssues.push(
+        `Shares USB ${sharesUsbPort ? 'hub output port' : 'disconnect plug'} with ${sib.name}.`,
+      );
+    }
     return {
-      siblingSlotId: sib.id.startsWith('dock:') ? (sib.id.split(':')[3] ?? sib.id) : sib.id,
-      siblingPanelId: sib.id,
+      siblingSlotId: slotIdOf(sib),
+      siblingPanelId: sib.panel.id,
       siblingBoardId: sibBoardId,
       sharesBoard,
       sharesPlug,
       sharesGroundChain,
       sharesUsbDisconnect,
-      isolated: sibIssues.length === 0,
+      isolated: !sibIssues.length,
       issues: sibIssues,
     };
   });
 
   if (unwiredDockPanel) {
     issues.push(
-      `${panel.name} · Removable dock slot has ${signalTargets.length} signal control(s) with no wired encoder or signal leads.`,
+      `${group.name} · ${signalTargets.length} signal control(s) have no wired encoder or leads.`,
     );
   }
-  if (missingDockGrounds) {
-    issues.push(`${panel.name} · Removable dock slot has signal leads with no ground return path.`);
+  if (hasMissingGrounds) {
+    issues.push(
+      `${group.name} · ${ungroundedControls.length} wired control(s) missing valid ground return: ${ungroundedSummary}.`,
+    );
   }
   if (brokenRefCount > 0) {
     issues.push(
-      `${panel.name} · ${brokenRefCount} wire reference(s) point to a missing encoder board, terminal, or ground-chain wire.`,
+      `${group.name} · ${brokenRefCount} broken board, terminal, or ground-chain reference(s).`,
     );
   }
   const siblingPreserved =
     !unwiredDockPanel &&
-    !missingDockGrounds &&
+    !hasMissingGrounds &&
     brokenRefCount === 0 &&
     siblingIsolation.every((s) => s.isolated);
-  for (const s of siblingIsolation) {
-    for (const msg of s.issues) if (!issues.includes(msg)) issues.push(msg);
-  }
-  for (const msg of usbChecks) if (!issues.includes(msg)) issues.push(msg);
+  for (const s of siblingIsolation) for (const msg of s.issues) pushUnique(issues, msg);
+  for (const msg of usbChecks) pushUnique(issues, msg);
   for (const c of wiringChecks(wiring, panels)) {
-    if (c.level === 'conflict' && (!c.board || myBoards.has(c.board))) {
-      if (!issues.includes(c.message)) issues.push(c.message);
+    if (
+      c.level === 'conflict' &&
+      (!c.board || myBoards.has(c.board)) &&
+      (!c.target || groupTargetIds.has(c.target))
+    ) {
+      pushUnique(issues, c.message);
     }
   }
 
   return {
     slotId,
     panelId: panel.id,
-    panelName: panel.name,
+    panelName: group.name,
     encoderId: encoder?.id ?? null,
     encoderName: encoder?.name ?? 'Unassigned',
     profileId,
@@ -926,8 +1002,9 @@ export function traceRemovableModule(
 
 export function verifyRemovalOrders(project: ArtProject): RemovalOrderVerification {
   const panels = wirePanels(project);
-  const dockPanels = panels.filter((p) => p.id.startsWith('dock:'));
-  const targets = dockPanels.length ? dockPanels : panels.slice(0, 2);
+  const groups = wireGroups(panels);
+  const dockGroups = groups.filter((g) => g.panel.id.startsWith('dock:'));
+  const targets = dockGroups.length ? dockGroups : groups.slice(0, 2);
   if (!targets.length) {
     return {
       p1First: [],
@@ -939,29 +1016,29 @@ export function verifyRemovalOrders(project: ArtProject): RemovalOrderVerificati
   }
 
   const simulateOrder = (
-    ordered: readonly WirePanel[],
+    ordered: readonly WireGroup[],
     order: 'p1-first' | 'p2-first',
   ): { readonly traces: readonly RemovableModuleTrace[]; readonly failures: readonly string[] } => {
     const baselines = new Map(
-      ordered.map((p) => [p.id, traceRemovableModule(project, { slotId: p.id, order })] as const),
+      ordered.map((g) => [g.id, traceRemovableModule(project, { slotId: g.id, order })] as const),
     );
     const traces: RemovableModuleTrace[] = [];
     const failures: string[] = [];
     let working = project;
     const removedNames: string[] = [];
     for (let i = 0; i < ordered.length; i++) {
-      const panel = ordered[i];
-      if (!panel) continue;
-      const base = baselines.get(panel.id);
+      const grp = ordered[i];
+      if (!grp) continue;
+      const base = baselines.get(grp.id);
       const traced =
-        i === 0 && base ? base : traceRemovableModule(working, { slotId: panel.id, order });
+        i === 0 && base ? base : traceRemovableModule(working, { slotId: grp.id, order });
       traces.push(traced);
       if (i > 0 && base) {
         failures.push(...verifySurvivingSlot(removedNames.join(' + '), base, traced));
       }
       if (i < ordered.length - 1) {
-        working = stripSlotFromProject(working, panel);
-        removedNames.push(panel.name);
+        working = stripSlotFromProject(working, grp);
+        removedNames.push(grp.name);
       }
     }
     return { traces, failures };
@@ -974,9 +1051,16 @@ export function verifyRemovalOrders(project: ArtProject): RemovalOrderVerificati
   const zeroCrossPlayerGround = all.every((t) => t.zeroCrossPlayerGround);
   const issues = [...new Set([...all.flatMap((t) => t.issues), ...simFailures])];
   const allIsolated =
-    simFailures.length === 0 &&
+    !simFailures.length &&
     all.every(
-      (t) => t.siblingPreserved && t.zeroCrossPlayerGround && t.usbDisconnect.checks.length === 0,
+      (t) =>
+        t.siblingPreserved &&
+        t.zeroCrossPlayerGround &&
+        !t.usbDisconnect.checks.length &&
+        (!t.usbDisconnect.hasDetachableBoundary ||
+          (t.usbDisconnect.hops.length > 0 &&
+            (t.usbDisconnect.removalCableMode !== 'connected' ||
+              t.usbDisconnect.slackStatus === 'sufficient'))),
     );
   return {
     p1First: p1Run.traces,
@@ -995,14 +1079,16 @@ export async function verifyModuleSwapWiring(
   if (dock?.kind !== 'arcade-builders-dock') {
     throw Error('Module swap verification requires a docked cabinet.');
   }
+  const boardSnap = (p: ArtProject) =>
+    (p.wiring?.boards ?? []).map((b) => ({
+      id: b.id,
+      name: b.name,
+      profile: detectEncoderProfileId(b),
+      meta: getEncoderCatalogMeta(b),
+    }));
   const originalConfigId = activeConfiguration(dock).id;
   const beforeSnapshot = snapshotActiveConfiguration(project);
-  const beforeBoards = (project.wiring?.boards ?? []).map((b) => ({
-    id: b.id,
-    name: b.name,
-    profile: detectEncoderProfileId(b),
-    meta: getEncoderCatalogMeta(b),
-  }));
+  const beforeBoards = boardSnap(project);
   const beforeLinks = structuredClone(
     (project.wiring?.links ?? []).filter((l) => beforeSnapshot.wireLinkIds.includes(l.id)),
   );
@@ -1021,33 +1107,30 @@ export async function verifyModuleSwapWiring(
   }
 
   const afterSnapshot = snapshotActiveConfiguration(step2.project);
-  const afterBoards = (step2.project.wiring?.boards ?? []).map((b) => ({
-    id: b.id,
-    name: b.name,
-    profile: detectEncoderProfileId(b),
-    meta: getEncoderCatalogMeta(b),
-  }));
+  const afterBoards = boardSnap(step2.project);
   const afterLinks = (step2.project.wiring?.links ?? []).filter((l) =>
     afterSnapshot.wireLinkIds.includes(l.id),
   );
 
   const mismatches: string[] = [];
-  if (JSON.stringify(beforeSnapshot) !== JSON.stringify(afterSnapshot)) {
-    mismatches.push('Restored configuration snapshot differs from original.');
-  }
-  const recoveredAssignments = JSON.stringify(beforeLinks) === JSON.stringify(afterLinks);
-  if (!recoveredAssignments) mismatches.push('Restored wire assignments differ from original.');
-  const recoveredBoards =
-    JSON.stringify(beforeBoards.map((b) => [b.id, b.name, b.profile])) ===
-    JSON.stringify(afterBoards.map((b) => [b.id, b.name, b.profile]));
+  const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
+  if (!same(beforeSnapshot, afterSnapshot))
+    mismatches.push('Restored configuration snapshot differs.');
+  const recoveredAssignments = same(beforeLinks, afterLinks);
+  if (!recoveredAssignments) mismatches.push('Restored wire assignments differ.');
+  const recoveredBoards = same(
+    beforeBoards.map((b) => [b.id, b.name, b.profile]),
+    afterBoards.map((b) => [b.id, b.name, b.profile]),
+  );
   if (!recoveredBoards) mismatches.push('Restored encoder board identities differ.');
-  const recoveredMeta =
-    JSON.stringify(beforeBoards.map((b) => b.meta ?? null)) ===
-    JSON.stringify(afterBoards.map((b) => b.meta ?? null));
+  const recoveredMeta = same(
+    beforeBoards.map((b) => b.meta ?? null),
+    afterBoards.map((b) => b.meta ?? null),
+  );
   if (!recoveredMeta) mismatches.push('Restored encoder catalog metadata differs.');
 
   return {
-    ok: mismatches.length === 0,
+    ok: !mismatches.length,
     originalConfigId,
     intermediateConfigId: swapTargetConfigId,
     recoveredAssignments,

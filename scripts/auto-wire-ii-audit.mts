@@ -58,7 +58,10 @@ import {
   type ControlMappingRequest,
   type EncoderProfileId,
 } from '../.build/editor/editor/encoder-profiles.mjs';
-import { verifyRemovalOrders } from '../.build/editor/editor/encoder-trace.mjs';
+import {
+  traceRemovableModule,
+  verifyRemovalOrders,
+} from '../.build/editor/editor/encoder-trace.mjs';
 import {
   FIGHT_STICK_REFERENCES,
   type FightStickArchetypeId,
@@ -549,6 +552,18 @@ async function auditDockCampaign3(
       );
     }
 
+    // Thread #5: A wired dock with NO Electronics USB plan must fail verifyRemovalOrders.
+    const noUsbOrders = verifyRemovalOrders(wiredCatalog);
+    assert.equal(
+      noUsbOrders.allIsolated,
+      false,
+      `${legendId} ${modeLabel}: dock without Electronics USB plan must not report allIsolated`,
+    );
+    assert.ok(
+      noUsbOrders.issues.some((m) => /not yet recorded in Electronics/i.test(m)),
+      `${legendId} ${modeLabel}: missing Electronics USB plan must report explicit issue`,
+    );
+
     const wiredWithUsb = attachDockUsb(wiredCatalog, 'bPlug', isMixed ? 'microPlug' : 'bPlug', 4);
     const usbRec = reconcileWiringById(wiredWithUsb, 'in');
     assert.equal(
@@ -566,13 +581,119 @@ async function auditDockCampaign3(
     assert.deepEqual(orders.issues, []);
     assert.equal(orders.p1First.length, 2);
     assert.equal(orders.p2First.length, 2);
-    for (const surviving of [required(orders.p1First[1]), required(orders.p2First[1])]) {
-      assert.ok(surviving.encoderId !== null);
-      assert.equal(surviving.siblingPreserved, true);
-      assert.equal(surviving.zeroCrossPlayerGround, true);
-      assert.deepEqual(surviving.issues, []);
-      assert.ok(surviving.usbDisconnect.hops.length >= 2);
+    for (const traced of [...orders.p1First, ...orders.p2First]) {
+      assert.ok(traced.encoderId !== null);
+      assert.equal(traced.siblingPreserved, true);
+      assert.equal(traced.zeroCrossPlayerGround, true);
+      assert.deepEqual(traced.issues, []);
+      assert.equal(traced.usbDisconnect.hops.length, 3);
+      // Thread #13: Only the upstream external cable entering the panel plug is marked unplugHere;
+      // the internal plug -> encoder cable stays represented as connected (unplugHere: false).
+      const unplugHops = traced.usbDisconnect.hops.filter((h) => h.unplugHere);
+      assert.equal(
+        unplugHops.length,
+        1,
+        `${legendId} ${modeLabel}: expected exactly 1 external unplugHere hop`,
+      );
+      assert.equal(unplugHops[0]?.toDevice, traced.panelName);
+      assert.equal(
+        traced.usbDisconnect.hops.at(-1)?.unplugHere,
+        false,
+        `${legendId} ${modeLabel}: internal plug -> encoder cable must stay connected`,
+      );
     }
+
+    // Thread #3: Two players sharing the same normalized hub output port must fail isolation.
+    const sharedPortProj = structuredClone(wiredWithUsb);
+    const sharedPlan = required(sharedPortProj.cabinet?.electronics);
+    const plugIds = new Set(sharedPlan.devices.filter((d) => d.kind === 'plug').map((d) => d.id));
+    const hubToPlugLeads = sharedPlan.leads.filter((l) => l.kind === 'usb' && plugIds.has(l.to));
+    assert.equal(hubToPlugLeads.length, 2);
+    required(hubToPlugLeads[0]).fromPort = 'Port 1';
+    required(hubToPlugLeads[1]).fromPort = 'port 1';
+    const sharedPortOrders = verifyRemovalOrders(sharedPortProj);
+    assert.equal(
+      sharedPortOrders.allIsolated,
+      false,
+      `${legendId} ${modeLabel}: shared hub output port must fail verifyRemovalOrders`,
+    );
+    assert.ok(
+      sharedPortOrders.issues.some((m) => /Duplicate USB output/i.test(m)),
+      `${legendId} ${modeLabel}: expected normalized duplicate USB output conflict`,
+    );
+    assert.ok(
+      sharedPortOrders.p1First[0]?.usbDisconnect.checks.some((m) =>
+        /Duplicate USB output/i.test(m),
+      ),
+    );
+    assert.ok(
+      sharedPortOrders.p2First[0]?.usbDisconnect.checks.some((m) =>
+        /Duplicate USB output/i.test(m),
+      ),
+    );
+
+    // Thread #4: Removing ONE control's ground return (while others remain grounded) must fail.
+    const partialGndProj = structuredClone(wiredWithUsb);
+    const partialWiring = required(partialGndProj.wiring);
+    const p1TargetSet = new Set(p1Group.targets.map((t) => t.id));
+    const leafP1Ground = required(
+      partialWiring.links.find(
+        (l) =>
+          p1TargetSet.has(l.target) &&
+          l.target.endsWith(':ground') &&
+          !partialWiring.links.some((other) => other.via === l.id),
+      ),
+    );
+    partialWiring.links = partialWiring.links.filter((l) => l.id !== leafP1Ground.id);
+    const partialGndOrders = verifyRemovalOrders(partialGndProj);
+    assert.equal(
+      partialGndOrders.allIsolated,
+      false,
+      `${legendId} ${modeLabel}: partial missing ground return must fail verifyRemovalOrders`,
+    );
+    assert.equal(partialGndOrders.p1First[0]?.siblingPreserved, false);
+    assert.ok(
+      partialGndOrders.issues.some((m) => /missing valid ground return/i.test(m)),
+      `${legendId} ${modeLabel}: expected explicit ungrounded control issue`,
+    );
+
+    // Thread #5: Connected-mode removal with unmeasured USB slack must fail verifyRemovalOrders.
+    const unmeasuredProj = structuredClone(wiredWithUsb);
+    const unmeasCab = required(unmeasuredProj.cabinet);
+    const unmeasMount = required(unmeasCab.mount);
+    assert.equal(unmeasMount.source.kind, 'arcade-builders-dock');
+    const srcDock = unmeasMount.source;
+    const connectedSlots = srcDock.slots.map((s) => ({
+      ...s,
+      cable: 'connected' as const,
+    }));
+    const connectedDock = {
+      ...srcDock,
+      slots: connectedSlots,
+      ...(srcDock.configurations
+        ? {
+            configurations: srcDock.configurations.map((cfg) =>
+              cfg.id === srcDock.activeConfigurationId ? { ...cfg, slots: connectedSlots } : cfg,
+            ),
+          }
+        : {}),
+    };
+    unmeasCab.mount = {
+      ...unmeasMount,
+      source: connectedDock,
+      digest: await enclosureDigest(canonicalJson(connectedDock)),
+    };
+    for (const l of required(unmeasCab.electronics).leads) {
+      if (l.kind === 'usb') l.slack = null;
+    }
+    const unmeasuredOrders = verifyRemovalOrders(unmeasuredProj);
+    assert.equal(
+      unmeasuredOrders.allIsolated,
+      false,
+      `${legendId} ${modeLabel}: connected-mode unmeasured USB slack must fail verifyRemovalOrders`,
+    );
+    assert.equal(unmeasuredOrders.p1First[0]?.usbDisconnect.slackStatus, 'unmeasured');
+    assert.ok(unmeasuredOrders.issues.some((m) => /unmeasured/i.test(m)));
 
     // Both removal orders preserve the surviving player's links byte-identically with zero conflicts.
     const p1Panel = required(dockPanels[0]);
@@ -829,7 +950,7 @@ async function auditStationDeck(
   const stationGroups = wireGroups([playerPanel]);
   assert.equal(stationGroups.length, expectedStations, `${legendId}: station count`);
 
-  const boards = [];
+  const boards: Wiring['boards'] = [];
   const links: Link[] = [];
   for (let i = 0; i < stationGroups.length; i++) {
     const group = required(stationGroups[i]);
@@ -871,6 +992,53 @@ async function auditStationDeck(
   const rec = reconcileWiringById(project, 'in');
   assert.equal(rec.allConsistent, true, `${legendId}: ${rec.mismatches.join('; ')}`);
   assert.equal(rec.firmwareModified, false);
+
+  // Thread #2: Shared player-deck WirePanel must resolve each WireGroup.id to its own encoder,
+  // targets, and sibling isolation checks (never mixing Station 1 into Station 2/3/4).
+  for (let i = 0; i < stationGroups.length; i++) {
+    const group = required(stationGroups[i]);
+    const expectedBoard = required(boards[i]);
+    const tr = traceRemovableModule(project, group.id);
+    assert.equal(tr.encoderId, expectedBoard.id, `${legendId} station ${i + 1} encoder trace`);
+    assert.equal(tr.panelName, group.name);
+    assert.ok(tr.allTraces.length > 0);
+    assert.ok(
+      tr.allTraces.every((c) => c.boardId === expectedBoard.id),
+      `${legendId} station ${i + 1} must trace only its own controls`,
+    );
+    assert.ok(tr.siblingIsolation.length >= expectedStations - 1);
+    assert.equal(tr.zeroCrossPlayerGround, true);
+    assert.equal(
+      tr.siblingPreserved,
+      true,
+      `${legendId} station ${i + 1}: ${tr.issues.join('; ')}`,
+    );
+  }
+
+  // Cross-station ground chain on the same shared WirePanel must be caught for Station 2.
+  const crossProj = structuredClone(project);
+  const crossWiring = required(crossProj.wiring);
+  const s1Targets = new Set(required(stationGroups[0]).targets.map((t) => t.id));
+  const s2Targets = new Set(required(stationGroups[1]).targets.map((t) => t.id));
+  const s1Gnd = required(
+    crossWiring.links.find((l) => s1Targets.has(l.target) && l.target.endsWith(':ground')),
+  );
+  const s2Gnd = required(
+    crossWiring.links.find((l) => s2Targets.has(l.target) && l.target.endsWith(':ground')),
+  );
+  crossWiring.links = crossWiring.links.map((l) =>
+    l.id === s2Gnd.id ? { ...l, pin: '', via: s1Gnd.id } : l,
+  );
+  const crossTrace = traceRemovableModule(crossProj, required(stationGroups[1]).id);
+  assert.equal(crossTrace.encoderId, required(boards[1]).id);
+  assert.equal(crossTrace.zeroCrossPlayerGround, false);
+  assert.equal(crossTrace.siblingPreserved, false);
+  assert.ok(
+    crossTrace.siblingIsolation.some(
+      (s) => s.siblingSlotId === required(stationGroups[0]).id && s.sharesGroundChain,
+    ),
+    `${legendId}: cross-station ground on shared deck must flag Station 1 sibling`,
+  );
 
   const { design, playerCount } = primaryPlayerDesignForCabinet(cabinet);
   const reqs = derivePanelTerminalRequirements(design);
