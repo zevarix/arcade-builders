@@ -5,6 +5,14 @@ import { number } from '../model.mjs';
 // EasyEDA and STEP measurements are tied to OpenStickCommunity/Hardware
 // 99a8e6f, CC BY 4.0. See build/board-mounting for filenames and credits.
 const mm = (n: number) => n / 25.4;
+export const brookBoardKeys = [
+  'brook-gen5-full',
+  'brook-gen5-mini',
+  'brook-gen5x-full',
+  'brook-gen5x-mini',
+  'brook-gen5w-full',
+] as const;
+export type BrookBoardProfile = (typeof brookBoardKeys)[number];
 export const boardKeys = [
   'advanced-56-pt',
   'advanced-53-c',
@@ -15,8 +23,10 @@ export const boardKeys = [
   'mini-70',
   'pico-r3',
   'pico-h',
+  ...brookBoardKeys,
 ] as const;
 export type BoardProfile = (typeof boardKeys)[number];
+export type BoardKey = BoardProfile;
 export const turns = ['0', '90', '180', '270'] as const;
 export const sides = ['rear', 'right', 'front', 'left'] as const;
 type Side = (typeof sides)[number];
@@ -35,17 +45,22 @@ function usb(...sockets: Socket[]) {
   }
   return { sockets, ports };
 }
-interface Profile {
+interface ProfileBase {
   title: string;
   width: number;
   depth: number;
   holes: readonly (readonly [number, number])[];
-  bore: number;
+  bore: number | null;
   ports: Partial<Record<Edge, string>>;
   sockets: readonly Socket[];
   note: string;
   step?: Pick<BoardPlacement, 'left' | 'right' | 'rear' | 'front' | 'rise' | 'drop'>;
 }
+type ProfileMap = {
+  [K in BoardProfile]: K extends BrookBoardProfile
+    ? ProfileBase & { bore: null }
+    : ProfileBase & { bore: number };
+};
 const large = {
   width: mm(96.3),
   depth: mm(45.31),
@@ -85,10 +100,185 @@ const pico = {
   bore: mm(2.1),
   ...usb(['Micro-B', 'rear', 10.5]),
 };
+// Brook Gen-5 full-size (ev-brook-gen5-layout / gen-5-layout.png) ONLY:
+// outline 96.01 × 45.01 mm, hole center-to-center spacing 87.71 × 36.96 mm,
+// PCB hole reference 3.30 mm. Edge-to-hole offsets are not printed on the
+// drawing; symmetric offsets (4.15, 4.025 mm) are approximate. Never infer a
+// drill or screw size from the PCB hole diameter (bore stays null), and never
+// inherit gen-5-layout.png onto Mini, Gen-5X, or Gen-5W models.
+const brookFullSize = {
+  width: mm(96.01),
+  depth: mm(45.01),
+  bore: null,
+  ...usb(['B', 'right', 22.505]),
+} as const;
+const brookMiniSize = {
+  width: mm(40.64),
+  depth: mm(40.64),
+  holes: [] as readonly (readonly [number, number])[],
+  bore: null,
+  sockets: [] as readonly Socket[],
+  ports: {} as Partial<Record<Edge, string>>,
+} as const;
 export function isPico(profile: BoardProfile) {
   return profile === 'pico-r3' || profile === 'pico-h';
 }
-export const profiles: Record<BoardProfile, Profile> = {
+export function isBrookProfile(key: BoardProfile): key is BrookBoardProfile {
+  return brookBoardKeys.some((id) => id === key);
+}
+export interface ProfileEvidenceBoundary {
+  readonly profile: BoardProfile;
+  readonly family: 'osc' | 'pico' | 'brook';
+  readonly layoutSource: string | null;
+  readonly mountingCentersSource:
+    'cad-verified' | 'datasheet-verified' | 'drawing-pitch-only' | 'unverified';
+  readonly holeSpacingMm: readonly [number, number] | null;
+  readonly holeEdgeOffsetVerified: boolean;
+  readonly pcbHoleDiameterMm: number | null;
+  readonly fastenerSizeInferred: false;
+  readonly requiresExternalBreakout: boolean;
+  readonly requiresBatteryAndAntennaClearance: boolean;
+  readonly headerSummary: string;
+  readonly uncheckedDimensions: readonly string[];
+}
+export function profileEvidenceBoundary(key: BoardProfile): ProfileEvidenceBoundary {
+  if (key === 'brook-gen5-full')
+    return {
+      profile: key,
+      family: 'brook',
+      layoutSource: 'ev-brook-gen5-layout',
+      mountingCentersSource: 'drawing-pitch-only',
+      holeSpacingMm: [87.71, 36.96],
+      holeEdgeOffsetVerified: false,
+      pcbHoleDiameterMm: 3.3,
+      fastenerSizeInferred: false,
+      requiresExternalBreakout: false,
+      requiresBatteryAndAntennaClearance: false,
+      headerSummary:
+        'Pre-soldered 2×10 20-pin .100" header, screw terminals, 4-pin L3/R3/TP JST PH, USB-B, RGB-LED and OLED headers.',
+      uncheckedDimensions: [
+        'Overall installed height over headers, screw terminals, and USB-B port',
+        'Mated 20-pin header and plug vertical stack height (headerRise)',
+        'Exact hole offsets from PCB edges (gen-5-layout.png gives 87.71 × 36.96 mm pitch only)',
+        'Drill size, standoff thread, and fastener head clearance (never inferred from 3.30 mm PCB hole)',
+        'USB-B socket centerline offset, edge overhang, plug insertion length, and cable bend radius',
+        'Cover removal vertical lift clearance and adjacent switch/harness collision',
+      ],
+    };
+  if (key === 'brook-gen5-mini' || key === 'brook-gen5x-mini')
+    return {
+      profile: key,
+      family: 'brook',
+      layoutSource: null,
+      mountingCentersSource: 'unverified',
+      holeSpacingMm: null,
+      holeEdgeOffsetVerified: false,
+      pcbHoleDiameterMm: null,
+      fastenerSizeInferred: false,
+      requiresExternalBreakout: true,
+      requiresBatteryAndAntennaClearance: false,
+      headerSummary:
+        'Solder pads only (no pre-soldered 20-pin header, screw terminals, or on-board USB-B); external breakout or soldering required.',
+      uncheckedDimensions: [
+        'Mounting hole centers (no Mini layout drawing; never inherit gen-5-layout.png)',
+        'Drill size, standoff thread, and fastener head clearance',
+        'Overall installed height and underside solder projections',
+        'External breakout board footprint, vertical stack height, and mated cable clearance (breakoutRise)',
+        'External USB breakout termination position, plug insertion path, and cable bend radius',
+        'Cover removal vertical lift clearance and optional Bluetooth module envelope',
+      ],
+    };
+  if (key === 'brook-gen5x-full')
+    return {
+      profile: key,
+      family: 'brook',
+      layoutSource: null,
+      mountingCentersSource: 'unverified',
+      holeSpacingMm: null,
+      holeEdgeOffsetVerified: false,
+      pcbHoleDiameterMm: null,
+      fastenerSizeInferred: false,
+      requiresExternalBreakout: false,
+      requiresBatteryAndAntennaClearance: false,
+      headerSummary:
+        'Pre-soldered 2×10 20-pin .100" header, screw terminals, 4-pin L3/R3/TP JST PH, USB-B, RGB-LED and OLED headers.',
+      uncheckedDimensions: [
+        'Mounting hole centers (no Gen-5X layout drawing; never inherit gen-5-layout.png)',
+        'Drill size, standoff thread, and fastener head clearance',
+        'Overall installed height and mated header vertical height (headerRise)',
+        'USB-B socket centerline offset, edge overhang, plug insertion length, and cable bend radius',
+        'Cover removal vertical lift clearance and adjacent switch/harness collision',
+      ],
+    };
+  if (key === 'brook-gen5w-full')
+    return {
+      profile: key,
+      family: 'brook',
+      layoutSource: null,
+      mountingCentersSource: 'unverified',
+      holeSpacingMm: null,
+      holeEdgeOffsetVerified: false,
+      pcbHoleDiameterMm: null,
+      fastenerSizeInferred: false,
+      requiresExternalBreakout: false,
+      requiresBatteryAndAntennaClearance: true,
+      headerSummary:
+        'Pre-soldered 2×10 20-pin .100" header, 4-pin L3/R3/TP JST PH, USB-B, JST 2.0 mm 3.7 V lithium battery input, wireless antenna connector (screw terminals unverified).',
+      uncheckedDimensions: [
+        'Mounting hole centers (no Gen-5W layout drawing; never inherit gen-5-layout.png)',
+        'Drill size, standoff thread, and fastener head clearance',
+        'Overall installed height, mated header height (headerRise), and screw terminal population',
+        '3.7 V (>= 1800 mAh) JST 2.0 mm lithium battery or 18650 holder envelope, polarity, and wireless antenna clearance (accessoryClearance)',
+        'USB-B socket centerline offset, edge overhang, plug insertion length, and cable bend radius',
+        'Cover removal vertical lift clearance and adjacent switch/harness collision',
+      ],
+    };
+  if (isPico(key))
+    return {
+      profile: key,
+      family: 'pico',
+      layoutSource: 'RP-008307-DS-3',
+      mountingCentersSource: 'datasheet-verified',
+      holeSpacingMm: [11.4, 47],
+      holeEdgeOffsetVerified: true,
+      pcbHoleDiameterMm: 2.1,
+      fastenerSizeInferred: false,
+      requiresExternalBreakout: false,
+      requiresBatteryAndAntennaClearance: false,
+      headerSummary:
+        key === 'pico-h'
+          ? 'Factory 2×20 pin headers and keyed 3-pin SWD connector.'
+          : 'Unpopulated 2×20 pin rows and 3-pin SWD pads.',
+      uncheckedDimensions: [
+        'Installed assembly height and underside pin or solder projection',
+        'Drill size, standoff thread, and fastener head clearance (never inferred from 2.1 mm PCB hole)',
+        'Rear Micro-B overhang, plug insertion length, and cable bend radius',
+        'Cover removal vertical lift clearance and SWD/BOOTSEL access',
+      ],
+    };
+  const smallOsc = key === 'mini-70' || key === 'mini-75-pt';
+  return {
+    profile: key,
+    family: 'osc',
+    layoutSource: 'OpenStickCommunity/Hardware@99a8e6f',
+    mountingCentersSource: 'cad-verified',
+    holeSpacingMm: smallOsc ? [51, 20] : [87.962, 36.948],
+    holeEdgeOffsetVerified: true,
+    pcbHoleDiameterMm: smallOsc ? 2.05 : 3.602,
+    fastenerSizeInferred: false,
+    requiresExternalBreakout: false,
+    requiresBatteryAndAntennaClearance: false,
+    headerSummary: '20-pin H1 header and documented OSC USB footprint(s).',
+    uncheckedDimensions: [
+      profiles[key].step
+        ? 'Verify STEP reference heights and overhangs on physical sample'
+        : 'Populated rise, drop, and all four edge overhangs',
+      'Drill size, standoff thread, and fastener head clearance (never inferred from PCB hole drill)',
+      'Plug insertion length, cable bend radius, and cover removal lift',
+    ],
+  };
+}
+export const profiles: ProfileMap = {
   'advanced-56-pt': {
     ...large,
     title: 'Advanced 5.6E · passthrough',
@@ -143,6 +333,39 @@ export const profiles: Record<BoardProfile, Profile> = {
     title: 'Raspberry Pi Pico H',
     note: 'RP2040 · factory headers and keyed SWD connector. Measure the rear Micro-B overhang, pin drop and mated connectors.',
   },
+  'brook-gen5-full': {
+    ...brookFullSize,
+    title: 'Brook Gen-5 · Full-Size',
+    holes: [
+      [4.15, 4.025],
+      [91.86, 4.025],
+      [91.86, 40.985],
+      [4.15, 40.985],
+    ] as const,
+    note: 'Brook Gen-5 (ZPM0054) · 20-pin .100" header, screw terminals, 4-pin L3/R3/TP, USB-B. 87.71 × 36.96 mm pitch from gen-5-layout.png (edge offsets approximate; never infer drill/screw size from 3.30 mm PCB hole).',
+  },
+  'brook-gen5-mini': {
+    ...brookMiniSize,
+    title: 'Brook Gen-5 Mini · Solder Pads',
+    note: 'Brook Gen-5 Mini · solder pads only; external breakout or soldering required. No Mini layout drawing; never inherit gen-5-layout.png.',
+  },
+  'brook-gen5x-full': {
+    ...brookFullSize,
+    holes: [] as const,
+    title: 'Brook Gen-5X · Full-Size',
+    note: 'Brook Gen-5X · 20-pin .100" header, screw terminals, 4-pin L3/R3/TP, USB-B. No Gen-5X layout drawing; never inherit gen-5-layout.png.',
+  },
+  'brook-gen5x-mini': {
+    ...brookMiniSize,
+    title: 'Brook Gen-5X Mini · Solder Pads',
+    note: 'Brook Gen-5X Mini · solder pads only; external breakout or soldering required. No Mini layout drawing; never inherit gen-5-layout.png.',
+  },
+  'brook-gen5w-full': {
+    ...brookFullSize,
+    holes: [] as const,
+    title: 'Brook Gen-5W Wireless · Full-Size',
+    note: 'Brook Gen-5W Wireless · 20-pin .100" header, 4-pin L3/R3/TP, USB-B, JST 2.0 mm 3.7 V battery and antenna clearance required. No Gen-5W layout drawing; never inherit gen-5-layout.png.',
+  },
 };
 export interface BoardPlacement {
   id: string;
@@ -166,10 +389,25 @@ export interface BoardPlacement {
   bend: number | null;
   passPlug: number | null;
   passBend: number | null;
+  headerRise?: number | null;
+  breakoutRise?: number | null;
+  accessoryClearance?: number | null;
 }
 export function boardDraft(
   profile: BoardProfile,
-): Omit<BoardPlacement, 'id' | 'profile' | 'label' | 'x' | 'y' | 'z' | 'turn'> {
+): Omit<
+  BoardPlacement,
+  | 'id'
+  | 'profile'
+  | 'label'
+  | 'x'
+  | 'y'
+  | 'z'
+  | 'turn'
+  | 'headerRise'
+  | 'breakoutRise'
+  | 'accessoryClearance'
+> {
   return {
     rise: null,
     drop: null,
@@ -188,8 +426,13 @@ export function boardDraft(
   };
 }
 export const maxBoards = 8;
+const optionalMeasurementKeys = ['headerRise', 'breakoutRise', 'accessoryClearance'] as const;
 export function readBoards(value: unknown): BoardPlacement[] {
   return list(value, maxBoards).map((raw) => {
+    const extras =
+      raw && typeof raw === 'object' && !Array.isArray(raw)
+        ? optionalMeasurementKeys.filter((key) => Object.hasOwn(raw, key))
+        : [];
     const r = record(raw, [
       'id',
       'label',
@@ -199,6 +442,7 @@ export function readBoards(value: unknown): BoardPlacement[] {
       'z',
       'turn',
       ...Object.keys(boardDraft('advanced-53-b')),
+      ...extras,
     ]);
     const id = r['id'],
       label = r['label'];
@@ -233,6 +477,13 @@ export function readBoards(value: unknown): BoardPlacement[] {
     const passPlug = optional('passPlug', 0.0001),
       passBend = optional('passBend', 0.0001);
     if (!profiles[profile].ports.left && (passPlug !== null || passBend !== null)) return invalid();
+    const headerRise = extras.includes('headerRise') ? optional('headerRise', 0.0001) : undefined;
+    const breakoutRise = extras.includes('breakoutRise')
+      ? optional('breakoutRise', 0.0001)
+      : undefined;
+    const accessoryClearance = extras.includes('accessoryClearance')
+      ? optional('accessoryClearance', 0.0001)
+      : undefined;
     return {
       id,
       label,
@@ -254,6 +505,9 @@ export function readBoards(value: unknown): BoardPlacement[] {
       bend: optional('bend', 0.0001),
       passPlug,
       passBend,
+      ...(headerRise !== undefined ? { headerRise } : {}),
+      ...(breakoutRise !== undefined ? { breakoutRise } : {}),
+      ...(accessoryClearance !== undefined ? { accessoryClearance } : {}),
     };
   });
 }
@@ -353,8 +607,18 @@ export function boardLimits(p: BoardPlacement) {
   const add = (key: string, limit: Limit) => limits.set('pcb-' + p.id + '-' + key, limit);
   const { x, y, z, width, depth, height } = extent(p);
   const body = { left: x, right: x + width, rear: y, front: y + depth, bottom: z, top: z + height };
+  const headerRise = p.headerRise ?? 0;
+  const breakoutRise = p.breakoutRise ?? 0;
+  const extraRise = headerRise + breakoutRise;
   add('body', body);
-  if (p.lift !== null) add('lift', { top: body.top + p.lift });
+  if (p.headerRise != null) add('header', { top: body.top + p.headerRise });
+  if (p.breakoutRise != null) add('breakout', { top: body.top + headerRise + p.breakoutRise });
+  if (p.accessoryClearance != null) {
+    const face = portSide(p, profiles[p.profile].ports.left ? 'front' : 'left');
+    const sign = face === 'left' || face === 'rear' ? -1 : 1;
+    add('accessory', { [face]: body[face] + sign * p.accessoryClearance });
+  }
+  if (p.lift !== null) add('lift', { top: body.top + extraRise + p.lift });
   for (const { edge, face, plug, bend } of boardRoutes(p)) {
     const sign = face === 'left' || face === 'rear' ? -1 : 1;
     const end = body[face] + sign * (plug ?? 0);
@@ -399,7 +663,8 @@ export function boardVolumes(p: BoardPlacement): Volume[] {
   function add(key: string, title: string, role: Volume['role'], box: Box | null) {
     const id = 'pcb-' + p.id + '-' + key,
       label = p.label + ' · ' + title;
-    const purpose: Volume['purpose'] = role === 'installed-part' ? 'occupied' : 'required-empty';
+    const purpose: Volume['purpose'] =
+      role === 'installed-part' || role === 'protrusion' ? 'occupied' : 'required-empty';
     const base = { id, label, purpose, role } as const;
     result.push(
       box
@@ -414,7 +679,26 @@ export function boardVolumes(p: BoardPlacement): Volume[] {
   }
   const body = [p.left, p.right, p.rear, p.front, p.rise, p.drop].includes(null) ? null : extent(p),
     spec = profiles[p.profile];
+  const headerRise = p.headerRise ?? 0;
+  const breakoutRise = p.breakoutRise ?? 0;
+  const extraRise = headerRise + breakoutRise;
   add('body', spec.title, 'installed-part', body);
+  if (p.headerRise != null)
+    add(
+      'header',
+      'Header & plug height',
+      'protrusion',
+      body ? { ...body, z: body.z + body.height, height: p.headerRise } : null,
+    );
+  if (p.breakoutRise != null || p.profile === 'brook-gen5-mini' || p.profile === 'brook-gen5x-mini')
+    add(
+      'breakout',
+      'Breakout & cable',
+      'protrusion',
+      body && p.breakoutRise != null
+        ? { ...body, z: body.z + body.height + headerRise, height: p.breakoutRise }
+        : null,
+    );
   for (const [i, c] of mountingCenters(p).entries()) {
     const d = p.postWidth,
       h = p.postHeight;
@@ -429,11 +713,20 @@ export function boardVolumes(p: BoardPlacement): Volume[] {
     add(edge + 'plug', port + ' plug · ' + face, 'connector-access', band(body, face, 0, plug));
     add(edge + 'bend', port + ' cable · ' + face, 'cable-bend', band(body, face, plug, bend));
   }
+  if (p.accessoryClearance != null || p.profile === 'brook-gen5w-full') {
+    const face = portSide(p, spec.ports.left ? 'front' : 'left');
+    add(
+      'accessory',
+      (p.profile === 'brook-gen5w-full' ? 'Battery & antenna · ' : 'Accessory · ') + face,
+      'other-clearance',
+      band(body, face, 0, p.accessoryClearance ?? null),
+    );
+  }
   add(
     'lift',
     'Vertical removal',
     'service',
-    body && p.lift ? { ...body, z: body.z + body.height, height: p.lift } : null,
+    body && p.lift ? { ...body, z: body.z + body.height + extraRise, height: p.lift } : null,
   );
   return result;
 }

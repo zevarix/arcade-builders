@@ -213,7 +213,7 @@ function equipment(c: Cabinet, m: Length) {
         '. Dimensions locate the center of the front face.',
     ) +
     table(
-      'RP2040 boards · shell coordinates',
+      'Controller boards · shell coordinates',
       [
         'Board and clockwise turn',
         'Bare left / rear / underside',
@@ -223,10 +223,10 @@ function equipment(c: Cabinet, m: Length) {
       boards.map((b) => [
         b.label + ' · ' + profiles[b.profile].title + ' · ' + b.turn + '°',
         values(b.x, b.y, b.z),
-        mountingCenters(b).map(xy).join(', '),
+        mountingCenters(b).map(xy).join(', ') || 'Unverified — measure physical PCB',
         boardSockets(b)
           .map((p) => socketLabel(p.type) + ' ' + p.side + ' ' + xy(p))
-          .join(', '),
+          .join(', ') || 'Solder pads / external breakout required',
       ]),
     ) +
     table(
@@ -240,13 +240,13 @@ function equipment(c: Cabinet, m: Length) {
         'Lift',
       ],
       boards.map((b) => [
-        b.label,
+        b.label + ' · ' + b.id,
         values(b.rise, b.drop),
         values(b.left, b.right, b.rear, b.front),
         values(b.postHeight, b.postWidth),
         boardRoutes(b)
           .map((r) => r.port + ' ' + r.face + ' ' + values(r.plug, r.bend))
-          .join(', '),
+          .join(', ') || 'Solder pads / external breakout required',
         m(b.lift),
       ]),
     ) +

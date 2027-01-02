@@ -2,18 +2,21 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import {
   boardKeys,
+  isBrookProfile,
   isPico,
   boardSockets,
   boardVolumes,
   boardDraft,
+  profiles,
   turns,
   type BoardProfile,
+  type BrookBoardProfile,
 } from '../../.build/editor/editor/pcb-profile.mjs';
 
 // Source shell retention pad pairs in EasyEDA canvas units. Reference
 // each pair to its layer 10 outline minimum and compare in millimeters.
 const pads: Record<
-  Exclude<BoardProfile, 'pico-r3' | 'pico-h'>,
+  Exclude<BoardProfile, 'pico-r3' | 'pico-h' | BrookBoardProfile>,
   readonly (readonly [string, string, number, number, number])[]
 > = {
   'advanced-56-pt': [
@@ -36,7 +39,7 @@ const pads: Record<
 };
 void test('Each OpenStickCommunity breakout socket matches its own paired shell pads at the bare board edge', () => {
   for (const profile of boardKeys) {
-    if (isPico(profile)) continue;
+    if (isPico(profile) || isBrookProfile(profile)) continue;
     const observed = boardSockets({ profile, x: 0, y: 0, turn: '0' });
     assert.equal(observed.length, pads[profile].length);
     for (const [type, side, origin, a, b] of pads[profile]) {
@@ -87,7 +90,7 @@ void test('Turning or translating a board preserves separate USB axes without cl
       turn: '0',
     });
     const plugs = volumes.filter((v) => v.role === 'connector-access');
-    assert.equal(plugs.length, profile.endsWith('-pt') ? 2 : 1);
+    assert.equal(plugs.length, Object.keys(profiles[profile].ports).length);
     assert.ok(plugs.every((v) => v.state === 'unknown'));
     if (!['advanced-56-pt', 'mini-75-pt'].includes(profile))
       assert.equal(volumes.find((v) => v.id === 'pcb-dev-body')?.state, 'unknown');
