@@ -5,11 +5,7 @@ import {
   type Disconnect,
 } from './controller-hardware-input.mjs';
 import { choice, list, record } from './enclosure-input.mjs';
-import {
-  validateBrookContacts,
-  validateEncoderMeta,
-  type EncoderCatalogMeta,
-} from './encoder-profiles.mjs';
+import { validateCatalogBoard, type EncoderCatalogMeta } from './encoder-profiles.mjs';
 export { wirePanels } from './wire-targets.mjs';
 export { wiringChecks, traceWire } from './wire-checks.mjs';
 export { gpEncoder } from './wire-presets.mjs';
@@ -192,8 +188,7 @@ function encoder(raw: unknown): Encoder {
     terminals: unique(list(r['terminals'], 128).map(terminal)),
   };
   if ('mount' in r) out.mount = readEncoderMount(r['mount']);
-  if ('meta' in r) out.meta = validateEncoderMeta(r['meta']);
-  validateBrookContacts(out);
+  validateCatalogBoard(out, r);
   return out;
 }
 

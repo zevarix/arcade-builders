@@ -1101,7 +1101,9 @@ function detectId(encoder: Encoder): EncoderProfileId {
   return 'manual-encoder';
 }
 
-export function validateBrookContacts(board: Encoder): void {
+// Resolve the catalog identity before checking contacts, including older saves without metadata.
+export function validateCatalogBoard(board: Encoder, raw: Record<string, unknown>): void {
+  if ('meta' in raw) board.meta = validateMeta(raw['meta']);
   protectBrookContacts(board, profiles[detectId(board)]);
 }
 
