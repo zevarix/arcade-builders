@@ -1,0 +1,865 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import {
+  HARNESS_OPTION_IDS,
+  derivePanelTerminalRequirements,
+  evaluateHarnessCombination,
+  harnessBudgetItems,
+  isHarnessOptionId,
+  recommendHarnesses,
+  type HarnessOptionId,
+} from '../../.build/editor/editor/harness-matcher.mjs';
+import {
+  createPart,
+  defaultDesign,
+  type Component,
+  type Design,
+} from '../../.build/editor/model.mjs';
+import { required } from '../tooling-helpers.mts';
+
+function makeDesign(parts: Component[], groups: Design['groups'] = []): Design {
+  const base = defaultDesign();
+  return {
+    ...base,
+    version: 12,
+    parts,
+    groups,
+  };
+}
+
+function makePart(
+  kind: Component['kind'],
+  id: string,
+  label: string,
+  catalogVariantId?: string,
+  extra?: Partial<Component>,
+): Component {
+  const base = createPart(kind, id, 4, 4, label);
+  return {
+    ...base,
+    ...(catalogVariantId !== undefined ? { catalogVariantId } : {}),
+    ...extra,
+  };
+}
+
+function buildJapaneseDesign(options?: {
+  readonly leverVariant?: string;
+  readonly actionCount?: number;
+  readonly includeFourPinAux?: boolean;
+}): Design {
+  const leverVariant = options?.leverVariant ?? 'sanwa-jlf-tp-8yt-5pin';
+  const actionCount = options?.actionCount ?? 8;
+  const parts: Component[] = [makePart('stick', 'stick', 'Joystick', leverVariant)];
+  for (let i = 1; i <= actionCount; i++) {
+    parts.push(makePart('button', `b${i}`, `Button ${i}`, 'sanwa-obsf-30-110'));
+  }
+  parts.push(
+    makePart('auxiliary', 'start', 'Start', 'sanwa-obsf-24-110'),
+    makePart('auxiliary', 'select', 'Select', 'sanwa-obsf-24-110'),
+    makePart('auxiliary', 'home', 'Home', 'sanwa-obsf-24-110'),
+  );
+  if (options?.includeFourPinAux === true) {
+    parts.push(
+      makePart('auxiliary', 'l3', 'L3', 'sanwa-obsf-24-110'),
+      makePart('auxiliary', 'r3', 'R3', 'sanwa-obsf-24-110'),
+      makePart('auxiliary', 'touchpad', 'Touchpad', 'sanwa-obsf-24-110', {
+        legend: { kind: 'icon', id: 'touchpad', ink: 'auto' },
+      }),
+    );
+  }
+  return makeDesign(parts);
+}
+
+function buildAmericanSixButtonDesign(options?: {
+  readonly leverVariant?: string;
+  readonly buttonVariant?: string;
+  readonly auxVariant?: string;
+  readonly includeFourPinAux?: boolean;
+}): Design {
+  const leverVariant = options?.leverVariant ?? 'il-eurojoystick-2-d44x-187';
+  const buttonVariant = options?.buttonVariant ?? 'il-psl-l-d44x-187';
+  const auxVariant = options?.auxVariant ?? 'sanwa-obsf-24-110';
+  const parts: Component[] = [makePart('stick', 'stick', 'IL Eurojoystick 2', leverVariant)];
+  for (let i = 1; i <= 6; i++) {
+    parts.push(makePart('button', `b${i}`, `Action ${i}`, buttonVariant));
+  }
+  parts.push(
+    makePart('auxiliary', 'start', 'Start', auxVariant),
+    makePart('auxiliary', 'select', 'Select', auxVariant),
+    makePart('auxiliary', 'home', 'Home', auxVariant),
+  );
+  if (options?.includeFourPinAux === true) {
+    parts.push(
+      makePart('auxiliary', 'l3', 'L3', auxVariant),
+      makePart('auxiliary', 'r3', 'R3', auxVariant),
+      makePart('auxiliary', 'tp', 'Touchpad', auxVariant),
+    );
+  }
+  return makeDesign(parts);
+}
+
+void test('HARNESS_OPTION_IDS and isHarnessOptionId validate exact option identifiers', () => {
+  assert.deepEqual(
+    [...HARNESS_OPTION_IDS],
+    [
+      'brook-fighting-board-cable',
+      'fa-ufb20pin-harness',
+      'fa-usa-wire-bundle',
+      'fa-187-to-5pin-lever-adapter',
+      'neutrik-nausb-w-ab',
+      'discrete-leads',
+    ],
+  );
+  assert.equal(isHarnessOptionId('fa-usa-wire-bundle'), true);
+  assert.equal(isHarnessOptionId('unknown-harness'), false);
+});
+
+void test('derivePanelTerminalRequirements distinguishes .110", .187", .250", 5-pin, bare/optional, deck and generic controls', () => {
+  const design = makeDesign([
+    makePart('stick', 'jlf', 'Sanwa JLF', 'sanwa-jlf-tp-8yt-5pin'),
+    makePart('stick', 'ls32', 'Seimitsu LS-32-01', 'seimitsu-ls-32-01-5pin'),
+    makePart('stick', 'il-lever', 'IL Eurojoystick 2', 'il-eurojoystick-2-d44x-187'),
+    makePart('stick', 'crown-lever', 'Crown 309MJ', 'crown-309mj-187'),
+    makePart('stick', 'ist-lever', 'IST Alpha 49S', 'ist-alpha-49s-187'),
+    makePart('stick', 'happ-bare-lever', 'Happ Bare Stick', 'suzohapp-competition-50-6070-101'),
+    makePart('button', 'obsf', 'Sanwa OBSF-30', 'sanwa-obsf-30-110'),
+    makePart('button', 'ps14', 'Seimitsu PS-14-G', 'seimitsu-ps-14-g-110'),
+    makePart('button', 'gravity', 'Qanba Gravity KS', 'qanba-gravity-ks-30-110'),
+    makePart('button', 'sdb', 'Crown SDB-203', 'crown-sdb-203-30-110'),
+    makePart('button', 'baolian', 'Baolian III', 'baolian-locking-iii-30-110'),
+    makePart('button', 'il187', 'IL PSL-L .187', 'il-psl-l-d44x-187'),
+    makePart('button', 'happ187', 'Happ Competition', 'suzohapp-competition-convex-58-9610-l'),
+    makePart('button', 'happ-opt', 'Happ Ultimate Opt', 'suzohapp-ultimate-concave-h-187'),
+    makePart('button', 'd44x-250', 'Cherry D44X .250', 'cherry-d44x-250'),
+    makePart('button', 'il-bare', 'IL Bare Body', 'il-psl-l-bare'),
+    makePart('button', 'il-body-prof', 'IL Profile Only', undefined, {
+      hardwareProfileId: 'il-a0211',
+    }),
+    makePart('button', 'generic-btn', 'Generic Button'),
+    makePart('trackball', 'tb', 'Trackball'),
+    makePart('spinner', 'sp', 'Spinner'),
+  ]);
+
+  const reqs = derivePanelTerminalRequirements(design);
+  const byId = new Map(reqs.map((r) => [r.partId, r]));
+
+  const jlf = required(byId.get('jlf'));
+  assert.equal(jlf.terminalType, '5-pin-jst-ph');
+  assert.equal(jlf.contactCount, 5);
+  assert.equal(jlf.role, 'lever-direction');
+  assert.equal(jlf.sharedGroundEligible, true);
+
+  const ls32 = required(byId.get('ls32'));
+  assert.equal(ls32.terminalType, '5-pin-jst-ph');
+  assert.equal(ls32.contactCount, 5);
+  assert.ok(ls32.matingNotes.some((n) => /flipped/i.test(n)));
+
+  for (const leverId of ['il-lever', 'crown-lever', 'ist-lever'] as const) {
+    const lever = required(byId.get(leverId));
+    assert.equal(lever.terminalType, '.187-quick-disconnect');
+    assert.equal(lever.contactCount, 8);
+    assert.equal(lever.switchIncluded, 'included');
+  }
+
+  for (const btnId of ['obsf', 'ps14', 'gravity', 'sdb', 'baolian'] as const) {
+    const btn = required(byId.get(btnId));
+    assert.equal(btn.terminalType, '.110-quick-disconnect');
+    assert.equal(btn.contactCount, 2);
+    assert.equal(btn.unknowns.length, 0);
+  }
+
+  for (const btnId of ['il187', 'happ187'] as const) {
+    const btn = required(byId.get(btnId));
+    assert.equal(btn.terminalType, '.187-quick-disconnect');
+    assert.equal(btn.contactCount, 2);
+    assert.equal(btn.switchIncluded, 'included');
+  }
+
+  const happOpt = required(byId.get('happ-opt'));
+  assert.equal(happOpt.terminalType, '.187-quick-disconnect');
+  assert.equal(happOpt.switchIncluded, 'optional');
+  assert.ok(happOpt.unknowns.length > 0);
+
+  const d44x250 = required(byId.get('d44x-250'));
+  assert.equal(d44x250.terminalType, '.250-quick-disconnect');
+  assert.equal(d44x250.contactCount, 2);
+  assert.ok(d44x250.matingNotes.some((n) => n.includes('D449-V3AA') && n.includes('.250"')));
+
+  const ilBare = required(byId.get('il-bare'));
+  assert.equal(ilBare.terminalType, 'unknown');
+  assert.equal(ilBare.contactCount, 0);
+  assert.equal(ilBare.switchIncluded, 'excluded');
+  assert.ok(ilBare.unknowns.some((u) => /No switch installed/i.test(u)));
+
+  const happBare = required(byId.get('happ-bare-lever'));
+  assert.equal(happBare.terminalType, 'unknown');
+  assert.equal(happBare.contactCount, 0);
+  assert.equal(happBare.switchIncluded, 'excluded');
+  assert.ok(happBare.unknowns.length > 0);
+
+  // il-a0211 resolves to il-psl-l-a0211-body (optional, .187" vs .250") and never guesses a width.
+  const ilBodyProf = required(byId.get('il-body-prof'));
+  assert.equal(ilBodyProf.variantId, 'il-psl-l-a0211-body');
+  assert.equal(ilBodyProf.terminalType, 'unknown');
+  assert.equal(ilBodyProf.switchIncluded, 'optional');
+  assert.ok(ilBodyProf.unknowns.length > 0);
+
+  const generic = required(byId.get('generic-btn'));
+  assert.equal(generic.variantId, null);
+  assert.equal(generic.terminalType, 'unknown');
+  assert.ok(generic.unknowns.length > 0);
+
+  for (const deckId of ['tb', 'sp'] as const) {
+    const deck = required(byId.get(deckId));
+    assert.equal(deck.role, 'deck-control');
+    assert.equal(deck.sharedGroundEligible, false);
+    assert.equal(deck.terminalType, 'unknown');
+    assert.equal(deck.contactCount, 0);
+    assert.ok(deck.unknowns.some((u) => /not eligible for shared pushbutton ground/i.test(u)));
+  }
+
+  // Overrides and player group filtering work deterministically.
+  const grouped = makeDesign(
+    [
+      makePart('button', 'p1-b1', 'P1 B1', 'sanwa-obsf-30-110'),
+      makePart('button', 'p2-b1', 'P2 B1', 'il-psl-l-d44x-187'),
+    ],
+    [{ id: 'p1', label: 'Player 1', members: ['p1-b1'] }],
+  );
+  const p1Only = derivePanelTerminalRequirements(grouped, {
+    playerId: 'p1',
+    partVariantOverrides: { 'p1-b1': 'cherry-d44x-250' },
+  });
+  assert.equal(p1Only.length, 1);
+  assert.equal(required(p1Only[0]).partId, 'p1-b1');
+  assert.equal(required(p1Only[0]).terminalType, '.250-quick-disconnect');
+});
+
+void test('rejects .110" socket on .187" switch with TERMINAL_SIZE_MISMATCH and no silent conversion', () => {
+  const reqs = derivePanelTerminalRequirements(buildAmericanSixButtonDesign());
+  const evalBrook = evaluateHarnessCombination('brook-gen5-full', reqs, [
+    'brook-fighting-board-cable',
+  ]);
+
+  assert.equal(evalBrook.status, 'incompatible');
+  const mismatches = evalBrook.issues.filter((i) => i.code === 'TERMINAL_SIZE_MISMATCH');
+  assert.ok(mismatches.length >= 7); // 1 lever + 6 action buttons
+  assert.ok(mismatches.every((i) => i.severity === 'blocker'));
+  assert.ok(evalBrook.uncoveredPartIds.includes('stick'));
+  assert.ok(evalBrook.uncoveredPartIds.includes('b1'));
+
+  // Reverse direction: .187" American main bundle on .110" Japanese action buttons is also rejected.
+  const jpReqs = derivePanelTerminalRequirements(buildJapaneseDesign());
+  const evalUsaOnJp = evaluateHarnessCombination('brook-gen5-full', jpReqs, ['fa-usa-wire-bundle']);
+  assert.equal(evalUsaOnJp.status, 'incompatible');
+  assert.ok(
+    evalUsaOnJp.issues.some((i) => i.code === 'TERMINAL_SIZE_MISMATCH' && i.severity === 'blocker'),
+  );
+});
+
+void test('rejects .250" Cherry D44X (D449-V3AA) on both .110" and .187" harnesses; accepts discrete leads', () => {
+  const design = makeDesign([
+    makePart('stick', 'stick', 'IL Lever', 'il-eurojoystick-2-d44x-187'),
+    makePart('button', 'b1', 'Cherry .250 Button', 'cherry-d44x-250'),
+  ]);
+  const reqs = derivePanelTerminalRequirements(design);
+
+  const onBrook = evaluateHarnessCombination('brook-gen5-full', reqs, [
+    'brook-fighting-board-cable',
+  ]);
+  assert.equal(onBrook.status, 'incompatible');
+  assert.ok(
+    onBrook.issues.some(
+      (i) => i.code === 'TERMINAL_SIZE_MISMATCH' && i.affectedPartIds.includes('b1'),
+    ),
+  );
+
+  const onUsa = evaluateHarnessCombination('brook-gen5-full', reqs, ['fa-usa-wire-bundle']);
+  assert.equal(onUsa.status, 'incompatible');
+  assert.ok(
+    onUsa.issues.some(
+      (i) => i.code === 'TERMINAL_SIZE_MISMATCH' && i.affectedPartIds.includes('b1'),
+    ),
+  );
+  assert.ok(onUsa.uncoveredPartIds.includes('b1'));
+
+  const onDiscrete = evaluateHarnessCombination('brook-gen5-full', reqs, ['discrete-leads'], {
+    groundChainLengthIn: 24,
+    panelWidthIn: 14,
+  });
+  assert.equal(onDiscrete.status, 'compatible');
+  assert.deepEqual(onDiscrete.uncoveredPartIds, []);
+  const discrete250 = onDiscrete.budgetLines.find(
+    (l) => l.key === 'discrete:.250-quick-disconnect',
+  );
+  assert.ok(discrete250);
+  assert.equal(discrete250.quantity, 2);
+});
+
+void test('fa-187-to-5pin-lever-adapter checks BOTH ends: accepted for .187" lever + 20-pin, rejected for pushbuttons or missing 5-pin source', () => {
+  // 1. Valid hybrid: .187" lever + .110" Japanese buttons + 20-pin cable + lever adapter.
+  const hybridDesign = makeDesign([
+    makePart('stick', 'stick', 'Crown 309MJ', 'crown-309mj-187'),
+    makePart('button', 'b1', 'LP', 'sanwa-obsf-30-110'),
+    makePart('button', 'b2', 'MP', 'sanwa-obsf-30-110'),
+    makePart('button', 'b3', 'HP', 'sanwa-obsf-30-110'),
+    makePart('button', 'b4', 'LK', 'sanwa-obsf-30-110'),
+    makePart('button', 'b5', 'MK', 'sanwa-obsf-30-110'),
+    makePart('button', 'b6', 'HK', 'sanwa-obsf-30-110'),
+    makePart('auxiliary', 'start', 'Start', 'sanwa-obsf-24-110'),
+    makePart('auxiliary', 'select', 'Select', 'sanwa-obsf-24-110'),
+  ]);
+  const hybridReqs = derivePanelTerminalRequirements(hybridDesign);
+  const valid = evaluateHarnessCombination('brook-gen5-full', hybridReqs, [
+    'brook-fighting-board-cable',
+    'fa-187-to-5pin-lever-adapter',
+  ]);
+  assert.equal(valid.status, 'compatible-with-adapter');
+  assert.deepEqual(valid.uncoveredPartIds, []);
+  assert.equal(valid.adapterChecks.length, 1);
+  const check = required(valid.adapterChecks[0]);
+  assert.equal(check.adapterId, 'fa-187-to-5pin-lever-adapter');
+  assert.equal(check.sourceEndType, '5-pin-jst-ph');
+  assert.equal(check.sourceEndMatched, true);
+  assert.equal(check.targetEndType, '.187-quick-disconnect');
+  assert.equal(check.targetEndMatched, true);
+  assert.deepEqual(check.allowedRoles, ['lever-direction']);
+  assert.deepEqual(check.rejectedReasons, []);
+  assert.equal(valid.returnCheck.needed, 12); // 4 lever + 6 action + 2 aux
+  assert.equal(valid.returnCheck.available, 18); // 14 button taps + 4 lever adapter taps
+
+  // 2. Rejected when used for .187" pushbuttons (no .187" lever).
+  const buttons187With5PinLever = makeDesign([
+    makePart('stick', 'stick', 'Sanwa JLF', 'sanwa-jlf-tp-8yt-5pin'),
+    makePart('button', 'b1', 'IL Action 1', 'il-psl-l-d44x-187'),
+    makePart('button', 'b2', 'IL Action 2', 'il-psl-l-d44x-187'),
+  ]);
+  const btnRejected = evaluateHarnessCombination(
+    'brook-gen5-full',
+    derivePanelTerminalRequirements(buttons187With5PinLever),
+    ['brook-fighting-board-cable', 'fa-187-to-5pin-lever-adapter'],
+  );
+  assert.equal(btnRejected.status, 'incompatible');
+  assert.ok(
+    btnRejected.issues.some(
+      (i) => i.code === 'LEVER_ADAPTER_BUTTON_REJECTED' && i.severity === 'blocker',
+    ),
+  );
+  assert.ok(
+    btnRejected.issues.some(
+      (i) => i.code === 'ADAPTER_TARGET_UNMATCHED' && i.severity === 'blocker',
+    ),
+  );
+  assert.equal(required(btnRejected.adapterChecks[0]).targetEndMatched, false);
+  assert.ok(required(btnRejected.adapterChecks[0]).rejectedReasons.length >= 2);
+
+  // 3. Rejected when missing 5-pin harness source (adapter alone or with FA-USA-WIRE-BUNDLE).
+  const noSource = evaluateHarnessCombination('brook-gen5-full', hybridReqs, [
+    'fa-187-to-5pin-lever-adapter',
+  ]);
+  assert.equal(noSource.status, 'incompatible');
+  assert.equal(required(noSource.adapterChecks[0]).sourceEndMatched, false);
+  assert.equal(required(noSource.adapterChecks[0]).targetEndMatched, true);
+  assert.ok(
+    noSource.issues.some((i) => i.code === 'ADAPTER_SOURCE_UNMATCHED' && i.severity === 'blocker'),
+  );
+
+  // 4. Rejected when target lever uses .250" microswitches.
+  const lever250Reqs = derivePanelTerminalRequirements(
+    makeDesign([makePart('stick', 'stick', 'Lever .250', 'cherry-d44x-250')]),
+  );
+  const badTarget = evaluateHarnessCombination('brook-gen5-full', lever250Reqs, [
+    'brook-fighting-board-cable',
+    'fa-187-to-5pin-lever-adapter',
+  ]);
+  assert.equal(badTarget.status, 'incompatible');
+  assert.equal(required(badTarget.adapterChecks[0]).targetEndMatched, false);
+  assert.ok(badTarget.issues.some((i) => i.code === 'ADAPTER_TARGET_UNMATCHED'));
+});
+
+void test('reconciles 6-button American .187" + .110" aux on brook-gen5-full with fa-usa-wire-bundle, spares and single-counted Budget', () => {
+  const reqs = derivePanelTerminalRequirements(buildAmericanSixButtonDesign());
+  const ev = evaluateHarnessCombination('brook-gen5-full', reqs, ['fa-usa-wire-bundle']);
+
+  assert.equal(ev.status, 'compatible');
+  assert.equal(ev.coveredPartIds.length, 10);
+  assert.deepEqual(ev.uncoveredPartIds, []);
+  assert.equal(ev.returnCheck.needed, 13); // 4 lever + 6 action + 3 aux
+  assert.equal(ev.returnCheck.available, 34); // 30 .187" + 3 .110" opt + 1 .110" 4-pin
+  assert.equal(ev.returnCheck.reachStatus, 'unmeasured-length');
+  assert.equal(ev.returnCheck.crossPlayerGroundAllowed, false);
+
+  const spare187Sig = ev.unusedExtras.find(
+    (e) => e.terminalType === '.187-quick-disconnect' && /signal/i.test(e.label),
+  );
+  const spare187Gnd = ev.unusedExtras.find(
+    (e) => e.terminalType === '.187-quick-disconnect' && /ground/i.test(e.label),
+  );
+  assert.equal(spare187Sig?.quantity, 6); // 16 - 10
+  assert.equal(spare187Gnd?.quantity, 20); // 30 - 10
+
+  const budget = harnessBudgetItems(ev);
+  assert.equal(budget.length, 1);
+  assert.equal(required(budget[0]).key, 'harness:fa-usa-wire-bundle');
+  assert.equal(required(budget[0]).variantId, 'fa-usa-wire-bundle');
+  assert.equal(required(budget[0]).replacesDiscreteWire, true);
+  assert.equal(required(budget[0]).coveredLeadCount, 26); // 10*2 + 3*2
+});
+
+void test('reconciles Japanese .110" + 5-pin Sanwa JLF on brook-fighting-board-cable vs fa-ufb20pin-harness (missing 4-pin L3/R3/TP)', () => {
+  const fullJpReqs = derivePanelTerminalRequirements(
+    buildJapaneseDesign({ actionCount: 8, includeFourPinAux: true }),
+  );
+
+  const brookEval = evaluateHarnessCombination('brook-gen5-full', fullJpReqs, [
+    'brook-fighting-board-cable',
+  ]);
+  assert.equal(brookEval.status, 'compatible');
+  assert.equal(brookEval.coveredPartIds.length, 15);
+  assert.deepEqual(brookEval.uncoveredPartIds, []);
+  assert.equal(brookEval.returnCheck.needed, 15);
+  assert.equal(brookEval.returnCheck.available, 15);
+  assert.deepEqual(brookEval.unusedExtras, []);
+
+  const fa20Eval = evaluateHarnessCombination('brook-gen5-full', fullJpReqs, [
+    'fa-ufb20pin-harness',
+  ]);
+  assert.equal(fa20Eval.status, 'review-required');
+  assert.equal(fa20Eval.coveredPartIds.length, 12);
+  assert.deepEqual(fa20Eval.uncoveredPartIds, ['l3', 'r3', 'touchpad']);
+  const missingAux = fa20Eval.issues.find((i) => i.code === 'MISSING_AUX_HARNESS');
+  assert.ok(missingAux);
+  assert.deepEqual(missingAux.affectedPartIds, ['l3', 'r3', 'touchpad']);
+  assert.ok(fa20Eval.budgetLines.some((l) => l.key === 'accessory:4-pin-aux-harness'));
+
+  // Without L3/R3/TP, FA-UFB20PIN-HARNESS is fully compatible.
+  const baseJpReqs = derivePanelTerminalRequirements(
+    buildJapaneseDesign({ actionCount: 6, includeFourPinAux: false }),
+  );
+  const fa20Base = evaluateHarnessCombination('brook-gen5-full', baseJpReqs, [
+    'fa-ufb20pin-harness',
+  ]);
+  assert.equal(fa20Base.status, 'compatible');
+  assert.deepEqual(fa20Base.uncoveredPartIds, []);
+});
+
+void test('preserves Seimitsu LS-32-01 5-pin flipped orientation warning while remaining compatible', () => {
+  const reqs = derivePanelTerminalRequirements(
+    buildJapaneseDesign({ leverVariant: 'seimitsu-ls-32-01-5pin', actionCount: 6 }),
+  );
+  const stickReq = required(reqs.find((r) => r.partId === 'stick'));
+  assert.ok(stickReq.matingNotes.some((n) => /flipped/i.test(n)));
+
+  const ev = evaluateHarnessCombination('brook-gen5-full', reqs, ['brook-fighting-board-cable']);
+  assert.equal(ev.status, 'compatible');
+  const flipWarn = ev.issues.find((i) => i.code === 'SEIMITSU_5PIN_FLIP_REQUIRED');
+  assert.ok(flipWarn);
+  assert.equal(flipWarn.severity, 'warning');
+  assert.deepEqual(flipWarn.affectedPartIds, ['stick']);
+});
+
+void test('detects too few returns on mixed .187" + 6x .110" aux pack and too few signal leads on overflow', () => {
+  // 6x .110" aux buttons on FA-USA-WIRE-BUNDLE: 6 .110" signals exist, only 4 .110" returns exist (2 short!).
+  const sixAuxReqs = derivePanelTerminalRequirements(
+    buildAmericanSixButtonDesign({ includeFourPinAux: true }),
+  );
+  const shortReturns = evaluateHarnessCombination('brook-gen5-full', sixAuxReqs, [
+    'fa-usa-wire-bundle',
+  ]);
+  assert.equal(shortReturns.status, 'incompatible');
+  assert.equal(shortReturns.returnCheck.reachStatus, 'insufficient');
+  const retIssue = shortReturns.issues.find((i) => i.code === 'INSUFFICIENT_RETURNS');
+  assert.ok(retIssue);
+  assert.equal(retIssue.severity, 'blocker');
+  assert.equal(retIssue.affectedPartIds.length, 2);
+
+  // Adding discrete-leads supplies ONLY the 2 missing .110" return taps (zero duplicate signal/harness allowances).
+  const fixedWithDiscrete = evaluateHarnessCombination('brook-gen5-full', sixAuxReqs, [
+    'fa-usa-wire-bundle',
+    'discrete-leads',
+  ]);
+  assert.equal(fixedWithDiscrete.status, 'compatible');
+  assert.deepEqual(fixedWithDiscrete.uncoveredPartIds, []);
+  const budget = harnessBudgetItems(fixedWithDiscrete);
+  const returnLine = budget.find((l) => l.key === 'discrete-return:.110-quick-disconnect');
+  assert.ok(returnLine);
+  assert.equal(returnLine.quantity, 2);
+  const usaLine = required(budget.find((l) => l.key === 'harness:fa-usa-wire-bundle'));
+  assert.equal(usaLine.coveredLeadCount + returnLine.coveredLeadCount, 32); // 1 lever(8)+6 act(12)+6 aux(12)=32
+
+  // Signal overflow: 10 .110" action buttons on 8-action 20-pin cable.
+  const tenActionReqs = derivePanelTerminalRequirements(buildJapaneseDesign({ actionCount: 10 }));
+  const overflow = evaluateHarnessCombination('brook-gen5-full', tenActionReqs, [
+    'brook-fighting-board-cable',
+  ]);
+  assert.equal(overflow.status, 'incompatible');
+  assert.ok(
+    overflow.issues.some((i) => i.code === 'INSUFFICIENT_SIGNAL_LEADS' && i.severity === 'blocker'),
+  );
+  assert.ok(
+    overflow.issues.some((i) => i.code === 'INSUFFICIENT_RETURNS' && i.severity === 'blocker'),
+  );
+});
+
+void test('holds unknown harness lengths, wide unmeasured panels, bare/switch-excluded buttons, and deck controls cleanly', () => {
+  const americanReqs = derivePanelTerminalRequirements(buildAmericanSixButtonDesign());
+
+  // Explicit unknown groundChainLengthIn: null or wide panel > 18 in escalates UNKNOWN_HARNESS_LENGTH to hold.
+  const explicitNullLen = evaluateHarnessCombination(
+    'brook-gen5-full',
+    americanReqs,
+    ['fa-usa-wire-bundle'],
+    { groundChainLengthIn: null },
+  );
+  assert.equal(explicitNullLen.status, 'review-required');
+  assert.equal(explicitNullLen.returnCheck.reachStatus, 'unmeasured-length');
+  assert.ok(
+    explicitNullLen.issues.some(
+      (i) => i.code === 'UNKNOWN_HARNESS_LENGTH' && i.severity === 'unknown',
+    ),
+  );
+
+  // Measured short chain length blocks with INSUFFICIENT_GROUND_REACH.
+  const tooShort = evaluateHarnessCombination(
+    'brook-gen5-full',
+    americanReqs,
+    ['fa-usa-wire-bundle'],
+    { panelWidthIn: 24, groundChainLengthIn: 12 },
+  );
+  assert.equal(tooShort.status, 'incompatible');
+  assert.equal(tooShort.returnCheck.reachStatus, 'insufficient');
+  assert.ok(tooShort.issues.some((i) => i.code === 'INSUFFICIENT_GROUND_REACH'));
+
+  // Measured adequate chain length verifies cleanly without UNKNOWN_HARNESS_LENGTH.
+  const verifiedLen = evaluateHarnessCombination(
+    'brook-gen5-full',
+    americanReqs,
+    ['fa-usa-wire-bundle'],
+    { panelWidthIn: 16, groundChainLengthIn: 24 },
+  );
+  assert.equal(verifiedLen.status, 'compatible');
+  assert.equal(verifiedLen.returnCheck.reachStatus, 'verified');
+  assert.equal(
+    verifiedLen.issues.some((i) => i.code === 'UNKNOWN_HARNESS_LENGTH'),
+    false,
+  );
+
+  // Bare IL PSL-L body + trackball held cleanly (never guessed or covered).
+  const bareAndDeck = derivePanelTerminalRequirements(
+    makeDesign([
+      makePart('stick', 'stick', 'IL Lever', 'il-eurojoystick-2-d44x-187'),
+      makePart('button', 'b1', 'IL Bare', 'il-psl-l-bare'),
+      makePart('trackball', 'tb', 'Center Trackball'),
+    ]),
+  );
+  const held = evaluateHarnessCombination('brook-gen5-full', bareAndDeck, ['fa-usa-wire-bundle']);
+  assert.equal(held.status, 'review-required');
+  assert.deepEqual(held.coveredPartIds, ['stick']);
+  assert.deepEqual(held.uncoveredPartIds, ['b1', 'tb']);
+  assert.ok(held.issues.some((i) => i.code === 'SWITCH_NOT_INSTALLED'));
+  assert.ok(held.issues.some((i) => i.code === 'SHARED_GROUND_INELIGIBLE'));
+});
+
+void test('surfaces missing internal/external USB plug halves and optional Neutrik SCDP cover', () => {
+  const reqs = derivePanelTerminalRequirements(buildJapaneseDesign({ actionCount: 6 }));
+
+  const missingHalves = evaluateHarnessCombination('brook-gen5-full', reqs, [
+    'brook-fighting-board-cable',
+    'neutrik-nausb-w-ab',
+  ]);
+  assert.equal(missingHalves.status, 'review-required');
+  const plugIssues = missingHalves.issues.filter((i) => i.code === 'MISSING_PLUG_HALF');
+  assert.equal(plugIssues.length, 2);
+  assert.ok(missingHalves.issues.some((i) => i.code === 'OPTIONAL_PART_UNSPECIFIED'));
+  assert.ok(missingHalves.budgetLines.some((l) => l.key === 'usb:internal-cable' && !l.optional));
+  assert.ok(missingHalves.budgetLines.some((l) => l.key === 'usb:external-cable' && !l.optional));
+  assert.ok(
+    missingHalves.budgetLines.some((l) => l.key === 'usb:neutrik-scdp-cover' && l.optional),
+  );
+
+  const completeUsb = evaluateHarnessCombination(
+    'brook-gen5-full',
+    reqs,
+    ['brook-fighting-board-cable', 'neutrik-nausb-w-ab'],
+    {
+      internalUsbCableIncluded: true,
+      externalUsbCableIncluded: true,
+      usbSealingCoverIncluded: true,
+      usbFinishSpecified: true,
+    },
+  );
+  assert.equal(completeUsb.status, 'compatible');
+  assert.equal(
+    completeUsb.issues.some((i) => i.code === 'MISSING_PLUG_HALF'),
+    false,
+  );
+  assert.equal(
+    completeUsb.issues.some((i) => i.code === 'OPTIONAL_PART_UNSPECIFIED'),
+    false,
+  );
+  assert.equal(
+    completeUsb.budgetLines.some((l) => l.key === 'usb:internal-cable'),
+    false,
+  );
+});
+
+void test('enforces brook-gen5-mini breakout blocker and brook-gen5w-full unverified screw terminal hold', () => {
+  const jpReqs = derivePanelTerminalRequirements(buildJapaneseDesign({ actionCount: 6 }));
+  const usReqs = derivePanelTerminalRequirements(buildAmericanSixButtonDesign());
+
+  // Gen-5 Mini & Gen-5X Mini reject direct plug-in harnesses without breakout.
+  const miniCable = evaluateHarnessCombination('brook-gen5-mini', jpReqs, [
+    'brook-fighting-board-cable',
+  ]);
+  assert.equal(miniCable.status, 'incompatible');
+  assert.ok(
+    miniCable.issues.some((i) => i.code === 'MINI_BREAKOUT_REQUIRED' && i.severity === 'blocker'),
+  );
+
+  const miniUsa = evaluateHarnessCombination('brook-gen5x-mini', usReqs, ['fa-usa-wire-bundle']);
+  assert.equal(miniUsa.status, 'incompatible');
+  assert.ok(
+    miniUsa.issues.some((i) => i.code === 'MINI_BREAKOUT_REQUIRED' && i.severity === 'blocker'),
+  );
+
+  // Gen-5W holds FA-USA-WIRE-BUNDLE due to unknown screw terminals, but accepts 20-pin Fighting Board Cable.
+  const gen5wUsa = evaluateHarnessCombination('brook-gen5w-full', usReqs, ['fa-usa-wire-bundle']);
+  assert.equal(gen5wUsa.status, 'review-required');
+  assert.ok(
+    gen5wUsa.issues.some(
+      (i) => i.code === 'UNVERIFIED_SCREW_TERMINALS' && i.severity === 'unknown',
+    ),
+  );
+
+  const gen5wCable = evaluateHarnessCombination('brook-gen5w-full', jpReqs, [
+    'brook-fighting-board-cable',
+  ]);
+  assert.equal(gen5wCable.status, 'compatible');
+
+  // Gen-5X Full has verified screw terminals and accepts FA-USA-WIRE-BUNDLE cleanly.
+  const gen5xUsa = evaluateHarnessCombination('brook-gen5x-full', usReqs, ['fa-usa-wire-bundle']);
+  assert.equal(gen5xUsa.status, 'compatible');
+});
+
+void test('enforces zero cross-player ground chain invariant across multi-player evaluations', () => {
+  const reqs = derivePanelTerminalRequirements(buildJapaneseDesign({ actionCount: 6 }));
+
+  const twoPlayer = evaluateHarnessCombination(
+    'brook-gen5-full',
+    reqs,
+    ['brook-fighting-board-cable'],
+    { playerCount: 2 },
+  );
+  assert.equal(twoPlayer.returnCheck.crossPlayerGroundAllowed, false);
+  assert.equal(twoPlayer.status, 'compatible');
+  assert.ok(
+    twoPlayer.issues.some(
+      (i) => i.code === 'CROSS_PLAYER_GROUND_FORBIDDEN' && i.severity === 'warning',
+    ),
+  );
+
+  const combinedAttempt = evaluateHarnessCombination(
+    'brook-gen5-full',
+    reqs,
+    ['brook-fighting-board-cable'],
+    { playerCount: 2, combinedCrossPlayerGround: true },
+  );
+  assert.equal(combinedAttempt.returnCheck.crossPlayerGroundAllowed, false);
+  assert.equal(combinedAttempt.status, 'incompatible');
+  assert.ok(
+    combinedAttempt.issues.some(
+      (i) => i.code === 'CROSS_PLAYER_GROUND_FORBIDDEN' && i.severity === 'blocker',
+    ),
+  );
+});
+
+void test('harnessBudgetItems produces zero duplicate allowances across bundled harnesses and discrete extra leads', () => {
+  // Mixed panel: 1 .187" lever + 6 .187" action + 2 .110" aux + 1 .250" Cherry D44X button.
+  const mixedDesign = makeDesign([
+    makePart('stick', 'stick', 'IL Lever', 'il-eurojoystick-2-d44x-187'),
+    makePart('button', 'b1', 'IL 1', 'il-psl-l-d44x-187'),
+    makePart('button', 'b2', 'IL 2', 'il-psl-l-d44x-187'),
+    makePart('button', 'b3', 'IL 3', 'il-psl-l-d44x-187'),
+    makePart('button', 'b4', 'IL 4', 'il-psl-l-d44x-187'),
+    makePart('button', 'b5', 'IL 5', 'il-psl-l-d44x-187'),
+    makePart('button', 'b6', 'IL 6', 'il-psl-l-d44x-187'),
+    makePart('button', 'b7', 'Cherry .250', 'cherry-d44x-250'),
+    makePart('auxiliary', 'start', 'Start', 'sanwa-obsf-24-110'),
+    makePart('auxiliary', 'select', 'Select', 'sanwa-obsf-24-110'),
+  ]);
+  const mixedReqs = derivePanelTerminalRequirements(mixedDesign);
+
+  // Even with duplicate option IDs passed in, budget keys are unique and covered leads sum exactly once.
+  const dupOptions: HarnessOptionId[] = [
+    'fa-usa-wire-bundle',
+    'fa-usa-wire-bundle',
+    'discrete-leads',
+    'discrete-leads',
+  ];
+  const ev = evaluateHarnessCombination('brook-gen5-full', mixedReqs, dupOptions);
+  assert.equal(ev.status, 'compatible');
+  assert.equal(ev.coveredPartIds.length, 10);
+
+  const lines = harnessBudgetItems(ev);
+  const keys = lines.map((l) => l.key);
+  assert.equal(keys.length, new Set(keys).size);
+  assert.deepEqual(keys, ['harness:fa-usa-wire-bundle', 'discrete:.250-quick-disconnect']);
+
+  const usaLine = required(lines.find((l) => l.key === 'harness:fa-usa-wire-bundle'));
+  const discrete250 = required(lines.find((l) => l.key === 'discrete:.250-quick-disconnect'));
+  assert.equal(usaLine.coveredLeadCount, 24); // lever(8) + 6 action(12) + 2 aux(4)
+  assert.equal(discrete250.quantity, 2); // ONLY the 1 .250" button (1 signal + 1 return)
+  assert.equal(discrete250.coveredLeadCount, 2);
+  assert.equal(usaLine.coveredLeadCount + discrete250.coveredLeadCount, 26); // Exact panel lead total!
+
+  // Selecting both 20-pin harnesses on one board is flagged as a header conflict.
+  const dual20 = evaluateHarnessCombination('brook-gen5-full', mixedReqs, [
+    'brook-fighting-board-cable',
+    'fa-ufb20pin-harness',
+  ]);
+  assert.equal(dual20.status, 'incompatible');
+  assert.ok(dual20.issues.some((i) => i.code === 'DUPLICATE_HEADER_CONFLICT'));
+});
+
+void test('recommendHarnesses deterministically ranks Japanese, American, hybrid lever-adapter, .250", and Mini builds', () => {
+  // 1. Japanese .110" + 5-pin -> brook-fighting-board-cable #1
+  const jpReqs = derivePanelTerminalRequirements(
+    buildJapaneseDesign({ actionCount: 8, includeFourPinAux: true }),
+  );
+  const jpRecs = recommendHarnesses('brook-gen5-full', jpReqs);
+  assert.deepEqual(required(jpRecs[0]).options, ['brook-fighting-board-cable']);
+  assert.equal(required(jpRecs[0]).evaluation.status, 'compatible');
+
+  // Verify determinism across repeated calls.
+  const jpRecsAgain = recommendHarnesses('brook-gen5-full', jpReqs);
+  assert.deepEqual(
+    jpRecs.map((r) => r.options),
+    jpRecsAgain.map((r) => r.options),
+  );
+
+  // 2. American .187" + .110" aux on Gen-5 Full -> fa-usa-wire-bundle #1
+  const usReqs = derivePanelTerminalRequirements(buildAmericanSixButtonDesign());
+  const usRecs = recommendHarnesses('brook-gen5-full', usReqs);
+  assert.deepEqual(required(usRecs[0]).options, ['fa-usa-wire-bundle']);
+  assert.equal(required(usRecs[0]).evaluation.status, 'compatible');
+
+  // 3. American .187" lever + .110" buttons on Gen-5 Full -> brook-fighting-board-cable + fa-187-to-5pin-lever-adapter #1
+  const hybridReqs = derivePanelTerminalRequirements(
+    makeDesign([
+      makePart('stick', 'stick', 'IL Eurojoystick 2', 'il-eurojoystick-2-d44x-187'),
+      makePart('button', 'b1', 'LP', 'sanwa-obsf-30-110'),
+      makePart('button', 'b2', 'MP', 'sanwa-obsf-30-110'),
+      makePart('button', 'b3', 'HP', 'sanwa-obsf-30-110'),
+      makePart('button', 'b4', 'LK', 'sanwa-obsf-30-110'),
+      makePart('button', 'b5', 'MK', 'sanwa-obsf-30-110'),
+      makePart('button', 'b6', 'HK', 'sanwa-obsf-30-110'),
+      makePart('auxiliary', 'start', 'Start', 'sanwa-obsf-24-110'),
+    ]),
+  );
+  const hybridRecs = recommendHarnesses('brook-gen5-full', hybridReqs);
+  assert.deepEqual(required(hybridRecs[0]).options, [
+    'brook-fighting-board-cable',
+    'fa-187-to-5pin-lever-adapter',
+  ]);
+  assert.equal(required(hybridRecs[0]).evaluation.status, 'compatible-with-adapter');
+
+  // 4. All .250" panel -> discrete-leads #1 (no catalog harness supports .250")
+  const d250Reqs = derivePanelTerminalRequirements(
+    makeDesign([makePart('button', 'b1', 'Cherry .250', 'cherry-d44x-250')]),
+  );
+  const d250Recs = recommendHarnesses('brook-gen5-full', d250Reqs);
+  assert.deepEqual(required(d250Recs[0]).options, ['discrete-leads']);
+  assert.equal(required(d250Recs[0]).evaluation.status, 'compatible');
+
+  // 5. Gen-5 Mini -> discrete-leads #1 (review-required), plug-in harnesses incompatible
+  const miniRecs = recommendHarnesses('brook-gen5-mini', jpReqs);
+  assert.deepEqual(required(miniRecs[0]).options, ['discrete-leads']);
+  assert.equal(required(miniRecs[0]).evaluation.status, 'review-required');
+  assert.ok(
+    miniRecs
+      .filter((r) => r.options.includes('brook-fighting-board-cable'))
+      .every((r) => r.evaluation.status === 'incompatible'),
+  );
+});
+
+void test('holds unknown encoders, optional-switch listings, and required USB pass-through without assuming pinouts', () => {
+  const jpReqs = derivePanelTerminalRequirements(buildJapaneseDesign({ actionCount: 6 }));
+
+  // Unknown encoder must hold with UNKNOWN_ENCODER_SPEC and never assume a pinout.
+  const unknownEnc = evaluateHarnessCombination('custom-unknown-encoder', jpReqs, [
+    'brook-fighting-board-cable',
+  ]);
+  assert.equal(unknownEnc.status, 'review-required');
+  assert.ok(
+    unknownEnc.issues.some((i) => i.code === 'UNKNOWN_ENCODER_SPEC' && i.severity === 'unknown'),
+  );
+
+  // Switch-optional listing (suzohapp-ultimate-concave-h-187) holds on FA-USA-WIRE-BUNDLE and blocks on .110".
+  const optSwitchReqs = derivePanelTerminalRequirements(
+    makeDesign([makePart('button', 'b1', 'Happ Ultimate', 'suzohapp-ultimate-concave-h-187')]),
+  );
+  const optOnUsa = evaluateHarnessCombination('brook-gen5-full', optSwitchReqs, [
+    'fa-usa-wire-bundle',
+  ]);
+  assert.equal(optOnUsa.status, 'review-required');
+  assert.ok(
+    optOnUsa.issues.some(
+      (i) => i.code === 'SWITCH_OPTIONAL_UNCONFIRMED' && i.severity === 'unknown',
+    ),
+  );
+  const optOn110 = evaluateHarnessCombination('brook-gen5-full', optSwitchReqs, [
+    'brook-fighting-board-cable',
+  ]);
+  assert.equal(optOn110.status, 'incompatible');
+  assert.ok(optOn110.issues.some((i) => i.code === 'TERMINAL_SIZE_MISMATCH'));
+
+  // Required USB pass-through without Neutrik flags MISSING_PLUG_HALF; recommendHarnesses includes Neutrik.
+  const missingUsb = evaluateHarnessCombination(
+    'brook-gen5-full',
+    jpReqs,
+    ['brook-fighting-board-cable'],
+    { requireUsbPassThrough: true },
+  );
+  assert.equal(missingUsb.status, 'review-required');
+  assert.ok(missingUsb.issues.some((i) => i.code === 'MISSING_PLUG_HALF'));
+
+  const withUsbRecs = recommendHarnesses('brook-gen5-full', jpReqs, {
+    requireUsbPassThrough: true,
+    internalUsbCableIncluded: true,
+    externalUsbCableIncluded: true,
+  });
+  assert.deepEqual(required(withUsbRecs[0]).options, [
+    'brook-fighting-board-cable',
+    'neutrik-nausb-w-ab',
+  ]);
+  assert.equal(required(withUsbRecs[0]).evaluation.status, 'compatible');
+});
+
+void test('reconciles pure .187" American panel (including .187" aux buttons) and reports unused .110" bundle spares', () => {
+  const pure187Reqs = derivePanelTerminalRequirements(
+    buildAmericanSixButtonDesign({ auxVariant: 'il-psl-l-d44x-187' }),
+  );
+  const ev = evaluateHarnessCombination('brook-gen5-full', pure187Reqs, ['fa-usa-wire-bundle']);
+  assert.equal(ev.status, 'compatible');
+  assert.deepEqual(ev.uncoveredPartIds, []);
+  // 1 lever (4) + 6 action (6) + 3 aux (3) = 13 .187" leads -> 3 spare .187" signal leads, 17 spare .187" ground taps.
+  assert.equal(
+    ev.unusedExtras.find(
+      (e) => e.terminalType === '.187-quick-disconnect' && /signal/i.test(e.label),
+    )?.quantity,
+    3,
+  );
+  assert.equal(
+    ev.unusedExtras.find(
+      (e) => e.terminalType === '.187-quick-disconnect' && /ground/i.test(e.label),
+    )?.quantity,
+    17,
+  );
+  // All .110" aux leads in the mixed bundle remain unused extras.
+  assert.equal(
+    ev.unusedExtras.find(
+      (e) => e.terminalType === '.110-quick-disconnect' && /option leads/i.test(e.label),
+    )?.quantity,
+    3,
+  );
+});

@@ -261,7 +261,11 @@ export function matchBoard(p: Position, board: BoardPlacement, w: Wiring) {
     stops.push('The Pico map differs from this installed profile or its documented pin order.');
   const end = path.at(-1)?.usb?.toEnd;
   const sockets = profiles[board.profile].sockets.filter(([type]) => type !== 'A');
-  if (
+  if (!sockets.length)
+    stops.push(
+      'This board has no on-board USB socket (solder pads only). Verify an external USB breakout termination before linking.',
+    );
+  else if (
     !sockets.some(
       ([type]) =>
         end === ({ B: 'bPlug', C: 'cPlug', 'Micro-B': 'microPlug', A: 'aPlug' } as const)[type],
