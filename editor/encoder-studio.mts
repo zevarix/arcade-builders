@@ -174,9 +174,13 @@ function initialGroupState(
         profileId === 'gp2040-pico-r3' ? 'discrete-leads' : 'brook-fighting-board-cable',
       );
   }
+  const basePlug = (plug: string): string => plug.replace(/-DISC$/i, '');
+  const firstPlugBase = groupLinks[0]?.plug ? basePlug(groupLinks[0].plug) : '';
   const uniformPlug =
-    groupLinks.length > 0 && groupLinks.every((l) => l.plug === groupLinks[0]?.plug)
-      ? (groupLinks[0]?.plug ?? '')
+    groupLinks.length > 0 &&
+    firstPlugBase.length > 0 &&
+    groupLinks.every((l) => basePlug(l.plug) === firstPlugBase)
+      ? firstPlugBase
       : '';
   const chain = groupLinks.length
     ? groupLinks.some((l) => Boolean(l.via))
@@ -872,12 +876,17 @@ export async function openEncoderStudio(
           siblingDockTargets.has(l.target) &&
           l.plug.trim()
         ) {
-          siblingDockPlugs.add(l.plug.trim().toUpperCase());
+          const normPlug = l.plug.trim().toUpperCase();
+          siblingDockPlugs.add(normPlug);
+          siblingDockPlugs.add(normPlug.replace(/-DISC$/i, ''));
         }
       }
     }
     const duplicateDockPlug =
-      isActiveDock && trimmedPlug.length > 0 && siblingDockPlugs.has(trimmedPlug.toUpperCase());
+      isActiveDock &&
+      trimmedPlug.length > 0 &&
+      (siblingDockPlugs.has(trimmedPlug.toUpperCase()) ||
+        siblingDockPlugs.has(trimmedPlug.replace(/-DISC$/i, '').toUpperCase()));
     const plugHold = proposal.holds.find((h) =>
       /Plug label must be single-line|distinct plug label/i.test(h),
     );

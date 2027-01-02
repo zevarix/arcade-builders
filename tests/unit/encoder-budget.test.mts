@@ -34,7 +34,10 @@ import {
   reconcileEncoderBudgetLines,
 } from '../../.build/editor/editor/encoder-budget.mjs';
 import { createCatalogEncoder } from '../../.build/editor/editor/encoder-profiles.mjs';
-import { japaneseFightStick } from '../../.build/editor/editor/fightstick-references.mjs';
+import {
+  americanFightStick,
+  japaneseFightStick,
+} from '../../.build/editor/editor/fightstick-references.mjs';
 import { proposeCatalogWiring } from '../../.build/editor/editor/harness-reconcile.mjs';
 import { buildLegend } from '../../.build/editor/editor/legend-builder.mjs';
 import { legends } from '../../.build/editor/editor/legend-catalog.mjs';
@@ -761,4 +764,89 @@ void test('Thread #1: mixed Brook/Pico dock fails reconcileWiringById if Pico wi
   const brookProj: ArtProject = { ...standalone, wiring: brookOnly.nextWiring };
   const brookRec = reconcileWiringById(brookProj, 'in');
   assert.equal(brookRec.allConsistent, true, brookRec.mismatches.join('; '));
+});
+
+void test('Hybrid fa-usa-wire-bundle + discrete-leads preserves supplemental .250" discrete wire & ends in Budget and reconciles idempotently', () => {
+  const us = americanFightStick();
+  const project = makeStandaloneProject(us);
+  const group = required(wireGroups(wirePanels(project))[0]);
+  const overrides: Record<string, string> = {
+    stick: 'il-eurojoystick-2-cherry-187',
+    b1: 'cherry-d44x-250',
+    b2: 'il-psl-l-d44x-187',
+    b3: 'il-psl-l-d44x-187',
+    b4: 'il-psl-l-d44x-187',
+    b5: 'il-psl-l-d44x-187',
+    b6: 'il-psl-l-d44x-187',
+  };
+  const proposal = proposeCatalogWiring(project, [
+    {
+      groupId: group.id,
+      profileId: 'brook-gen5-full',
+      harnessIds: ['fa-usa-wire-bundle', 'discrete-leads'],
+      plugPrefix: 'J1-USA',
+      partVariantOverrides: overrides,
+    },
+  ]);
+
+  const b1Links = proposal.nextWiring.links.filter((l) => l.target.startsWith('controller:b1:'));
+  assert.equal(b1Links.length, 2, 'b1 should have both signal and ground links');
+  assert.ok(
+    b1Links.every((l) => l.plug === 'J1-USA-DISC'),
+    `Expected -DISC plug on supplemental .250" button links, got: ${b1Links.map((l) => l.plug).join(', ')}`,
+  );
+
+  const b2Links = proposal.nextWiring.links.filter((l) => l.target.startsWith('controller:b2:'));
+  assert.ok(
+    b2Links.every((l) => l.plug === 'J1-USA'),
+    'USA-bundle-covered .187" button should keep base J1-USA plug',
+  );
+
+  const wired: ArtProject = { ...project, wiring: proposal.nextWiring };
+  const covered = coveredCatalogLinkIds(wired, 'controller');
+  for (const link of b1Links) {
+    assert.equal(
+      covered.has(link.id),
+      false,
+      `Supplemental .250" link ${link.id} must remain uncovered`,
+    );
+  }
+  for (const link of b2Links) {
+    assert.equal(covered.has(link.id), true, `USA-bundle link ${link.id} should be covered`);
+  }
+
+  const rows = costItems(wired, 'controller');
+  assert.ok(rows.some((r) => r.id === 'catalog:harness:fa-usa-wire-bundle'));
+  const wireRow = rows.find((r) => r.id === 'wiring:wire');
+  const endsRow = rows.find((r) => r.id === 'wiring:ends');
+  assert.ok(wireRow, 'wiring:wire must remain present for supplemental .250" discrete leads');
+  assert.ok(endsRow, 'wiring:ends must remain present for supplemental .250" discrete leads');
+  assert.equal(
+    endsRow.quantity,
+    2 * proposal.nextWiring.links.filter((l) => !covered.has(l.id)).length,
+    'wiring:ends must equal 2x uncovered discrete links',
+  );
+  assert.ok(
+    typeof endsRow.quantity === 'number' && endsRow.quantity >= 4,
+    'At least 4 terminations required for uncovered b1 signal + ground',
+  );
+
+  const rec = reconcileWiringById(wired, 'in');
+  assert.equal(rec.allConsistent, true, rec.mismatches.join('; '));
+
+  // Reopening with the stripped base plug prefix ('J1-USA') must be idempotent (0 changes).
+  const reopened = proposeCatalogWiring(wired, [
+    {
+      groupId: group.id,
+      profileId: 'brook-gen5-full',
+      harnessIds: ['fa-usa-wire-bundle', 'discrete-leads'],
+      plugPrefix: 'J1-USA',
+      partVariantOverrides: overrides,
+    },
+  ]);
+  assert.equal(
+    reopened.changedCount,
+    0,
+    'Reopening hybrid stick with base plug must be idempotent',
+  );
 });

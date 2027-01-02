@@ -737,7 +737,10 @@ export function proposeCatalogWiring(
     if (!owner || selectedGroupIds.has(owner.id)) continue;
     if (owner.panel.id.startsWith('dock:') || !!owner.panel.removalCable) {
       if (link.board) usedDockBoards.add(link.board);
-      if (link.plug.trim()) usedDockPlugs.add(key(link.plug));
+      if (link.plug.trim()) {
+        usedDockPlugs.add(key(link.plug));
+        usedDockPlugs.add(key(link.plug.replace(/-DISC$/i, '')));
+      }
     }
   }
 
@@ -912,7 +915,11 @@ export function proposeCatalogWiring(
         pushHold(`${group.name} · Plug label must be single-line and up to 48 characters.`);
         continue;
       }
-      if (isDock && usedDockPlugs.has(key(trimmedPlug))) {
+      if (
+        isDock &&
+        (usedDockPlugs.has(key(trimmedPlug)) ||
+          usedDockPlugs.has(key(trimmedPlug.replace(/-DISC$/i, ''))))
+      ) {
         pushHold(`${group.name} · Use a distinct plug label for each detachable controller.`);
         continue;
       }
@@ -1370,6 +1377,12 @@ export function proposeCatalogWiring(
         }
       }
 
+      const contactPlug =
+        contactMode === 'discrete-screw' && (hasUsa || has20Pin)
+          ? `${rawPlug.replace(/-DISC$/i, '').slice(0, 43)}-DISC`
+          : rawPlug;
+      if (isDock && contactPlug !== rawPlug) usedDockPlugs.add(key(contactPlug));
+
       const upsert = (
         target: WireTarget,
         pinId: string,
@@ -1379,9 +1392,9 @@ export function proposeCatalogWiring(
       ): Link => {
         const prev = byTarget.get(target.id);
         const linkId = prev?.id ?? deterministicLinkId(target.id, usedLinkIds);
-        const baseTag = `${key(rawPlug)}-${isSig ? 'S' : 'G'}`;
+        const baseTag = `${key(contactPlug)}-${isSig ? 'S' : 'G'}`;
         const tag =
-          prev?.plug === rawPlug
+          prev?.plug === contactPlug
             ? prev.tag
             : prev && key(prev.tag).startsWith(baseTag)
               ? prev.tag
@@ -1397,7 +1410,7 @@ export function proposeCatalogWiring(
             action: actionText,
             tag,
             color: isSig ? '#2467bb' : '#475569',
-            plug: rawPlug,
+            plug: contactPlug,
             route: [],
             length: null,
             slack: null,
@@ -1408,7 +1421,7 @@ export function proposeCatalogWiring(
           via: viaId,
           action: actionText,
           tag,
-          plug: rawPlug,
+          plug: contactPlug,
         };
         if (options?.recordNominalDisconnects === true) {
           const { socket, adapter } = harnessSocketWidth(req, effectiveOpts);
