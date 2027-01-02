@@ -124,6 +124,7 @@ export async function installWiring(h: Host) {
       draft = { action: next.wiring?.links.find((l) => l.target === sel.target)?.action ?? '' };
     h.refresh();
   }
+  const fail = (e: unknown) => h.message(errorMessage(e), true);
   function save(next: Wiring, selection = sel) {
     try {
       const wiring = validateWiring(next);
@@ -140,7 +141,7 @@ export async function installWiring(h: Host) {
       apply({ wiring, sel: selection }, kept);
     } catch (e) {
       h.refresh();
-      h.message(errorMessage(e), true);
+      fail(e);
     }
   }
   function travel(undo: boolean) {
@@ -173,14 +174,16 @@ export async function installWiring(h: Host) {
     h.refresh();
     show('Connect');
   }
-  async function controller() {
+  async function modal(enc?: boolean) {
     const project = state.project;
     try {
-      const { openController } = await import('./controller-studio.mjs');
+      const open = enc
+        ? (await import('./encoder-studio.mjs')).openEncoderStudio
+        : (await import('./controller-studio.mjs')).openController;
       if (project === state.project && !stage.inert)
-        await openController(() => state.project, save, units(), sel.target);
+        await open(() => state.project, save, units(), enc ? (panel?.id ?? '') : sel.target);
     } catch (e) {
-      h.message(errorMessage(e), true);
+      fail(e);
     }
   }
   async function autoWire() {
@@ -214,7 +217,7 @@ export async function installWiring(h: Host) {
         },
       });
     } catch (e) {
-      h.message(errorMessage(e), true);
+      fail(e);
     }
   }
   function actions() {
@@ -281,7 +284,7 @@ export async function installWiring(h: Host) {
       if (!trigger.isConnected || state.project.cabinet !== c) return;
       await openElectronics(c, units(), trigger, null, w, selection, showInWiring);
     } catch (e) {
-      h.message(errorMessage(e), true);
+      fail(e);
     }
   }
   function renderPane() {
@@ -539,7 +542,8 @@ export async function installWiring(h: Host) {
       h.refresh();
     });
     tools.replaceChildren(
-      control('controller-studio', 'Controller Studio', () => void controller()),
+      control('controller-studio', 'Controller Studio', () => void modal()),
+      control('encoder-studio', 'Encoder & harness…', () => void modal(true)),
       control('auto', 'Auto-wire', () => void autoWire(), true),
       mode,
       side,
@@ -601,7 +605,7 @@ export async function installWiring(h: Host) {
       );
       h.message(csv ? 'CSV ready.' : 'Open the downloaded wiring sheet to print.');
     } catch (e) {
-      h.message(errorMessage(e), true);
+      fail(e);
     }
   }
   function outputs(host: HTMLElement) {
@@ -624,7 +628,7 @@ export async function installWiring(h: Host) {
     ],
     Edit: [
       ...historyCommands(undo, redo),
-      { label: 'Controller Studio…', run: () => void controller() },
+      { label: 'Controller Studio…', run: () => void modal() },
       { label: 'Auto-wire…', run: () => void autoWire() },
     ],
     Help: [

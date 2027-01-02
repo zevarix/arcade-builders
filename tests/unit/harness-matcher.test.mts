@@ -648,7 +648,9 @@ void test('surfaces missing internal/external USB plug halves and optional Neutr
     ),
   );
   assert.ok(missingHalves.issues.some((i) => i.code === 'OPTIONAL_PART_UNSPECIFIED'));
-  const internalBudget = missingHalves.budgetLines.find((l) => l.key === 'usb:internal-cable');
+  const internalBudget = missingHalves.budgetLines.find(
+    (l) => l.key === 'usb:internal-cable:usb-b',
+  );
   assert.ok(internalBudget);
   assert.equal(internalBudget.optional, false);
   assert.equal(internalBudget.label, 'Internal USB-A to USB-B cable (Neutrik NAUSB-W to encoder)');
@@ -679,7 +681,7 @@ void test('surfaces missing internal/external USB plug halves and optional Neutr
     false,
   );
   assert.equal(
-    completeUsb.budgetLines.some((l) => l.key === 'usb:internal-cable'),
+    completeUsb.budgetLines.some((l) => l.key.startsWith('usb:internal-cable:')),
     false,
   );
 });
@@ -1744,7 +1746,7 @@ void test('PR #803 #22: derives Neutrik NAUSB-W internal USB cable connector fro
   assert.equal(/USB-B\b/.test(picoInternalIssue.message), false);
 
   const picoInternalBudget = required(
-    harnessBudgetItems(picoUsb).find((l) => l.key === 'usb:internal-cable'),
+    harnessBudgetItems(picoUsb).find((l) => l.key === 'usb:internal-cable:usb-micro-b'),
   );
   assert.equal(
     picoInternalBudget.label,
@@ -1759,7 +1761,7 @@ void test('PR #803 #22: derives Neutrik NAUSB-W internal USB cable connector fro
     VERIFIED_REACH,
   );
   const brookInternalBudget = required(
-    harnessBudgetItems(brookUsb).find((l) => l.key === 'usb:internal-cable'),
+    harnessBudgetItems(brookUsb).find((l) => l.key === 'usb:internal-cable:usb-b'),
   );
   assert.equal(
     brookInternalBudget.label,
@@ -1784,11 +1786,28 @@ void test('PR #803 #22: derives Neutrik NAUSB-W internal USB cable connector fro
       ),
     );
     const unknownBudget = required(
-      harnessBudgetItems(unknownUsb).find((l) => l.key === 'usb:internal-cable'),
+      harnessBudgetItems(unknownUsb).find((l) => l.key === 'usb:internal-cable:unknown'),
     );
     assert.equal(
       unknownBudget.label,
       'Internal USB cable (board-side USB connector unverified — confirm breakout/encoder port)',
     );
   }
+});
+
+void test('derivePanelTerminalRequirements ignores Object.prototype keys in partVariantOverrides without crashing', () => {
+  const design = makeDesign([
+    makePart('button', 'toString', 'Proto Button 1', 'sanwa-obsf-30-110'),
+    makePart('button', 'constructor', 'Proto Button 2', 'il-psl-l-d44x-187'),
+  ]);
+  const reqs = derivePanelTerminalRequirements(design, { partVariantOverrides: {} });
+  assert.equal(reqs.length, 2);
+  assert.equal(
+    required(reqs.find((r) => r.partId === 'toString')).terminalType,
+    '.110-quick-disconnect',
+  );
+  assert.equal(
+    required(reqs.find((r) => r.partId === 'constructor')).terminalType,
+    '.187-quick-disconnect',
+  );
 });
