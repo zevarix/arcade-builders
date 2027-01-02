@@ -52,6 +52,7 @@ export const authoredStylesheets: readonly string[] = [
   'review.css',
   'palette-picker.css',
   'catalog.css',
+  'encoder-studio.css',
 ];
 export const minifiedStylesheets: readonly string[] = [
   'forms.css',
@@ -83,6 +84,7 @@ export const minifiedStylesheets: readonly string[] = [
   'auto-wire.css',
   'artwork.css',
   'catalog.css',
+  'encoder-studio.css',
 ];
 const minifiedStylesheetSet = new Set(minifiedStylesheets);
 const assets: readonly string[] = [
@@ -618,6 +620,9 @@ export async function assembleSite(output: string): Promise<void> {
     'encoder-profiles.mjs',
     'encoder-placement.mjs',
     'harness-matcher.mjs',
+    'harness-reconcile.mjs',
+    'encoder-trace.mjs',
+    'encoder-studio.mjs',
   ]) {
     await copyModule(
       'editor',

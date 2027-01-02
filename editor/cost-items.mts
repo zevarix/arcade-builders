@@ -949,6 +949,6 @@ export function costItems(project: ArtProject, scope: Scope): CostItem[] {
   ];
   if (cabinet?.electronics)
     includeElectronics(rows, cabinet, w, leads ?? [], referenced, estimates);
-  if (scope === 'combined') reconcileHardware(project, rows);
+  reconcileHardware(project, rows, scope);
   return rows;
 }

@@ -395,6 +395,20 @@ export function controllerHardware(
       .catch(() => undefined);
   });
   catalog.id = 'ch-catalog';
+  const encoderStudio = button(
+    'Encoder & harness…',
+    () => {
+      void import('./encoder-studio.mjs')
+        .then(({ openEncoderStudio }) =>
+          openEncoderStudio(() => project, save, unit, panels[0]?.id ?? '', encoderStudio),
+        )
+        .catch(() => undefined);
+    },
+    'primary',
+  );
+  encoderStudio.id = 'hw-encoder-studio';
+  const tools = node('div', 'ch-actions');
+  tools.append(encoderStudio, catalog);
   root.replaceChildren(
     node('h2', '', 'Controller hardware'),
     node(
@@ -402,7 +416,7 @@ export function controllerHardware(
       '',
       'Link only the boards you can identify. Edit the USB path in Electronics. Check actual pin order, connector fit and service travel before installation.',
     ),
-    catalog,
+    tools,
     grid,
     orphan,
     switches(root, cursor, panels, w, save, project, unit),

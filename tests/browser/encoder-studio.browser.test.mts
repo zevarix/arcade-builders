@@ -1,0 +1,414 @@
+import assert from 'node:assert/strict';
+import { mkdir, readFile } from 'node:fs/promises';
+import type { Server } from 'node:http';
+import { join } from 'node:path';
+import { after, before, test } from 'node:test';
+import type { Browser, Page } from 'playwright';
+import { buildArtArchive } from '../../.build/editor/editor/art-archive.mjs';
+import {
+  emptyArtwork,
+  references,
+  validateProject,
+  type ArtProject,
+} from '../../.build/editor/editor/art-model.mjs';
+import { ArtSources } from '../../.build/editor/editor/art-sources.mjs';
+import { bindSlot, pinEnclosure, sourceOf } from '../../.build/editor/editor/dock-model.mjs';
+import {
+  previewMeasurementChange,
+  reference,
+} from '../../.build/editor/editor/enclosure-measurements.mjs';
+import {
+  canonicalJson,
+  enclosureDigest,
+  snapshot as enclosureSnapshot,
+} from '../../.build/editor/editor/enclosure-model.mjs';
+import { getEncoderCatalogMeta } from '../../.build/editor/editor/encoder-profiles.mjs';
+import { japaneseFightStick } from '../../.build/editor/editor/fightstick-references.mjs';
+import { buildLegend } from '../../.build/editor/editor/legend-builder.mjs';
+import { legends } from '../../.build/editor/editor/legend-catalog.mjs';
+import { mountSource } from '../../.build/editor/editor/mount-model.mjs';
+import { defaultDesign } from '../../.build/editor/model.mjs';
+import { serve } from '../../scripts/serve.mts';
+import { checkAccessibility } from '../accessibility.mts';
+import { browserEngine } from '../browser-engine.mts';
+import { required } from '../tooling-helpers.mts';
+import { studioChoice } from '../workspace.mts';
+
+let browser: Browser;
+let server: Server;
+let origin: string;
+
+const screenshotDir = process.env['ENCODER_STUDIO_SCREENSHOT_DIR'] ?? '';
+
+before(async () => {
+  server = await serve();
+  const address = server.address();
+  assert.ok(address && typeof address !== 'string');
+  origin = 'http://127.0.0.1:' + address.port;
+  browser = await browserEngine.launch({ headless: true });
+});
+
+after(async () => {
+  await browser?.close();
+  if (server) {
+    await new Promise<void>((resolve, reject) =>
+      server.close((error) => (error ? reject(error) : resolve())),
+    );
+  }
+});
+
+async function withSession(
+  run: (
+    page: Page,
+    info: {
+      readonly requests: string[];
+      readonly openFresh: (width?: number, height?: number) => Promise<Page>;
+    },
+  ) => Promise<void>,
+  width = 1440,
+  height = 900,
+): Promise<void> {
+  const errors: string[] = [];
+  const consoleErrors: string[] = [];
+  const requests: string[] = [];
+  const externalRequests: string[] = [];
+  const contexts: Awaited<ReturnType<Browser['newContext']>>[] = [];
+
+  const openFresh = async (w = width, h = height): Promise<Page> => {
+    const context = await browser.newContext({
+      viewport: { width: w, height: h },
+      locale: 'en-US',
+      hasTouch: true,
+      reducedMotion: 'reduce',
+      acceptDownloads: true,
+    });
+    contexts.push(context);
+    const page = await context.newPage();
+    page.setDefaultTimeout(12000);
+    page.on('pageerror', (err) => errors.push(err.message));
+    page.on('console', (msg) => {
+      if (msg.type() === 'error') consoleErrors.push(msg.text());
+    });
+    page.on('request', (req) => {
+      const url = req.url();
+      requests.push(url);
+      if (!url.startsWith(origin) && !url.startsWith('data:') && !url.startsWith('blob:')) {
+        externalRequests.push(url);
+      }
+    });
+    await page.goto(origin);
+    await page.locator('#studio-subject').waitFor();
+    return page;
+  };
+
+  try {
+    const page = await openFresh();
+    await run(page, { requests, openFresh });
+    assert.deepEqual(errors, [], 'Unexpected page errors');
+    assert.deepEqual(consoleErrors, [], 'Unexpected console errors');
+    assert.deepEqual(externalRequests, [], 'Unexpected external network fetches');
+  } finally {
+    for (const ctx of contexts) await ctx.close();
+  }
+}
+
+async function downloadText(page: Page, selector: string): Promise<string> {
+  const [dl] = await Promise.all([page.waitForEvent('download'), page.locator(selector).click()]);
+  return readFile(required(await dl.path()), 'utf8');
+}
+
+async function readCurrentProject(page: Page): Promise<ArtProject> {
+  await page.click('#wire-tab-project');
+  const raw = await downloadText(page, '#art-json');
+  return validateProject(JSON.parse(raw));
+}
+
+async function buildDockedJapaneseProject(): Promise<ArtProject> {
+  const baseCabinet = await buildLegend(required(legends.find((l) => l.id === 'dock-32')));
+  const mount = required(baseCabinet.mount);
+  assert.equal(mount.source.kind, 'arcade-builders-dock');
+  let dock = mount.source;
+  const jp = japaneseFightStick();
+  for (const slot of dock.slots) {
+    const enc = sourceOf(dock, slot);
+    const updated = (
+      await previewMeasurementChange(enc, {
+        ...reference(enc),
+        source: await enclosureSnapshot(jp),
+      })
+    ).after;
+    dock = await bindSlot(dock, await pinEnclosure(updated), slot.id);
+  }
+  const digest = await enclosureDigest(canonicalJson(dock));
+  const refreshedMount = await mountSource(dock, baseCabinet.shell);
+  return validateProject({
+    version: 1,
+    design: defaultDesign(),
+    artwork: emptyArtwork(),
+    cabinet: { ...baseCabinet, mount: { ...refreshedMount, digest } },
+  });
+}
+
+void test('opens from Wiring Studio and Controller Hardware, verifies preview/cancel/apply/undo/redo/reload/JSON round-trip, and passes desktop & mobile accessibility in light and dark themes', () =>
+  withSession(async (page, { requests, openFresh }) => {
+    // 1. Lazy-loading guarantee: Encoder & Harness Studio assets are NOT loaded on initial startup.
+    assert.ok(
+      !requests.some(
+        (u) =>
+          u.includes('encoder-studio') ||
+          u.includes('encoder-trace') ||
+          u.endsWith('/encoder-studio.css'),
+      ),
+      'Encoder & Harness Studio must remain lazy until opened',
+    );
+
+    // Enter Wiring Studio and open via #wire-encoder-studio.
+    await studioChoice(page, 'Wiring');
+    await page.locator('#wire-encoder-studio').waitFor();
+    await page.click('#wire-encoder-studio');
+    const dialog = page.locator('#encoder-studio');
+    await dialog.waitFor();
+
+    // Verify front vs underside (reversed) orientation toggle, platform matrix, and analog non-equivalence warning.
+    assert.match(await page.locator('#es-pinout-table').innerText(), /J20-1/);
+    await page.click('#es-orient-underside');
+    await page.locator('#es-underside-notice').waitFor();
+    await page.click('#es-orient-front');
+
+    await page.selectOption('#es-platform', 'xbox-series-xs');
+    assert.match(await page.locator('#es-preview-holds').innerText(), /Xbox/i);
+    await page.selectOption('#es-platform', 'ps5');
+
+    await page.selectOption('#es-role', 'twin-stick');
+    await page.locator('#es-analog-warning').waitFor();
+    await page.selectOption('#es-role', 'single-stick');
+
+    // Verify desktop layout has zero horizontal overflow and zero axe-core violations (light theme).
+    assert.ok(
+      await dialog.evaluate((el) => el.scrollWidth <= el.clientWidth + 1),
+      'Encoder Studio overflowed horizontally at 1440x900 (light)',
+    );
+    await checkAccessibility(page, 'Encoder Studio desktop light');
+
+    // Save desktop screenshot if requested for visual inspection.
+    if (screenshotDir) {
+      await mkdir(screenshotDir, { recursive: true });
+      await page.screenshot({ path: join(screenshotDir, 'encoder_studio_desktop.png') });
+    }
+
+    // Preview -> Cancel MUST leave project wiring completely untouched!
+    await page.fill('#es-plug-prefix', 'CANCEL-CHECK');
+    assert.match(await page.locator('#es-preview-status').innerText(), /added|board change/i);
+    await page.click('#es-cancel');
+    await dialog.waitFor({ state: 'detached' });
+    const afterCancel = await readCurrentProject(page);
+    assert.equal(afterCancel.wiring?.boards.length ?? 0, 0, 'Cancel must make zero changes');
+    assert.equal(afterCancel.wiring?.links.length ?? 0, 0, 'Cancel must make zero changes');
+
+    // Open from Controller Hardware inside Controller Studio (#hw-encoder-studio) and apply wiring!
+    await page.click('#wire-controller-studio');
+    await page.locator('#controller-hardware').waitFor();
+    await page.click('#hw-encoder-studio');
+    await dialog.waitFor();
+    await page.selectOption('#es-profile', 'brook-gen5-full');
+    await page.check('#es-opt-brook-fighting-board-cable');
+    await page.check('#es-opt-neutrik-nausb-w-ab');
+    await page.fill('#es-plug-prefix', 'CTRL-J20');
+    await page.locator('#es-preview-diff').waitFor();
+    await page.click('#es-apply');
+    await dialog.waitFor({ state: 'detached' });
+
+    // Close Controller Hardware dialog via Escape so Wiring toolbar is active.
+    await page.keyboard.press('Escape');
+    await page.locator('#controller-hardware').waitFor({ state: 'detached' });
+
+    const afterApply = await readCurrentProject(page);
+    assert.equal(afterApply.wiring?.boards.length, 1);
+    const appliedBoard = required(afterApply.wiring?.boards[0]);
+    assert.equal(getEncoderCatalogMeta(appliedBoard)?.variantId, 'brook-gen5-full');
+    assert.equal(getEncoderCatalogMeta(appliedBoard)?.usbPassThroughId, 'neutrik-nausb-w-ab');
+    assert.ok((afterApply.wiring?.links.length ?? 0) > 0);
+    assert.ok(afterApply.wiring?.links.every((l) => l.plug === 'CTRL-J20'));
+
+    // Second open with same settings -> Apply disabled (idempotent: 0 changes)!
+    await page.click('#wire-encoder-studio');
+    await dialog.waitFor();
+    assert.match(await page.locator('#es-preview-status').innerText(), /No wiring changes/);
+    assert.equal(await page.locator('#es-apply').isDisabled(), true);
+    await page.keyboard.press('Escape');
+    await dialog.waitFor({ state: 'detached' });
+
+    // Undo -> reverts applied wiring; Redo -> restores applied wiring!
+    await page.click('#wire-undo');
+    const afterUndo = await readCurrentProject(page);
+    assert.equal(afterUndo.wiring?.boards.length ?? 0, 0, 'Undo must revert Encoder Studio commit');
+
+    await page.click('#wire-redo');
+    const afterRedo = await readCurrentProject(page);
+    assert.equal(afterRedo.wiring?.boards.length, 1, 'Redo must restore Encoder Studio commit');
+    assert.equal(
+      getEncoderCatalogMeta(required(afterRedo.wiring?.boards[0]))?.variantId,
+      'brook-gen5-full',
+    );
+
+    // Reload persistence via browser-local save + reload + load!
+    await page.click('#wire-tab-project');
+    await page.click('#art-local');
+    await page.locator('#art-message').filter({ hasText: 'Saved project revision 1' }).waitFor();
+    await page.reload();
+    await page.locator('#studio-subject').waitFor();
+    await studioChoice(page, 'Wiring');
+    await page.locator('#wire-tab-project').waitFor();
+    await page.click('#wire-tab-project');
+    await page.click('#art-load');
+    await page.click('#art-confirm');
+    const afterReload = await readCurrentProject(page);
+    assert.equal(afterReload.wiring?.boards.length, 1);
+    assert.equal(
+      getEncoderCatalogMeta(required(afterReload.wiring?.boards[0]))?.variantId,
+      'brook-gen5-full',
+    );
+
+    // Portable JSON export -> import in a fresh browser context!
+    await page.click('#wire-tab-project');
+    const exportedJson = await downloadText(page, '#art-json');
+    const fresh = await openFresh(1440, 900);
+    await studioChoice(fresh, 'Wiring');
+    await fresh.locator('#wire-tab-project').waitFor();
+    await fresh.click('#wire-tab-project');
+    const [chooser] = await Promise.all([
+      fresh.waitForEvent('filechooser'),
+      fresh.click('#art-open'),
+    ]);
+    await chooser.setFiles({
+      name: 'encoder-studio-roundtrip.json',
+      mimeType: 'application/json',
+      buffer: Buffer.from(exportedJson, 'utf8'),
+    });
+    await fresh.click('#art-confirm');
+    const importedProject = await readCurrentProject(fresh);
+    assert.deepEqual(importedProject.wiring, afterRedo.wiring);
+
+    // Desktop dark theme accessibility check!
+    await fresh.click('#d-mode');
+    assert.equal(await fresh.evaluate(() => document.documentElement.dataset['theme']), 'dark');
+    await fresh.click('#wire-encoder-studio');
+    const freshDialog = fresh.locator('#encoder-studio');
+    await freshDialog.waitFor();
+    await checkAccessibility(fresh, 'Encoder Studio desktop dark');
+    await fresh.keyboard.press('Escape');
+    await freshDialog.waitFor({ state: 'detached' });
+
+    // Mobile 390x844 layout & accessibility in BOTH light and dark themes + screenshot!
+    const mobile = await openFresh(390, 844);
+    await studioChoice(mobile, 'Wiring');
+    await mobile.locator('#wire-encoder-studio').waitFor();
+    await mobile.click('#wire-encoder-studio');
+    const mobileDialog = mobile.locator('#encoder-studio');
+    await mobileDialog.waitFor();
+    assert.ok(
+      await mobileDialog.evaluate((el) => el.scrollWidth <= el.clientWidth + 1),
+      'Encoder Studio overflowed horizontally at 390x844 (light)',
+    );
+    await checkAccessibility(mobile, 'Encoder Studio mobile light');
+    if (screenshotDir) {
+      await mkdir(screenshotDir, { recursive: true });
+      await mobile.screenshot({ path: join(screenshotDir, 'encoder_studio_mobile.png') });
+    }
+    await mobile.keyboard.press('Escape');
+    await mobileDialog.waitFor({ state: 'detached' });
+
+    // Toggle mobile to dark theme, reopen, verify zero overflow & 0 axe-core violations!
+    await mobile.click('#d-mode');
+    assert.equal(await mobile.evaluate(() => document.documentElement.dataset['theme']), 'dark');
+    await mobile.click('#wire-encoder-studio');
+    await mobileDialog.waitFor();
+    assert.ok(
+      await mobileDialog.evaluate((el) => el.scrollWidth <= el.clientWidth + 1),
+      'Encoder Studio overflowed horizontally at 390x844 (dark)',
+    );
+    await checkAccessibility(mobile, 'Encoder Studio mobile dark');
+    await mobile.keyboard.press('Escape');
+    await mobileDialog.waitFor({ state: 'detached' });
+  }));
+
+void test('configures matched Brook and mixed Brook/Pico twin-stick dock, single-counts harnesses in Budget, and renders cleanly in 3D Assembly', () =>
+  withSession(async (page) => {
+    const dockProject = await buildDockedJapaneseProject();
+    const archive = await buildArtArchive(dockProject, references(dockProject), new ArtSources());
+
+    await studioChoice(page, 'Wiring');
+    await page.locator('#wire-tab-project').waitFor();
+    await page.click('#wire-tab-project');
+    const [chooser] = await Promise.all([
+      page.waitForEvent('filechooser'),
+      page.click('#art-open'),
+    ]);
+    await chooser.setFiles({
+      name: 'dock-32-jp.zip',
+      mimeType: 'application/zip',
+      buffer: Buffer.from(await archive.arrayBuffer()),
+    });
+    await page.click('#art-confirm');
+
+    // Open Encoder & Harness Studio on Player 1 (Left) -> Brook Gen-5 + 20-pin cable + Neutrik NAUSB-W.
+    await page.click('#wire-encoder-studio');
+    const dialog = page.locator('#encoder-studio');
+    await dialog.waitFor();
+    const stationValues = await page
+      .locator('#es-station option')
+      .evaluateAll((opts) => opts.map((o) => (o as HTMLOptionElement).value));
+    const dockStations = stationValues.filter((v) => v.startsWith('dock:'));
+    assert.equal(dockStations.length, 2, 'Expected two independent dock stations');
+
+    await page.selectOption('#es-station', required(dockStations[0]));
+    await page.selectOption('#es-profile', 'brook-gen5-full');
+    await page.check('#es-opt-brook-fighting-board-cable');
+    await page.check('#es-opt-neutrik-nausb-w-ab');
+    await page.fill('#es-plug-prefix', 'P1-BROOK');
+    await page.locator('#es-usb-disconnect').waitFor();
+    await page.locator('#es-trace-table').waitFor();
+    await page.click('#es-apply');
+    await dialog.waitFor({ state: 'detached' });
+
+    // Open Encoder & Harness Studio on Player 2 (Right):
+    // First preview matched Brook Gen-5, then switch to GP2040-CE Pico R3 (mixed dock) and apply via recommendation!
+    await page.click('#wire-encoder-studio');
+    await dialog.waitFor();
+    await page.selectOption('#es-station', required(dockStations[1]));
+    await page.selectOption('#es-profile', 'brook-gen5-full');
+    await page.check('#es-opt-brook-fighting-board-cable');
+    assert.match(await page.locator('#es-preview-status').innerText(), /added/i);
+
+    // Switch P2 to Pico R3: Brook 20-pin cable immediately triggers ENCODER_HEADER_MISSING blocker!
+    await page.selectOption('#es-profile', 'gp2040-pico-r3');
+    await page.locator('#es-harness-blockers').waitFor();
+    assert.match(await page.locator('#es-harness-blockers').innerText(), /ENCODER_HEADER_MISSING/);
+    // Click "Apply top recommendation" -> switches cleanly to discrete leads with zero blockers!
+    await page.click('#es-recommend-btn');
+    assert.equal(await page.locator('#es-harness-blockers').count(), 0);
+    await page.fill('#es-plug-prefix', 'P2-PICO');
+    await page.click('#es-apply');
+    await dialog.waitFor({ state: 'detached' });
+
+    // Verify independent boards, plugs, and metadata in exported project JSON.
+    const mixed = await readCurrentProject(page);
+    assert.equal(mixed.wiring?.boards.length, 2);
+    const metaIds = (mixed.wiring?.boards ?? []).map((b) => getEncoderCatalogMeta(b)?.variantId);
+    assert.deepEqual(metaIds.sort(), ['brook-gen5-full', 'gp2040-pico-r3']);
+
+    // Budget Studio: single-counted Brook harness + discrete Pico leads (no double counting!).
+    await studioChoice(page, 'Budget');
+    await page.locator('#cost-stage').waitFor();
+    await page.locator('[data-item="catalog:harness:brook-fighting-board-cable"]').waitFor();
+    await page.locator('[data-item="wiring:ends"]').waitFor();
+
+    // Cabinet -> 3D Assembly & Wiring trace renders cleanly with zero errors!
+    await studioChoice(page, 'Cabinet');
+    await page.locator('#cab-assembly').waitFor();
+    await page.press('#cab-assembly', 'Enter');
+    await page.locator('#assembly-tab-wiring').waitFor();
+    await page.click('#assembly-tab-wiring');
+    await page.locator('#assembly-wiring .tr-studio').waitFor();
+    await page.keyboard.press('Escape');
+  }));

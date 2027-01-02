@@ -1,9 +1,10 @@
 import type { ArtProject } from './art-model.mjs';
-import { costFingerprint, type CostItem } from './cost-model.mjs';
+import { costFingerprint, type CostItem, type Scope } from './cost-model.mjs';
 import { canonicalJson } from './enclosure-model.mjs';
 import { sourceOf } from './dock-model.mjs';
 import { electronicsChecks, port as electronicsPort } from './electronics-checks.mjs';
 import type { Electronics, Lead, Device } from './electronics-model.mjs';
+import { reconcileEncoderBudgetLines } from './harness-reconcile.mjs';
 import {
   encoderBoardMismatch,
   isPico,
@@ -369,26 +370,32 @@ export function savedEncoderCosts(project: ArtProject, id: string) {
 
 // Only the combined bill contains both source rows. Keep the physical PCB
 // identity and any quote attached to it. Never transfer prices between keys.
-export function reconcileHardware(project: ArtProject, rows: CostItem[]) {
+export function reconcileHardware(
+  project: ArtProject,
+  rows: CostItem[],
+  scope: Scope = 'combined',
+) {
   const w = project.wiring;
-  if (!w?.boards.some((b) => b.mount)) return;
-  for (const p of hardwarePositions(project)) {
-    const encoder = p.encoder,
-      board = p.boards.find((b) => b.id === encoder?.mount?.placement);
-    if (!encoder || !board || !matchBoard(p, board, w).confirmed) continue;
-    const at = rows.findIndex((r) => r.id === 'wiring:board:' + encoder.id);
-    const installed = rows.find((r) => r.id === 'pcb:' + p.physical + ':' + board.id);
-    if (!installed || at < 0) continue;
-    installed.hint =
-      profiles[board.profile].note +
-      ' Includes ' +
-      encoder.name +
-      ' and its Electronics encoder.' +
-      (savedEncoderCosts(project, encoder.id)
-        ? ' Review the inactive Wiring quote, kit or purchase separately.'
-        : '');
-    rows.splice(at, 1);
+  if (scope === 'combined' && w?.boards.some((b) => b.mount)) {
+    for (const p of hardwarePositions(project)) {
+      const encoder = p.encoder,
+        board = p.boards.find((b) => b.id === encoder?.mount?.placement);
+      if (!encoder || !board || !matchBoard(p, board, w).confirmed) continue;
+      const at = rows.findIndex((r) => r.id === 'wiring:board:' + encoder.id);
+      const installed = rows.find((r) => r.id === 'pcb:' + p.physical + ':' + board.id);
+      if (!installed || at < 0) continue;
+      installed.hint =
+        profiles[board.profile].note +
+        ' Includes ' +
+        encoder.name +
+        ' and its Electronics encoder.' +
+        (savedEncoderCosts(project, encoder.id)
+          ? ' Review the inactive Wiring quote, kit or purchase separately.'
+          : '');
+      rows.splice(at, 1);
+    }
   }
+  reconcileEncoderBudgetLines(project, rows, scope);
 }
 
 export function disconnectRevision(link: Link) {

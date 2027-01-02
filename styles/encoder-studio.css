@@ -1,0 +1,316 @@
+#workspace #encoder-studio {
+  width: min(68rem, calc(100% - 20px));
+  max-height: calc(100% - 20px);
+  overflow-wrap: anywhere;
+  font-size: 13px;
+  line-height: 1.45;
+  font-variant-numeric: tabular-nums;
+}
+
+#encoder-studio .dialog-body {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+#encoder-studio .eyebrow {
+  margin: 0;
+  font-size: 12px;
+  color: var(--ink-2);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+#encoder-studio h2,
+#encoder-studio h3 {
+  margin: 0;
+  color: var(--ink);
+  line-height: 1.3;
+}
+
+#encoder-studio h2 {
+  font-size: 15px;
+}
+
+#encoder-studio h3 {
+  font-size: 13px;
+}
+
+#encoder-studio p {
+  margin: 3px 0;
+  color: var(--ink-2);
+}
+
+#encoder-studio :is(button, input, select, summary):focus-visible {
+  outline: 2px solid var(--detail);
+  outline-offset: 2px;
+}
+
+#encoder-studio .dialog-body :is(input, select, button) {
+  border: 1px solid var(--line-2);
+  background: var(--card);
+  color: var(--ink);
+  border-radius: 6px;
+  font: inherit;
+  min-height: 36px;
+  min-width: 0;
+  padding: 6px 10px;
+}
+
+#encoder-studio .dialog-body :is(input, select) {
+  background: var(--ground);
+  width: 100%;
+  box-sizing: border-box;
+}
+
+#encoder-studio .dialog-body input[type='checkbox'] {
+  width: 18px;
+  height: 18px;
+  min-height: 0;
+  padding: 0;
+  accent-color: var(--detail);
+  flex: none;
+}
+
+#encoder-studio
+  .dialog-body
+  button:not(.primary):not([aria-pressed='true']):is(:hover, :focus-visible):enabled {
+  background: var(--panel);
+}
+
+#encoder-studio .dialog-body button.primary,
+#encoder-studio .dialog-body button[aria-pressed='true'] {
+  background: var(--ink);
+  color: var(--on-ink);
+  border-color: var(--ink);
+  font-weight: 600;
+}
+
+#encoder-studio .es-table-wrap:focus-visible {
+  outline: 2px solid var(--detail);
+  outline-offset: 2px;
+}
+
+#encoder-studio .dialog-body button:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+#encoder-studio .es-card {
+  display: grid;
+  gap: 10px;
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--card);
+  min-width: 0;
+}
+
+#encoder-studio .es-head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+
+#encoder-studio .es-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  align-items: end;
+}
+
+#encoder-studio .es-field {
+  display: grid;
+  gap: 4px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--ink-2);
+  margin: 0;
+  min-width: 0;
+}
+
+#encoder-studio .es-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+
+#encoder-studio .es-checks {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px 12px;
+}
+
+#encoder-studio .es-check {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--ink);
+  padding: 6px 8px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--panel);
+  cursor: pointer;
+  min-width: 0;
+}
+
+#encoder-studio .es-badge {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--ink);
+  background: var(--panel);
+  border: 1px solid var(--line-2);
+}
+
+#encoder-studio .es-badge.ok {
+  background: var(--green-bg);
+  border-color: var(--green);
+}
+
+#encoder-studio .es-badge.warn {
+  background: var(--amber-bg);
+  border-color: var(--amber-line);
+}
+
+#encoder-studio .es-badge.conflict {
+  background: var(--red-soft);
+  border-color: var(--red);
+}
+
+#encoder-studio .es-badge.info {
+  background: var(--info-bg);
+  border-color: var(--info-line);
+}
+
+#encoder-studio .es-callout {
+  padding: 9px 11px;
+  border-radius: 8px;
+  border: 1px solid var(--line-2);
+  background: var(--panel);
+  color: var(--ink);
+  display: grid;
+  gap: 4px;
+}
+
+#encoder-studio .es-callout.warn {
+  background: var(--amber-bg);
+  border-color: var(--amber-line);
+}
+
+#encoder-studio .es-callout.conflict {
+  background: var(--red-soft);
+  border-color: var(--red);
+}
+
+#encoder-studio .es-callout.info {
+  background: var(--info-bg);
+  border-color: var(--info-line);
+}
+
+#encoder-studio .es-callout p,
+#encoder-studio .es-callout li {
+  color: var(--ink);
+}
+
+#encoder-studio .es-list {
+  margin: 0;
+  padding-left: 18px;
+  display: grid;
+  gap: 4px;
+  font-size: 12px;
+  color: var(--ink);
+}
+
+#encoder-studio .es-stack {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+}
+
+#encoder-studio .es-table-wrap {
+  max-width: 100%;
+  overflow-x: auto;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+
+#encoder-studio table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12px;
+  text-align: left;
+  overflow-wrap: break-word;
+}
+
+#encoder-studio caption {
+  text-align: left;
+  font-weight: 650;
+  color: var(--ink);
+  padding: 7px 9px;
+  background: var(--panel);
+  border-bottom: 1px solid var(--line);
+}
+
+#encoder-studio th,
+#encoder-studio td {
+  padding: 6px 8px;
+  border-bottom: 1px solid var(--line);
+  color: var(--ink);
+  vertical-align: top;
+  overflow-wrap: break-word;
+}
+
+#encoder-studio thead th {
+  background: var(--panel);
+  font-weight: 650;
+  white-space: nowrap;
+}
+
+#encoder-studio details {
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 6px 10px;
+  background: var(--panel);
+}
+
+#encoder-studio summary {
+  cursor: pointer;
+  font-weight: 650;
+  color: var(--ink);
+  min-height: 32px;
+  display: flex;
+  align-items: center;
+}
+
+#encoder-studio .es-footer {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  padding-top: 8px;
+  border-top: 1px solid var(--line);
+}
+
+@media (max-width: 720px) {
+  #encoder-studio .es-grid,
+  #encoder-studio .es-checks {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  #encoder-studio .dialog-body :is(button, input, select) {
+    min-height: 44px;
+  }
+
+  #encoder-studio .es-footer button {
+    flex: 1 1 auto;
+  }
+}

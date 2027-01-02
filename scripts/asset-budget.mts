@@ -377,6 +377,11 @@ export async function checkAssetBudget(output: string): Promise<void> {
   const encoderProfilesBytes = (await stat(join(output, 'editor/encoder-profiles.mjs'))).size;
   const encoderPlacementBytes = (await stat(join(output, 'editor/encoder-placement.mjs'))).size;
   const harnessMatcherBytes = (await stat(join(output, 'editor/harness-matcher.mjs'))).size;
+  const harnessReconcileBytes = (await stat(join(output, 'editor/harness-reconcile.mjs'))).size;
+  const encoderTraceBytes = (await stat(join(output, 'editor/encoder-trace.mjs'))).size;
+  const encoderStudioBytes =
+    (await stat(join(output, 'editor/encoder-studio.mjs'))).size +
+    (await stat(join(output, 'encoder-studio.css'))).size;
   const clearanceDialog = (await stat(join(output, 'editor/clearance-dialog.mjs'))).size;
   const svgModel = (await stat(join(output, 'svg-model.mjs'))).size;
   const archive = (await stat(join(output, 'editor/archive.mjs'))).size;
@@ -843,6 +848,12 @@ export async function checkAssetBudget(output: string): Promise<void> {
         encoderPlacementLimit: 24 * 1024,
         harnessMatcherBytes,
         harnessMatcherLimit: 32 * 1024,
+        harnessReconcileBytes,
+        harnessReconcileLimit: 28 * 1024,
+        encoderTraceBytes,
+        encoderTraceLimit: 20 * 1024,
+        encoderStudioBytes,
+        encoderStudioLimit: 44 * 1024,
       },
     }),
   );
@@ -1016,5 +1027,17 @@ export async function checkAssetBudget(output: string): Promise<void> {
   assert.ok(
     harnessMatcherBytes <= 32 * 1024,
     'Lazy harness and adapter compatibility engine exceeds 32 KiB',
+  );
+  assert.ok(
+    harnessReconcileBytes <= 28 * 1024,
+    'Lazy catalog harness reconciliation exceeds 28 KiB',
+  );
+  assert.ok(
+    encoderTraceBytes <= 20 * 1024,
+    'Lazy removable module wiring trace and swap verification exceed 20 KiB',
+  );
+  assert.ok(
+    encoderStudioBytes <= 44 * 1024,
+    'Lazy Encoder & Harness Studio modal and styles exceed 44 KiB',
   );
 }
