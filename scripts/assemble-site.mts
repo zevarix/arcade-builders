@@ -624,6 +624,9 @@ export async function assembleSite(output: string): Promise<void> {
     'harness-reconcile.mjs',
     'encoder-trace.mjs',
     'encoder-studio.mjs',
+    'procurement-model.mjs',
+    'procurement-demand.mjs',
+    'procurement-baskets.mjs',
   ]) {
     await copyModule(
       'editor',
@@ -631,7 +634,7 @@ export async function assembleSite(output: string): Promise<void> {
       module === 'caster-set.mjs' ||
         module === 'print-model.mjs' ||
         module.startsWith('accessory-') ||
-        /^(?:first|controller|assembly|auto|outline|ready|qualification|machining|build|series|woodworking|electronics|structure|construction|corner|dock|exploded|cabinet-controls|library|art|artwork|wire|blank|sample|equipment|display-stand|cabinet-board|cabinet-inspection|pocket|panel-pocket|trim|form|motion|station|sheet|legend|heritage|pcb|modular|trial|enclosure|panel-image|panel-pattern|plan|hardware|retainer|recess|panel-section|reference-fit|inspection|deck|dxf|catalog|fightstick|encoder|harness)-/.test(
+        /^(?:first|controller|assembly|auto|outline|ready|qualification|machining|build|series|woodworking|electronics|structure|construction|corner|dock|exploded|cabinet-controls|library|art|artwork|wire|blank|sample|equipment|display-stand|cabinet-board|cabinet-inspection|pocket|panel-pocket|trim|form|motion|station|sheet|legend|heritage|pcb|modular|trial|enclosure|panel-image|panel-pattern|plan|hardware|retainer|recess|panel-section|reference-fit|inspection|deck|dxf|catalog|fightstick|encoder|harness|procurement)-/.test(
           module,
         ) ||
         module === 'pocket-tool.mjs' ||
@@ -671,7 +674,7 @@ export async function assembleSite(output: string): Promise<void> {
         // Compress studio controls, the lazy galleries, workshop tools and shared geometry.
         compress:
           compactStudio ||
-          /^(?:first|controller|assembly|auto|outline|ready|qualification|machining|trial|modular|build|series|woodworking|electronics|accessory|caster|trim|structure|construction|corner|dock|exploded|form|station|sheet|motion|legend|wire|cost|art|artwork|blank|sample|cabinet|equipment|display-stand|pcb|retainer|pocket|panel-pocket|recess|heritage|hardware|supplier|american|brook|catalog|fightstick|encoder|harness)-/.test(
+          /^(?:first|controller|assembly|auto|outline|ready|qualification|machining|trial|modular|build|series|woodworking|electronics|accessory|caster|trim|structure|construction|corner|dock|exploded|form|station|sheet|motion|legend|wire|cost|art|artwork|blank|sample|cabinet|equipment|display-stand|pcb|retainer|pocket|panel-pocket|recess|heritage|hardware|supplier|american|brook|catalog|fightstick|encoder|harness|procurement)-/.test(
             module,
           )
             ? { passes: 2 }
@@ -684,7 +687,7 @@ export async function assembleSite(output: string): Promise<void> {
           module === 'caster-set.mjs' ||
           module === 'print-model.mjs' ||
           module.startsWith('accessory-') ||
-          /^(?:first|controller|assembly|auto|outline|ready|qualification|machining|build|series|woodworking|electronics|structure|construction|corner|dock|exploded|cabinet-controls|library|art|artwork|wire|blank|sample|equipment|display-stand|cabinet-board|cabinet-inspection|pocket|panel-pocket|trim|form|motion|station|sheet|legend|heritage|pcb|modular|trial|enclosure|panel-image|panel-pattern|plan|hardware|retainer|recess|panel-section|reference-fit|inspection|deck|dxf|catalog|fightstick|encoder|harness)-/.test(
+          /^(?:first|controller|assembly|auto|outline|ready|qualification|machining|build|series|woodworking|electronics|structure|construction|corner|dock|exploded|cabinet-controls|library|art|artwork|wire|blank|sample|equipment|display-stand|cabinet-board|cabinet-inspection|pocket|panel-pocket|trim|form|motion|station|sheet|legend|heritage|pcb|modular|trial|enclosure|panel-image|panel-pattern|plan|hardware|retainer|recess|panel-section|reference-fit|inspection|deck|dxf|catalog|fightstick|encoder|harness|procurement)-/.test(
             module,
           ) ||
           module.startsWith('cabinet-') ||
