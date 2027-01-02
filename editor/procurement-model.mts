@@ -596,6 +596,17 @@ export function validateProcurementOrder(raw: unknown): ProcurementOrder {
   const variantId = optNullText(r, 'variantId', 128, lbl);
   const quoteId = optNullText(r, 'quoteId', 256, lbl);
   const packsOrdered = readInt(r.get('packsOrdered'), 1, MAX_PACKS, `${lbl}.packsOrdered`);
+  const packsReceived = readInt(r.get('packsReceived'), 0, packsOrdered, `${lbl}.packsReceived`);
+  const status = readEnum(r.get('status'), ORDER_STATUSES, `${lbl}.status`);
+  if (
+    ((status === 'planned' || status === 'ordered') && packsReceived !== 0) ||
+    (status === 'partial' && (packsReceived === 0 || packsReceived === packsOrdered)) ||
+    (status === 'received' && packsReceived === 0)
+  ) {
+    throw new Error(
+      `Invalid ${lbl}: status "${status}" is inconsistent with packsReceived=${packsReceived} of ${packsOrdered}.`,
+    );
+  }
   const receivedOn = optNullDate(r, 'receivedOn', lbl);
 
   return {
@@ -609,7 +620,7 @@ export function validateProcurementOrder(raw: unknown): ProcurementOrder {
     unit: textField(r, 'unit', 32, lbl),
     packQty: readFinite(r.get('packQty'), 0, MAX_QTY, `${lbl}.packQty`, true),
     packsOrdered,
-    packsReceived: readInt(r.get('packsReceived'), 0, packsOrdered, `${lbl}.packsReceived`),
+    packsReceived,
     packPriceAtOrder: readNullNum(
       r.get('packPriceAtOrder'),
       0,
@@ -617,7 +628,7 @@ export function validateProcurementOrder(raw: unknown): ProcurementOrder {
       `${lbl}.packPriceAtOrder`,
     ),
     currency: readCurrency(r.get('currency'), `${lbl}.currency`),
-    status: readEnum(r.get('status'), ORDER_STATUSES, `${lbl}.status`),
+    status,
     orderedOn: readIsoDate(r.get('orderedOn'), `${lbl}.orderedOn`, true),
     ...(receivedOn !== undefined ? { receivedOn } : {}),
     orderRef: textField(r, 'orderRef', 128, lbl, true),
@@ -932,6 +943,8 @@ export function compareQuotesForRequirement(
   requirement: QuoteRequirementTarget,
   options?: QuoteCompareOptions,
 ): readonly QuoteAssessment[] {
+  const asOfDate =
+    options?.asOfDate != null ? readIsoDate(options.asOfDate, 'asOfDate', false) : null;
   const suppliersById = new Map<string, SupplierTerms>();
   for (const supplier of options?.suppliers ?? []) {
     suppliersById.set(supplier.supplierId, supplier);
@@ -943,7 +956,7 @@ export function compareQuotesForRequirement(
     pairs.push({
       quote,
       assessment: assessQuoteForRequirement(quote, requirement, {
-        asOfDate: options?.asOfDate,
+        asOfDate,
         supplierTerms: suppliersById.get(quote.supplierId),
       }),
     });
@@ -961,12 +974,12 @@ export function compareQuotesForRequirement(
       const curCmp = compareLex(a.quote.currency, b.quote.currency);
       if (curCmp !== 0) return curCmp;
 
-      const aUnit = (a.quote.packPrice ?? Infinity) / a.quote.packQty;
-      const bUnit = (b.quote.packPrice ?? Infinity) / b.quote.packQty;
+      const aPack = a.assessment.effectivePackPrice(1) ?? Infinity;
+      const bPack = b.assessment.effectivePackPrice(1) ?? Infinity;
+      const aUnit = aPack / a.quote.packQty;
+      const bUnit = bPack / b.quote.packQty;
       if (aUnit !== bUnit) return aUnit - bUnit;
 
-      const aPack = a.quote.packPrice ?? Infinity;
-      const bPack = b.quote.packPrice ?? Infinity;
       if (aPack !== bPack) return aPack - bPack;
 
       if (a.quote.packQty !== b.quote.packQty) return a.quote.packQty - b.quote.packQty;
@@ -1096,21 +1109,41 @@ export function addCatalogQuoteNonDestructively(
   const matchIndex = state.quotes.findIndex(
     (existing) =>
       existing.sourceKind === 'catalog-reference' &&
+      existing.requirementId === validQuote.requirementId &&
       (existing.id === validQuote.id ||
         (validQuote.catalogOfferId != null &&
-          existing.catalogOfferId === validQuote.catalogOfferId &&
-          existing.requirementId === validQuote.requirementId)),
+          existing.catalogOfferId === validQuote.catalogOfferId)),
   );
 
   if (matchIndex >= 0) {
     const existing = state.quotes[matchIndex];
     if (!existing) throw new Error('Matching catalog quote disappeared during update.');
+    const priceBreaks = existing.priceBreaks ?? validQuote.priceBreaks;
+    const minOrderPacks = existing.minOrderPacks ?? validQuote.minOrderPacks;
+    const maxAvailablePacks = existing.maxAvailablePacks ?? validQuote.maxAvailablePacks;
+    const validUntil = existing.validUntil ?? validQuote.validUntil;
+    const hasBuilderTerms =
+      existing.packPrice !== null ||
+      existing.currency !== '' ||
+      (existing.priceBreaks?.length ?? 0) > 0 ||
+      existing.minOrderPacks != null ||
+      existing.maxAvailablePacks != null ||
+      existing.validUntil != null;
     const merged = validateProcurementQuote({
       ...validQuote,
       id: existing.id,
       excluded: existing.excluded || validQuote.excluded,
+      currency: existing.currency || validQuote.currency,
       packPrice: existing.packPrice ?? validQuote.packPrice,
-      currency: existing.packPrice !== null ? existing.currency : validQuote.currency,
+      ...(priceBreaks !== undefined ? { priceBreaks } : {}),
+      ...(minOrderPacks !== undefined ? { minOrderPacks } : {}),
+      ...(maxAvailablePacks !== undefined ? { maxAvailablePacks } : {}),
+      quoteDate:
+        existing.packPrice !== null || (existing.quoteDate !== '' && hasBuilderTerms)
+          ? existing.quoteDate
+          : validQuote.quoteDate,
+      ...(validUntil !== undefined ? { validUntil } : {}),
+      notes: existing.notes || validQuote.notes,
     });
     const quotes = state.quotes.map((q, idx) => (idx === matchIndex ? merged : q));
     return validateProcurementState({ ...state, quotes });

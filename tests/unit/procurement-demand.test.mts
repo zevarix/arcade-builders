@@ -1490,3 +1490,175 @@ void test('handles multi-order mixed currencies, price breaks, quote warnings, s
   );
   assert.ok(controllerOnly.reviewHolds.some((h) => h.includes('ord-rx-scope')));
 });
+
+void test('grouped demand with mixed pack sizes and line oversupply keeps pooled arithmetic consistent', () => {
+  const project = fromController(defaultDesign());
+  const rev = costRevision(project);
+  let budget = emptyBudget();
+  budget = addItem(
+    budget,
+    {
+      id: 'custom-btn1',
+      name: 'Player 1 buttons',
+      category: 'controls',
+      unit: 'each',
+      quantity: 4,
+      source: 'Player 1',
+    },
+    rev,
+    { owned: 6, pack: 4, price: 12 },
+  );
+  budget = addItem(
+    budget,
+    {
+      id: 'custom-btn2',
+      name: 'Player 2 buttons',
+      category: 'controls',
+      unit: 'each',
+      quantity: 4,
+      source: 'Player 2',
+    },
+    rev,
+    { owned: 0, pack: 5, price: 14 },
+  );
+  project.budget = budget;
+
+  const qBtn1 = makeQuote({
+    id: 'q-mixed-btn1',
+    requirementId: 'custom-btn1',
+    variantId: 'sanwa-obsf-30',
+    sku: 'OBSF-30-MIX',
+    unit: 'each',
+    packQty: 4,
+    packPrice: 12,
+  });
+  const qBtn2 = makeQuote({
+    id: 'q-mixed-btn2',
+    requirementId: 'custom-btn2',
+    variantId: 'sanwa-obsf-30',
+    sku: 'OBSF-30-MIX',
+    unit: 'each',
+    packQty: 5,
+    packPrice: 14,
+  });
+
+  let state: ProcurementState = validateProcurementState({
+    ...emptyProcurementState(),
+    quotes: [qBtn1, qBtn2],
+  });
+  state = selectQuoteForRequirement(state, 'custom-btn1', qBtn1.id);
+  state = selectQuoteForRequirement(state, 'custom-btn2', qBtn2.id);
+
+  const report = deriveProcurementDemand(project, state);
+  const btn1 = lineOf(report, 'custom-btn1');
+  const btn2 = lineOf(report, 'custom-btn2');
+  assert.equal(btn1.remainingToBuyUnits, 0);
+  assert.equal(btn1.oversupplyUnits, 2);
+  assert.equal(btn1.packsToBuy, 0);
+  assert.equal(btn2.remainingToBuyUnits, 4);
+  assert.equal(btn2.packsToBuy, 1);
+  assert.equal(btn2.unitsToBuy, 5);
+  assert.equal(btn2.surplusUnits, 1);
+
+  const mixedGroup = required(
+    report.grouped.find((g) => g.variantId === 'sanwa-obsf-30' && g.sku === 'OBSF-30-MIX'),
+  );
+  assert.deepEqual(mixedGroup.requirementIds, ['custom-btn1', 'custom-btn2']);
+  assert.equal(mixedGroup.grossNeeded, 8);
+  assert.equal(mixedGroup.onHand, 6);
+  assert.equal(mixedGroup.remainingToBuyUnits, 2);
+  assert.equal(mixedGroup.oversupplyUnits, 0);
+  assert.equal(mixedGroup.selectedPackQty, null);
+  assert.equal(mixedGroup.packsToBuy, null);
+  assert.equal(mixedGroup.unitsToBuy, null);
+  assert.equal(mixedGroup.surplusUnits, null);
+  assert.ok(mixedGroup.unknownReasons.some((r) => r.includes('mixed pack sizes')));
+
+  for (const group of report.grouped) {
+    if (group.unitsToBuy !== null && group.remainingToBuyUnits !== null) {
+      assert.equal(
+        Number((group.unitsToBuy - group.remainingToBuyUnits).toPrecision(12)),
+        group.surplusUnits,
+      );
+    }
+  }
+
+  // When pooled oversupply covers all grouped lines, mixed pack sizes require 0 packs cleanly.
+  const coveredProject = structuredClone(project);
+  const est = estimate(
+    required(coveredProject.budget),
+    costItems(coveredProject, 'controller'),
+    rev,
+  );
+  coveredProject.budget = updateLine(
+    required(coveredProject.budget),
+    required(est.lines.find((l) => l.id === 'custom-btn1')),
+    { owned: 10 },
+  );
+  const coveredReport = deriveProcurementDemand(coveredProject, state);
+  const coveredGroup = required(
+    coveredReport.grouped.find((g) => g.variantId === 'sanwa-obsf-30' && g.sku === 'OBSF-30-MIX'),
+  );
+  assert.equal(coveredGroup.grossNeeded, 8);
+  assert.equal(coveredGroup.onHand, 10);
+  assert.equal(coveredGroup.remainingToBuyUnits, 0);
+  assert.equal(coveredGroup.oversupplyUnits, 2);
+  assert.equal(coveredGroup.selectedPackQty, null);
+  assert.equal(coveredGroup.packsToBuy, 0);
+  assert.equal(coveredGroup.unitsToBuy, 0);
+  assert.equal(coveredGroup.surplusUnits, 0);
+  assert.deepEqual(coveredGroup.unknownReasons, []);
+});
+
+void test('cancelOrder refuses cancelling any order where packsReceived >= packsOrdered regardless of status', () => {
+  const ordered = recordOrder(emptyProcurementState(), {
+    id: 'ord-full-check',
+    requirementId: 'control:button',
+    supplierId: 'shop-a',
+    supplierName: 'Shop A',
+    unit: 'each',
+    packQty: 4,
+    packsOrdered: 2,
+    packPriceAtOrder: 12,
+    currency: 'USD',
+  });
+  const fullyReceived = recordOrderReceipt(ordered, 'ord-full-check', 2, '2027-01-08');
+  assert.throws(
+    () => cancelOrder(fullyReceived, 'ord-full-check', 'Attempt cancel after full receipt'),
+    /already been fully received/,
+  );
+
+  // Even if an order with packsReceived >= packsOrdered carries a non-'received' status,
+  // cancelOrder must refuse cancellation.
+  const fullOrder = required(fullyReceived.orders[0]);
+  const cancelledFullState: ProcurementState = {
+    ...fullyReceived,
+    orders: [{ ...fullOrder, status: 'cancelled' }],
+  };
+  assert.throws(
+    () => cancelOrder(cancelledFullState, 'ord-full-check', 'Duplicate cancel on full receipt'),
+    /already been fully received/,
+  );
+
+  const partialFullState: ProcurementState = {
+    ...fullyReceived,
+    orders: [{ ...fullOrder, status: 'partial' }],
+  };
+  assert.throws(() => cancelOrder(partialFullState, 'ord-full-check'));
+
+  const orderedFullState: ProcurementState = {
+    ...fullyReceived,
+    orders: [{ ...fullOrder, status: 'ordered' }],
+  };
+  assert.throws(() => cancelOrder(orderedFullState, 'ord-full-check'));
+
+  // A short-shipped received order (packsReceived < packsOrdered) can still be cancelled
+  // to release the unreceived pack while preserving the received pack.
+  const shortShippedState: ProcurementState = validateProcurementState({
+    ...fullyReceived,
+    orders: [{ ...fullOrder, packsReceived: 1, status: 'received' }],
+  });
+  const cancelledShort = cancelOrder(shortShippedState, 'ord-full-check', 'Short-shipped closed');
+  assert.equal(required(cancelledShort.orders[0]).status, 'cancelled');
+  assert.equal(required(cancelledShort.orders[0]).packsReceived, 1);
+});

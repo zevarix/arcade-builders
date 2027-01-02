@@ -976,3 +976,293 @@ void test('handles boundary transitions, catalog status mappings, and invalid he
     summarizeCurrencyTotals([{ currency: 'USD', amount: Number.POSITIVE_INFINITY }]),
   );
 });
+
+void test('preserves builder-entered terms and notes on catalog refresh and guards cross-requirement ID collisions', () => {
+  // 1. Same catalog quote ID on a different requirement MUST NOT clobber the existing requirement's quote.
+  const reqAQuote = makeQuote({
+    id: 'cat:shared-offer',
+    requirementId: 'control:button:p1',
+    catalogOfferId: 'fa-sanwa-obsf-30',
+    sourceKind: 'catalog-reference',
+    packPrice: 3.25,
+    currency: 'USD',
+    notes: 'P1 verified quote',
+  });
+  const reqBIncoming = makeQuote({
+    id: 'cat:shared-offer',
+    requirementId: 'control:button:p2',
+    catalogOfferId: 'fa-sanwa-obsf-30',
+    sourceKind: 'catalog-reference',
+    packPrice: null,
+    currency: '',
+    notes: 'Fresh P2 catalog reference',
+  });
+  const crossReqState = addCatalogQuoteNonDestructively(
+    validateProcurementState({ ...emptyProcurementState(), quotes: [reqAQuote] }),
+    reqBIncoming,
+  );
+  assert.equal(crossReqState.quotes.length, 2);
+  const keptReqA = required(
+    crossReqState.quotes.find((q) => q.requirementId === 'control:button:p1'),
+  );
+  const addedReqB = required(
+    crossReqState.quotes.find((q) => q.requirementId === 'control:button:p2'),
+  );
+  assert.equal(keptReqA.id, 'cat:shared-offer');
+  assert.equal(keptReqA.packPrice, 3.25);
+  assert.equal(keptReqA.currency, 'USD');
+  assert.equal(keptReqA.notes, 'P1 verified quote');
+  assert.equal(addedReqB.id, 'cat:shared-offer-2');
+  assert.equal(addedReqB.packPrice, null);
+
+  // 2. Refreshing a matching catalog-reference quote preserves ALL builder-entered terms and notes.
+  const builderEditedCatalogQuote = makeQuote({
+    id: 'cat:fa-gen5:abc12345',
+    requirementId: 'pcb:controller:gen5',
+    catalogOfferId: 'fa-brook-gen5-full',
+    sourceKind: 'catalog-reference',
+    currency: 'EUR',
+    packPrice: 69.5,
+    priceBreaks: [
+      { minPacks: 2, packPrice: 66.0 },
+      { minPacks: 5, packPrice: 62.0 },
+    ],
+    minOrderPacks: 2,
+    maxAvailablePacks: 8,
+    quoteDate: '2026-12-20',
+    validUntil: '2027-06-30',
+    availability: 'in-stock',
+    notes: 'Negotiated club discount with seller rep.',
+  });
+  const refreshedCatalogQuote = makeQuote({
+    id: 'cat:fa-gen5:new-id',
+    requirementId: 'pcb:controller:gen5',
+    catalogOfferId: 'fa-brook-gen5-full',
+    sourceKind: 'catalog-reference',
+    label: 'Brook Gen-5 Fighting Board (Updated Listing)',
+    currency: 'USD',
+    packPrice: 79.95,
+    priceBreaks: [{ minPacks: 10, packPrice: 75.0 }],
+    minOrderPacks: 1,
+    maxAvailablePacks: 25,
+    quoteDate: '2027-01-12',
+    validUntil: '2027-09-01',
+    availability: 'backorder',
+    availabilityNote: 'Catalog listing on backorder.',
+    notes: 'Updated public catalog note.',
+  });
+  const refreshedState = addCatalogQuoteNonDestructively(
+    validateProcurementState({ ...emptyProcurementState(), quotes: [builderEditedCatalogQuote] }),
+    refreshedCatalogQuote,
+  );
+  assert.equal(refreshedState.quotes.length, 1);
+  const merged = required(refreshedState.quotes[0]);
+  assert.equal(merged.id, 'cat:fa-gen5:abc12345');
+  assert.equal(merged.currency, 'EUR');
+  assert.equal(merged.packPrice, 69.5);
+  assert.deepEqual(merged.priceBreaks, [
+    { minPacks: 2, packPrice: 66.0 },
+    { minPacks: 5, packPrice: 62.0 },
+  ]);
+  assert.equal(merged.minOrderPacks, 2);
+  assert.equal(merged.maxAvailablePacks, 8);
+  assert.equal(merged.quoteDate, '2026-12-20');
+  assert.equal(merged.validUntil, '2027-06-30');
+  assert.equal(merged.notes, 'Negotiated club discount with seller rep.');
+  assert.equal(merged.label, 'Brook Gen-5 Fighting Board (Updated Listing)');
+  assert.equal(merged.availability, 'backorder');
+
+  // 3. Confirmed-zero packPrice & zero maxAvailablePacks stay preserved, and partial builder terms keep currency/quoteDate while empty notes fall back to catalog notes.
+  const confirmedZeroCatalog = makeQuote({
+    id: 'cat:zero-case',
+    requirementId: 'pcb:controller:gen5',
+    catalogOfferId: 'fa-zero-offer',
+    sourceKind: 'catalog-reference',
+    currency: 'USD',
+    packPrice: 0,
+    maxAvailablePacks: 0,
+    quoteDate: '2026-12-18',
+    notes: '',
+  });
+  const zeroRefresh = addCatalogQuoteNonDestructively(
+    validateProcurementState({ ...emptyProcurementState(), quotes: [confirmedZeroCatalog] }),
+    makeQuote({
+      id: 'cat:zero-case',
+      requirementId: 'pcb:controller:gen5',
+      catalogOfferId: 'fa-zero-offer',
+      sourceKind: 'catalog-reference',
+      currency: '',
+      packPrice: null,
+      maxAvailablePacks: 10,
+      quoteDate: '2027-01-12',
+      notes: 'Fallback catalog note.',
+    }),
+  );
+  const zeroMerged = required(zeroRefresh.quotes[0]);
+  assert.equal(zeroMerged.packPrice, 0);
+  assert.equal(zeroMerged.maxAvailablePacks, 0);
+  assert.equal(zeroMerged.currency, 'USD');
+  assert.equal(zeroMerged.quoteDate, '2026-12-18');
+  assert.equal(zeroMerged.notes, 'Fallback catalog note.');
+
+  const termsWithoutPrice = makeQuote({
+    id: 'cat:terms-only',
+    requirementId: 'pcb:controller:gen5',
+    catalogOfferId: 'fa-terms-only',
+    sourceKind: 'catalog-reference',
+    currency: 'GBP',
+    packPrice: null,
+    minOrderPacks: 3,
+    quoteDate: '2026-12-22',
+    validUntil: null,
+    notes: '',
+  });
+  const termsRefresh = addCatalogQuoteNonDestructively(
+    validateProcurementState({ ...emptyProcurementState(), quotes: [termsWithoutPrice] }),
+    makeQuote({
+      id: 'cat:terms-only',
+      requirementId: 'pcb:controller:gen5',
+      catalogOfferId: 'fa-terms-only',
+      sourceKind: 'catalog-reference',
+      currency: '',
+      packPrice: null,
+      minOrderPacks: null,
+      quoteDate: '2027-01-12',
+      validUntil: '2027-03-01',
+      notes: 'Catalog fallback note.',
+    }),
+  );
+  const termsMerged = required(termsRefresh.quotes[0]);
+  assert.equal(termsMerged.currency, 'GBP');
+  assert.equal(termsMerged.minOrderPacks, 3);
+  assert.equal(termsMerged.quoteDate, '2026-12-22');
+  assert.equal(termsMerged.validUntil, '2027-03-01');
+  assert.equal(termsMerged.notes, 'Catalog fallback note.');
+});
+
+void test('validates options.asOfDate eagerly in compareQuotesForRequirement and assessQuoteForRequirement', () => {
+  const req = { requirementId: 'pcb:controller:gen5', unit: 'each' };
+  const otherReqQuote = makeQuote({ requirementId: 'control:button' });
+
+  // Empty quote list still rejects invalid calendar dates fail-closed.
+  assert.throws(() => compareQuotesForRequirement([], req, { asOfDate: '2026-02-30' }));
+  assert.throws(() => compareQuotesForRequirement([], req, { asOfDate: '' }));
+  // Quote list with zero matching requirementId quotes still rejects invalid asOfDate.
+  assert.throws(() =>
+    compareQuotesForRequirement([otherReqQuote], req, { asOfDate: '2026-02-30' }),
+  );
+  // assessQuoteForRequirement rejects invalid asOfDate eagerly even on mismatched requirement.
+  assert.throws(() => assessQuoteForRequirement(otherReqQuote, req, { asOfDate: '2026-02-30' }));
+  // Valid asOfDate with empty quote list returns [].
+  assert.deepEqual(compareQuotesForRequirement([], req, { asOfDate: '2027-01-15' }), []);
+});
+
+void test('enforces order status vs packsReceived invariants while allowing partial-cancelled and short-ship received orders', () => {
+  // Contradictory combinations must be rejected fail-closed.
+  for (const invalid of [
+    { status: 'planned', packsOrdered: 2, packsReceived: 1 },
+    { status: 'planned', packsOrdered: 2, packsReceived: 2 },
+    { status: 'ordered', packsOrdered: 2, packsReceived: 1 },
+    { status: 'ordered', packsOrdered: 2, packsReceived: 2 },
+    { status: 'partial', packsOrdered: 2, packsReceived: 0 },
+    { status: 'partial', packsOrdered: 2, packsReceived: 2 },
+    { status: 'partial', packsOrdered: 1, packsReceived: 0 },
+    { status: 'partial', packsOrdered: 1, packsReceived: 1 },
+    { status: 'received', packsOrdered: 2, packsReceived: 0 },
+    { status: 'received', packsOrdered: 1, packsReceived: 0 },
+  ] as const) {
+    assert.throws(
+      () => makeOrder(invalid),
+      `expected reject for status=${invalid.status} packsReceived=${invalid.packsReceived}/${invalid.packsOrdered}`,
+    );
+  }
+
+  // Valid combinations including short-ship received and partial-cancelled orders must succeed.
+  for (const valid of [
+    { status: 'planned', packsOrdered: 2, packsReceived: 0 },
+    { status: 'ordered', packsOrdered: 2, packsReceived: 0 },
+    { status: 'partial', packsOrdered: 3, packsReceived: 1 },
+    { status: 'partial', packsOrdered: 3, packsReceived: 2 },
+    { status: 'received', packsOrdered: 2, packsReceived: 2 },
+    { status: 'received', packsOrdered: 2, packsReceived: 1 },
+    { status: 'cancelled', packsOrdered: 2, packsReceived: 0 },
+    { status: 'cancelled', packsOrdered: 2, packsReceived: 1 },
+    { status: 'cancelled', packsOrdered: 2, packsReceived: 2 },
+  ] as const) {
+    const order = makeOrder(valid);
+    assert.equal(order.status, valid.status);
+    assert.equal(order.packsReceived, valid.packsReceived);
+  }
+});
+
+void test('ranks eligible quotes by effectivePackPrice(1) when a minPacks: 1 price break applies', () => {
+  const req = { requirementId: 'control:button', unit: 'each', variantId: 'sanwa-obsf-30' };
+  const terms = [makeSupplier()];
+
+  // Single-pack quote with higher base price but cheaper minPacks: 1 tier break wins.
+  const tierDiscountQuote = makeQuote({
+    id: 'q-tier-at-one',
+    requirementId: 'control:button',
+    variantId: 'sanwa-obsf-30',
+    packQty: 1,
+    packPrice: 15.0,
+    priceBreaks: [{ minPacks: 1, packPrice: 9.0 }],
+  });
+  const flatQuote = makeQuote({
+    id: 'q-flat-price',
+    requirementId: 'control:button',
+    variantId: 'sanwa-obsf-30',
+    packQty: 1,
+    packPrice: 12.0,
+  });
+  const singleRanked = compareQuotesForRequirement([flatQuote, tierDiscountQuote], req, {
+    asOfDate: '2027-01-15',
+    suppliers: terms,
+  });
+  assert.deepEqual(
+    singleRanked.map((a) => a.quoteId),
+    ['q-tier-at-one', 'q-flat-price'],
+  );
+  assert.equal(required(singleRanked[0]).effectivePackPrice(1), 9.0);
+
+  // Multi-unit pack with minPacks: 1 tier break ranks by effective unit price and effective pack tie-breaker.
+  const fourPackTiered = makeQuote({
+    id: 'q-4pk-tiered',
+    requirementId: 'control:button',
+    variantId: 'sanwa-obsf-30',
+    packQty: 4,
+    packPrice: 20.0,
+    priceBreaks: [{ minPacks: 1, packPrice: 10.0 }], // effective unit = 2.5
+  });
+  const twoPackFlat = makeQuote({
+    id: 'q-2pk-flat',
+    requirementId: 'control:button',
+    variantId: 'sanwa-obsf-30',
+    packQty: 2,
+    packPrice: 6.0, // effective unit = 3.0
+  });
+  const twoPackTierTie = makeQuote({
+    id: 'q-2pk-tier-tie',
+    requirementId: 'control:button',
+    variantId: 'sanwa-obsf-30',
+    packQty: 2,
+    packPrice: 18.0,
+    priceBreaks: [{ minPacks: 1, packPrice: 6.0 }], // effective unit = 3.0, effective pack = 6.0
+  });
+  const fourPackFlatTie = makeQuote({
+    id: 'q-4pk-flat-tie',
+    requirementId: 'control:button',
+    variantId: 'sanwa-obsf-30',
+    packQty: 4,
+    packPrice: 12.0, // effective unit = 3.0, effective pack = 12.0
+  });
+  const multiRanked = compareQuotesForRequirement(
+    [fourPackFlatTie, twoPackFlat, twoPackTierTie, fourPackTiered],
+    req,
+    { asOfDate: '2027-01-15', suppliers: terms },
+  );
+  assert.deepEqual(
+    multiRanked.map((a) => a.quoteId),
+    ['q-4pk-tiered', 'q-2pk-flat', 'q-2pk-tier-tie', 'q-4pk-flat-tie'],
+  );
+});

@@ -1768,3 +1768,632 @@ void test('representative combined two-stick build and four-player project stay 
   assert.match(p4Bounded.searchMetadata.disclosure, /Bounded search stopped/);
   assert.match(p4Bounded.searchMetadata.disclosure, /not guaranteed to be a global optimum/);
 });
+
+void test('never ranks or subtracts cross-currency complete baskets or fabricates cross-currency savings', () => {
+  // Repro 1A: USD 100 consolidated vs GBP 80 consolidated -> no global winner, clear disclosure.
+  const singleLine = [
+    makeDemandLine({ requirementId: 'r1', variantId: null, remainingToBuyUnits: 1 }),
+  ];
+  const usGbSuppliers = [
+    makeSupplier({ supplierId: 'sup-us', supplierName: 'US Shop', currency: 'USD', shipping: 10 }),
+    makeSupplier({ supplierId: 'sup-gb', supplierName: 'UK Shop', currency: 'GBP', shipping: 5 }),
+  ];
+  const usGbQuotes = [
+    makeQuote({
+      id: 'q-us',
+      requirementId: 'r1',
+      variantId: null,
+      supplierId: 'sup-us',
+      supplierName: 'US Shop',
+      currency: 'USD',
+      packPrice: 90,
+    }),
+    makeQuote({
+      id: 'q-gb',
+      requirementId: 'r1',
+      variantId: null,
+      supplierId: 'sup-gb',
+      supplierName: 'UK Shop',
+      currency: 'GBP',
+      packPrice: 75,
+    }),
+  ];
+
+  for (const objective of ['lowest-cost', 'fewest-suppliers'] as const) {
+    const forward = compareProcurementBaskets(
+      singleLine,
+      makeState({ suppliers: usGbSuppliers, quotes: usGbQuotes }),
+      { objective },
+    );
+    const reversed = compareProcurementBaskets(
+      singleLine,
+      makeState({
+        suppliers: [...usGbSuppliers].reverse(),
+        quotes: [...usGbQuotes].reverse(),
+      }),
+      { objective },
+    );
+    assert.deepEqual(forward, reversed);
+    assert.equal(forward.completeBaskets.length, 2);
+    assert.deepEqual(
+      forward.completeBaskets.map((b) => [b.currency, b.deliveredTotal]),
+      [
+        ['GBP', 80],
+        ['USD', 100],
+      ],
+    );
+    assert.equal(forward.recommended, null);
+    assert.equal(forward.bestConsolidated, null);
+    assert.equal(forward.bestSplit, null);
+    assert.equal(forward.isTie, false);
+    assert.deepEqual(forward.tiedAlternatives, []);
+    assert.match(forward.recommendationReason, /multiple currencies \(GBP, USD\)/i);
+    assert.match(forward.recommendationReason, /never converts currencies/i);
+  }
+
+  // Repro 1B: EUR 95 consolidated vs USD 110 split -> no fabricated EUR 15.00 savings claim.
+  const twoLines = [
+    makeDemandLine({ requirementId: 'r1', variantId: null, remainingToBuyUnits: 1 }),
+    makeDemandLine({ requirementId: 'r2', variantId: null, remainingToBuyUnits: 1 }),
+  ];
+  const eurVsUsdState = makeState({
+    suppliers: [
+      makeSupplier({ supplierId: 'sup-eu', supplierName: 'EU One', currency: 'EUR', shipping: 5 }),
+      makeSupplier({
+        supplierId: 'sup-us1',
+        supplierName: 'US One',
+        currency: 'USD',
+        shipping: 5,
+      }),
+      makeSupplier({
+        supplierId: 'sup-us2',
+        supplierName: 'US Two',
+        currency: 'USD',
+        shipping: 5,
+      }),
+    ],
+    quotes: [
+      makeQuote({
+        id: 'q-eu-1',
+        requirementId: 'r1',
+        variantId: null,
+        supplierId: 'sup-eu',
+        supplierName: 'EU One',
+        currency: 'EUR',
+        packPrice: 45,
+      }),
+      makeQuote({
+        id: 'q-eu-2',
+        requirementId: 'r2',
+        variantId: null,
+        supplierId: 'sup-eu',
+        supplierName: 'EU One',
+        currency: 'EUR',
+        packPrice: 45,
+      }),
+      makeQuote({
+        id: 'q-us-1',
+        requirementId: 'r1',
+        variantId: null,
+        supplierId: 'sup-us1',
+        supplierName: 'US One',
+        currency: 'USD',
+        packPrice: 50,
+      }),
+      makeQuote({
+        id: 'q-us-2',
+        requirementId: 'r2',
+        variantId: null,
+        supplierId: 'sup-us2',
+        supplierName: 'US Two',
+        currency: 'USD',
+        packPrice: 50,
+      }),
+    ],
+  });
+
+  for (const objective of ['lowest-cost', 'fewest-suppliers'] as const) {
+    const report = compareProcurementBaskets(twoLines, eurVsUsdState, { objective });
+    assert.equal(report.completeBaskets.length, 2);
+    assert.equal(report.recommended, null);
+    assert.equal(report.isTie, false);
+    assert.deepEqual(report.tiedAlternatives, []);
+    assert.equal(report.bestConsolidated?.currency, 'EUR');
+    assert.equal(report.bestConsolidated?.deliveredTotal, 95);
+    assert.equal(report.bestSplit?.currency, 'USD');
+    assert.equal(report.bestSplit?.deliveredTotal, 110);
+    assert.match(report.recommendationReason, /multiple currencies \(EUR, USD\)/i);
+    assert.doesNotMatch(report.recommendationReason, /15\.00|saves|more than/i);
+  }
+
+  // Partial baskets in different currencies also sort by currency instead of comparing raw numbers.
+  const partialCrossCurrency = compareProcurementBaskets(
+    singleLine,
+    makeState({
+      suppliers: [
+        makeSupplier({ supplierId: 'sup-us', currency: 'USD', shipping: null }),
+        makeSupplier({ supplierId: 'sup-eu', currency: 'EUR', shipping: null }),
+      ],
+      quotes: [
+        makeQuote({
+          id: 'q-us-low',
+          requirementId: 'r1',
+          variantId: null,
+          supplierId: 'sup-us',
+          currency: 'USD',
+          packPrice: 10,
+        }),
+        makeQuote({
+          id: 'q-eu-high',
+          requirementId: 'r1',
+          variantId: null,
+          supplierId: 'sup-eu',
+          currency: 'EUR',
+          packPrice: 90,
+        }),
+      ],
+    }),
+  );
+  assert.deepEqual(
+    partialCrossCurrency.partialBaskets.map((b) => b.currency),
+    ['EUR', 'USD'],
+  );
+});
+
+void test('multi-currency quotes and incomplete-terms quotes never shadow valid single-currency complete baskets', () => {
+  const twoLines = [
+    makeDemandLine({ requirementId: 'r1', variantId: null, remainingToBuyUnits: 1 }),
+    makeDemandLine({ requirementId: 'r2', variantId: null, remainingToBuyUnits: 1 }),
+  ];
+
+  // Repro 2A (consolidated): sup-a quotes r1 in both EUR 8 and USD 10, plus r2 in USD 10.
+  const consolidatedReport = compareProcurementBaskets(
+    twoLines,
+    makeState({
+      suppliers: [
+        makeSupplier({ supplierId: 'sup-a', supplierName: 'Shop A', currency: 'USD', shipping: 5 }),
+      ],
+      quotes: [
+        makeQuote({
+          id: 'qa-r1-eur',
+          requirementId: 'r1',
+          variantId: null,
+          supplierId: 'sup-a',
+          supplierName: 'Shop A',
+          currency: 'EUR',
+          packPrice: 8,
+        }),
+        makeQuote({
+          id: 'qa-r1-usd',
+          requirementId: 'r1',
+          variantId: null,
+          supplierId: 'sup-a',
+          supplierName: 'Shop A',
+          currency: 'USD',
+          packPrice: 10,
+        }),
+        makeQuote({
+          id: 'qa-r2-usd',
+          requirementId: 'r2',
+          variantId: null,
+          supplierId: 'sup-a',
+          supplierName: 'Shop A',
+          currency: 'USD',
+          packPrice: 10,
+        }),
+      ],
+    }),
+  );
+  assert.equal(consolidatedReport.completeBaskets.length, 1);
+  const consRec = required(consolidatedReport.recommended);
+  assert.equal(consRec.strategy, 'consolidated');
+  assert.equal(consRec.currency, 'USD');
+  assert.equal(consRec.merchandiseSubtotal, 20);
+  assert.equal(consRec.shippingTotal, 5);
+  assert.equal(consRec.deliveredTotal, 25);
+  assertPennyIdentity(consRec);
+
+  // Repro 2B (split): sup-a quotes r1 in EUR 8 / USD 10, sup-b quotes r2 in USD 10 -> $30 USD split.
+  const splitReport = compareProcurementBaskets(
+    twoLines,
+    makeState({
+      suppliers: [
+        makeSupplier({ supplierId: 'sup-a', supplierName: 'Shop A', currency: 'USD', shipping: 5 }),
+        makeSupplier({ supplierId: 'sup-b', supplierName: 'Shop B', currency: 'USD', shipping: 5 }),
+      ],
+      quotes: [
+        makeQuote({
+          id: 'qa-r1-eur',
+          requirementId: 'r1',
+          variantId: null,
+          supplierId: 'sup-a',
+          supplierName: 'Shop A',
+          currency: 'EUR',
+          packPrice: 8,
+        }),
+        makeQuote({
+          id: 'qa-r1-usd',
+          requirementId: 'r1',
+          variantId: null,
+          supplierId: 'sup-a',
+          supplierName: 'Shop A',
+          currency: 'USD',
+          packPrice: 10,
+        }),
+        makeQuote({
+          id: 'qb-r2-usd',
+          requirementId: 'r2',
+          variantId: null,
+          supplierId: 'sup-b',
+          supplierName: 'Shop B',
+          currency: 'USD',
+          packPrice: 10,
+        }),
+      ],
+    }),
+  );
+  assert.equal(splitReport.completeBaskets.length, 1);
+  const splitRec = required(splitReport.recommended);
+  assert.equal(splitRec.strategy, 'split');
+  assert.deepEqual(splitRec.supplierIds, ['sup-a', 'sup-b']);
+  assert.equal(splitRec.currency, 'USD');
+  assert.equal(splitRec.deliveredTotal, 30);
+  assertPennyIdentity(splitRec);
+
+  // Incomplete-terms quote (unknown shipping, lower price) never shadows complete-terms quote.
+  const termsPriorityReport = compareProcurementBaskets(
+    twoLines,
+    makeState({
+      suppliers: [
+        makeSupplier({
+          supplierId: 'sup-a',
+          supplierName: 'Known A',
+          currency: 'USD',
+          shipping: 5,
+        }),
+        makeSupplier({
+          supplierId: 'sup-b',
+          supplierName: 'Unknown B',
+          currency: 'USD',
+          shipping: null,
+        }),
+        makeSupplier({
+          supplierId: 'sup-c',
+          supplierName: 'Known C',
+          currency: 'USD',
+          shipping: 5,
+        }),
+      ],
+      quotes: [
+        makeQuote({
+          id: 'qa-r1',
+          requirementId: 'r1',
+          variantId: null,
+          supplierId: 'sup-a',
+          supplierName: 'Known A',
+          packPrice: 10,
+        }),
+        makeQuote({
+          id: 'qb-r1-cheap',
+          requirementId: 'r1',
+          variantId: null,
+          supplierId: 'sup-b',
+          supplierName: 'Unknown B',
+          packPrice: 8,
+        }),
+        makeQuote({
+          id: 'qc-r2',
+          requirementId: 'r2',
+          variantId: null,
+          supplierId: 'sup-c',
+          supplierName: 'Known C',
+          packPrice: 10,
+        }),
+      ],
+    }),
+  );
+  assert.equal(termsPriorityReport.completeBaskets.length, 1);
+  const knownRec = required(termsPriorityReport.recommended);
+  assert.deepEqual(knownRec.supplierIds, ['sup-a', 'sup-c']);
+  assert.equal(knownRec.deliveredTotal, 30);
+});
+
+void test('handles nonlinear percentage discount/tax rounding exactly on small subsets and honestly marks exact=false when tie cap is exceeded', () => {
+  // Repro 3A: 2 lines, $0.08 (10% disc, 5% tax) vs $0.07 (4% tax).
+  // Consolidated A: 0.16 - 0.02 + 0.01 = $0.15. Consolidated B: 0.14 + 0.01 = $0.15.
+  // Split (1 line each): A = 0.08 - 0.01 + 0.00 = $0.07; B = 0.07 + 0.00 = $0.07 -> $0.14!
+  const roundingLines = [
+    makeDemandLine({ requirementId: 'l1', variantId: null, remainingToBuyUnits: 1 }),
+    makeDemandLine({ requirementId: 'l2', variantId: null, remainingToBuyUnits: 1 }),
+  ];
+  const roundingReport = compareProcurementBaskets(
+    roundingLines,
+    makeState({
+      suppliers: [
+        makeSupplier({
+          supplierId: 'sup-a',
+          supplierName: 'Discount Tax Co',
+          shipping: 0,
+          discountPercent: 10,
+          taxRatePercent: 5,
+        }),
+        makeSupplier({
+          supplierId: 'sup-b',
+          supplierName: 'Low Tax Co',
+          shipping: 0,
+          taxRatePercent: 4,
+        }),
+      ],
+      quotes: [
+        makeQuote({
+          id: 'qa1',
+          requirementId: 'l1',
+          variantId: null,
+          supplierId: 'sup-a',
+          packPrice: 0.08,
+        }),
+        makeQuote({
+          id: 'qa2',
+          requirementId: 'l2',
+          variantId: null,
+          supplierId: 'sup-a',
+          packPrice: 0.08,
+        }),
+        makeQuote({
+          id: 'qb1',
+          requirementId: 'l1',
+          variantId: null,
+          supplierId: 'sup-b',
+          packPrice: 0.07,
+        }),
+        makeQuote({
+          id: 'qb2',
+          requirementId: 'l2',
+          variantId: null,
+          supplierId: 'sup-b',
+          packPrice: 0.07,
+        }),
+      ],
+    }),
+  );
+  const roundingRec = required(roundingReport.recommended);
+  assert.equal(roundingRec.strategy, 'split');
+  assert.equal(roundingRec.deliveredTotal, 0.14);
+  assert.equal(required(roundingReport.bestConsolidated).deliveredTotal, 0.15);
+  assert.equal(roundingReport.isTie, true);
+  assert.equal(roundingReport.tiedAlternatives.length, 1);
+  assert.equal(roundingReport.searchMetadata.exact, true);
+  assertPennyIdentity(roundingRec);
+
+  // Repro 3B: 5 lines x 2 tied quotes (2^5 = 32 > EXACT_TIE_COMBO_CAP=16) must set exact=false.
+  const fiveLines = ['t1', 't2', 't3', 't4', 't5'].map((id) =>
+    makeDemandLine({ requirementId: id, variantId: null, remainingToBuyUnits: 1 }),
+  );
+  const tiedQuotes: ProcurementQuote[] = [];
+  for (const line of fiveLines) {
+    tiedQuotes.push(
+      makeQuote({
+        id: `qa-${line.requirementId}`,
+        requirementId: line.requirementId,
+        variantId: null,
+        supplierId: 'sup-a',
+        supplierName: 'Alpha',
+        packPrice: 10,
+      }),
+      makeQuote({
+        id: `qb-${line.requirementId}`,
+        requirementId: line.requirementId,
+        variantId: null,
+        supplierId: 'sup-b',
+        supplierName: 'Beta',
+        packPrice: 10,
+      }),
+    );
+  }
+  const tieCapReport = compareProcurementBaskets(
+    fiveLines,
+    makeState({
+      suppliers: [
+        makeSupplier({ supplierId: 'sup-a', supplierName: 'Alpha', shipping: 5 }),
+        makeSupplier({ supplierId: 'sup-b', supplierName: 'Beta', shipping: 5 }),
+      ],
+      quotes: tiedQuotes,
+    }),
+  );
+  assert.equal(tieCapReport.searchMetadata.truncated, false);
+  assert.equal(tieCapReport.searchMetadata.exact, false);
+  assert.match(tieCapReport.searchMetadata.disclosure, /Bounded heuristic search/);
+  assert.match(tieCapReport.searchMetadata.disclosure, /tie combinations exceeded the exact cap/);
+  assert.match(tieCapReport.searchMetadata.disclosure, /not guaranteed to be a global optimum/);
+
+  // Larger multi-option subset (2^7 = 128 > 64) with percentage discount/tax sets exact=false.
+  const sevenLines = ['n1', 'n2', 'n3', 'n4', 'n5', 'n6', 'n7'].map((id) =>
+    makeDemandLine({ requirementId: id, variantId: null, remainingToBuyUnits: 1 }),
+  );
+  const nonlinearQuotes: ProcurementQuote[] = [];
+  for (const line of sevenLines) {
+    nonlinearQuotes.push(
+      makeQuote({
+        id: `na-${line.requirementId}`,
+        requirementId: line.requirementId,
+        variantId: null,
+        supplierId: 'sup-a',
+        packPrice: 10,
+      }),
+      makeQuote({
+        id: `nb-${line.requirementId}`,
+        requirementId: line.requirementId,
+        variantId: null,
+        supplierId: 'sup-b',
+        packPrice: 9.5,
+      }),
+    );
+  }
+  const largeTaxReport = compareProcurementBaskets(
+    sevenLines,
+    makeState({
+      suppliers: [
+        makeSupplier({ supplierId: 'sup-a', shipping: 5, discountPercent: 10 }),
+        makeSupplier({ supplierId: 'sup-b', shipping: 5, taxRatePercent: 5 }),
+      ],
+      quotes: nonlinearQuotes,
+    }),
+  );
+  assert.equal(largeTaxReport.searchMetadata.truncated, false);
+  assert.equal(largeTaxReport.searchMetadata.exact, false);
+  assert.match(largeTaxReport.searchMetadata.disclosure, /Bounded heuristic search/);
+});
+
+void test('eagerly validates options, parses fixedChoices descriptor-safely, and surfaces unknown fixedChoices', () => {
+  const validState = makeState({
+    suppliers: [makeSupplier({ supplierId: 'sup-a', shipping: 5 })],
+    quotes: [makeQuote({ id: 'q-1', requirementId: 'control:lever', supplierId: 'sup-a' })],
+  });
+  const activeLines = [makeDemandLine({ requirementId: 'control:lever', remainingToBuyUnits: 1 })];
+
+  // Eagerly reject invalid calendar asOfDate even when lines is empty.
+  assert.throws(
+    () => compareProcurementBaskets([], validState, { asOfDate: '2026-02-30' }),
+    RangeError,
+  );
+  assert.throws(
+    () => compareProcurementBaskets([], validState, { asOfDate: 'not-a-date' }),
+    RangeError,
+  );
+
+  // Eagerly reject invalid objective even when lines is empty.
+  assert.throws(
+    () =>
+      compareProcurementBaskets([], validState, {
+        objective: 'bogus-objective' as unknown as 'lowest-cost',
+      }),
+    RangeError,
+  );
+
+  // Descriptor-safe fixedChoices: getter trap must NEVER be invoked.
+  let getterInvoked = false;
+  const trappedFixedChoices: Record<string, string> = {};
+  Object.defineProperty(trappedFixedChoices, 'control:lever', {
+    enumerable: true,
+    get() {
+      getterInvoked = true;
+      return 'q-1';
+    },
+  });
+  assert.throws(
+    () =>
+      compareProcurementBaskets(activeLines, validState, {
+        fixedChoices: trappedFixedChoices,
+      }),
+    RangeError,
+  );
+  assert.equal(getterInvoked, false);
+
+  // Non-enumerable getter trap on fixedChoices must also be rejected without invoking.
+  let hiddenGetterInvoked = false;
+  const hiddenTrapped: Record<string, string> = {};
+  Object.defineProperty(hiddenTrapped, 'control:lever', {
+    enumerable: false,
+    get() {
+      hiddenGetterInvoked = true;
+      return 'q-1';
+    },
+  });
+  assert.throws(
+    () => compareProcurementBaskets(activeLines, validState, { fixedChoices: hiddenTrapped }),
+    RangeError,
+  );
+  assert.equal(hiddenGetterInvoked, false);
+
+  // Reject Map, custom class instances, numeric/control-char values, symbol keys, and forbidden keys.
+  class CustomMapLike {
+    readonly 'control:lever' = 'q-1';
+  }
+  const badFixedChoices: readonly unknown[] = [
+    new Map([['control:lever', 'q-1']]),
+    new CustomMapLike(),
+    ['q-1'],
+    null,
+    { 'control:lever': 42 },
+    { 'control:lever': 'q-1\n' },
+    { 'control:lever': '   ' },
+    { [Symbol('pin')]: 'q-1' },
+    JSON.parse('{"__proto__":"q-1"}'),
+    { constructor: 'q-1' },
+    { prototype: 'q-1' },
+  ];
+  for (const bad of badFixedChoices) {
+    assert.throws(
+      () =>
+        compareProcurementBaskets(activeLines, validState, {
+          fixedChoices: bad as Readonly<Record<string, string>>,
+        }),
+      RangeError,
+    );
+  }
+
+  // Typo'd requirementId in fixedChoices is never silently ignored; surfaced in unresolvedDemand.
+  const typoPinReport = compareProcurementBaskets(activeLines, validState, {
+    fixedChoices: { 'control:levre': 'q-1' },
+  });
+  assert.equal(typoPinReport.recommended, null);
+  assert.equal(typoPinReport.completeBaskets.length, 0);
+  const typoRecord = typoPinReport.unresolvedDemand.find(
+    (u) => u.requirementId === 'control:levre',
+  );
+  assert.ok(typoRecord);
+  assert.equal(typoRecord.kind, 'unknown-fixed-choice');
+  assert.match(required(typoRecord.reasons[0]), /unknown requirement "control:levre"/);
+  assert.ok(
+    typoPinReport.partialBaskets[0]?.incompletenessReasons.some((r) => r.includes('control:levre')),
+  );
+
+  // Fixed choice targeting an excluded or already-covered line also surfaces in unresolvedDemand.
+  const inactivePinReport = compareProcurementBaskets(
+    [
+      makeDemandLine({ requirementId: 'done:item', remainingToBuyUnits: 0, onHand: 2 }),
+      makeDemandLine({ requirementId: 'skip:item', remainingToBuyUnits: 1, excluded: true }),
+    ],
+    validState,
+    { fixedChoices: { 'done:item': 'q-1', 'skip:item': 'q-1' } },
+  );
+  assert.equal(inactivePinReport.recommended, null);
+  assert.deepEqual(
+    inactivePinReport.unresolvedDemand.map((u) => [u.requirementId, u.kind]),
+    [
+      ['done:item', 'unknown-fixed-choice'],
+      ['skip:item', 'unknown-fixed-choice'],
+    ],
+  );
+});
+
+void test('fails closed on sparse/holey demand line arrays and accessor entries', () => {
+  const validState = makeState();
+  const line1 = makeDemandLine({ requirementId: 'line:1' });
+  const line2 = makeDemandLine({ requirementId: 'line:2' });
+
+  // Sparse/holey array [line1, , line2] must throw RangeError instead of silently skipping holes.
+  const sparse = new Array<ProcurementDemandLine>(3);
+  sparse[0] = line1;
+  sparse[2] = line2;
+  assert.throws(() => compareProcurementBaskets(sparse, validState), RangeError);
+
+  // Accessor descriptor on demand lines array must throw RangeError without invoking the getter.
+  let lineGetterInvoked = false;
+  const trappedLines = [line1];
+  Object.defineProperty(trappedLines, '0', {
+    enumerable: true,
+    get() {
+      lineGetterInvoked = true;
+      return line1;
+    },
+  });
+  assert.throws(() => compareProcurementBaskets(trappedLines, validState), RangeError);
+  assert.equal(lineGetterInvoked, false);
+
+  // Non-object element inside lines array must throw RangeError.
+  assert.throws(
+    () => compareProcurementBaskets([line1, null as unknown as ProcurementDemandLine], validState),
+    RangeError,
+  );
+});

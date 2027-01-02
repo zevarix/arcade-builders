@@ -379,7 +379,7 @@ export function cancelOrder(
   const validState = validateProcurementState(state);
   const existing = validState.orders.find((o) => o.id === orderId);
   if (!existing) throw new Error(`Order "${orderId}" was not found.`);
-  if (existing.status === 'received' && existing.packsReceived >= existing.packsOrdered) {
+  if (existing.packsReceived >= existing.packsOrdered) {
     throw new Error(`Order "${orderId}" has already been fully received and cannot be cancelled.`);
   }
   const nextNotes =
@@ -1310,23 +1310,24 @@ export function deriveProcurementDemand(
         packsToBuy = null;
         unitsToBuy = null;
         surplusUnits = null;
+      } else if (remainingToBuyUnits === 0) {
+        packsToBuy = 0;
+        unitsToBuy = 0;
+        surplusUnits = 0;
       } else if (commonPackQty !== null) {
         const packCalc = computePackRequirement(remainingToBuyUnits, commonPackQty);
         packsToBuy = packCalc.packsToBuy;
         unitsToBuy = packCalc.unitsToBuy;
         surplusUnits = packCalc.surplusUnits;
       } else {
-        let sumPacks = 0;
-        let sumUnits = 0;
-        let sumSurplus = 0;
-        for (const { detail } of members) {
-          sumPacks += detail.packsToBuy ?? 0;
-          sumUnits = cleanQty(sumUnits + (detail.unitsToBuy ?? 0));
-          sumSurplus = cleanQty(sumSurplus + (detail.surplusUnits ?? 0));
-        }
-        packsToBuy = sumPacks;
-        unitsToBuy = sumUnits;
-        surplusUnits = sumSurplus;
+        // Mixed pack sizes cannot be pooled into one whole-pack count without
+        // contradicting pooled remainingToBuyUnits with un-netted line sums.
+        packsToBuy = null;
+        unitsToBuy = null;
+        surplusUnits = null;
+        unknownReasons.push(
+          'Grouped lines use mixed pack sizes; select a common pack size to pool pack rounding.',
+        );
       }
     }
 

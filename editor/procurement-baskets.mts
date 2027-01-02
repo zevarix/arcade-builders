@@ -4,6 +4,7 @@
 // without auto-converting currencies, fabricating zero charges, or double-counting Budget costs.
 import {
   assessQuoteForRequirement,
+  PROCUREMENT_OBJECTIVES,
   roundCurrency,
   summarizeCurrencyTotals,
   validateProcurementState,
@@ -43,7 +44,8 @@ export interface UnresolvedDemandRecord {
   readonly requirementId: string;
   readonly label: string;
   readonly unit: string;
-  readonly kind: 'unknown-quantity' | 'no-eligible-quote' | 'fixed-choice-ineligible';
+  readonly kind:
+    'unknown-quantity' | 'no-eligible-quote' | 'fixed-choice-ineligible' | 'unknown-fixed-choice';
   readonly reasons: readonly string[];
 }
 
@@ -155,6 +157,20 @@ export interface BasketComparisonReport {
 const DEFAULT_MAX_SEARCH_STATES = 2000;
 const EXACT_THRESHOLD_COMBO_CAP = 64;
 const EXACT_TIE_COMBO_CAP = 16;
+const MAX_FIXED_CHOICES = 2048;
+const MAX_ID_LEN = 256;
+const ISO_DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
+const FORBIDDEN_TEXT_CHARS =
+  /[\p{Cc}\u2028\u2029\ud800-\udfff\ufffe\uffff\u202a-\u202e\u2066-\u2069<>]/u;
+const FORBIDDEN_OBJECT_KEYS = new Set(['__proto__', 'constructor', 'prototype']);
+const OPTION_KEYS = new Set([
+  'objective',
+  'asOfDate',
+  'maxSearchStates',
+  'fixedChoices',
+  'budgetAlreadyIncludesContingency',
+  'budgetAlreadyIncludesTax',
+]);
 
 interface PricedCandidate {
   readonly assignment: BasketLineAssignment;
@@ -165,12 +181,12 @@ interface PricedCandidate {
 interface AssignableLineContext {
   readonly line: ProcurementDemandLine;
   readonly candidates: readonly PricedCandidate[];
-  readonly bySupplier: ReadonlyMap<string, readonly PricedCandidate[]>;
 }
 
 interface EvaluationContext {
   readonly activeLineIds: readonly string[];
   readonly unknownDemandCount: number;
+  readonly unknownFixedChoiceIds: readonly string[];
   readonly suppliersById: ReadonlyMap<string, SupplierTerms>;
   readonly contingencyPercent: number;
   readonly budgetIncludesContingency: boolean;
@@ -204,11 +220,142 @@ function assertNonNegativeFinite(value: number, label: string): void {
   }
 }
 
+function isValidIsoDate(value: string): boolean {
+  if (!ISO_DATE_PATTERN.test(value)) return false;
+  const parts = value.split('-');
+  const year = Number(parts[0]);
+  const month = Number(parts[1]);
+  const day = Number(parts[2]);
+  if (year < 1000 || month < 1 || month > 12 || day < 1 || day > 31) return false;
+  const date = new Date(Date.UTC(year, month - 1, day));
+  return (
+    date.getUTCFullYear() === year && date.getUTCMonth() + 1 === month && date.getUTCDate() === day
+  );
+}
+
+function readPlainEntries(raw: unknown, label: string): readonly (readonly [string, unknown])[] {
+  if (raw === undefined) return [];
+  if (raw === null || typeof raw !== 'object' || Array.isArray(raw)) {
+    throw new RangeError(`Invalid ${label}: expected a plain object.`);
+  }
+  const proto: unknown = Object.getPrototypeOf(raw);
+  if (proto !== Object.prototype && proto !== null) {
+    throw new RangeError(`Invalid ${label}: unsupported object prototype.`);
+  }
+  if (Object.getOwnPropertySymbols(raw).length > 0) {
+    throw new RangeError(`Invalid ${label}: symbol keys are not allowed.`);
+  }
+  const entries: (readonly [string, unknown])[] = [];
+  for (const key of Object.getOwnPropertyNames(raw)) {
+    if (FORBIDDEN_OBJECT_KEYS.has(key)) {
+      throw new RangeError(`Invalid ${label}: forbidden key "${key}".`);
+    }
+    const desc = Object.getOwnPropertyDescriptor(raw, key);
+    if (!desc?.enumerable || !Object.hasOwn(desc, 'value')) {
+      throw new RangeError(`Invalid ${label}["${key}"]: must be a plain value.`);
+    }
+    entries.push([key, desc.value]);
+  }
+  return entries;
+}
+
+function readOptions(raw: unknown): ReadonlyMap<string, unknown> {
+  const out = new Map<string, unknown>();
+  for (const [key, value] of readPlainEntries(raw, 'options')) {
+    if (!OPTION_KEYS.has(key)) {
+      throw new RangeError(`Invalid options: unsupported property "${key}".`);
+    }
+    out.set(key, value);
+  }
+  return out;
+}
+
+function resolveObjective(
+  raw: unknown,
+  fallback: ProcurementObjective | undefined,
+): ProcurementObjective {
+  if (raw === undefined) return fallback ?? 'lowest-cost';
+  const match = PROCUREMENT_OBJECTIVES.find((item) => item === raw);
+  if (match === undefined) {
+    throw new RangeError(
+      `Invalid objective: expected one of ${PROCUREMENT_OBJECTIVES.join(', ')}.`,
+    );
+  }
+  return match;
+}
+
+function resolveAsOfDate(raw: unknown, fallback: string | null | undefined): string | null {
+  if (raw === undefined) return fallback ?? null;
+  if (raw === null) return null;
+  if (typeof raw !== 'string' || !isValidIsoDate(raw)) {
+    throw new RangeError('Invalid asOfDate: expected null or a valid YYYY-MM-DD calendar date.');
+  }
+  return raw;
+}
+
+function resolveBooleanOption(raw: unknown, label: string): boolean {
+  if (raw === undefined) return false;
+  if (typeof raw !== 'boolean') {
+    throw new RangeError(`Invalid ${label}: expected a boolean.`);
+  }
+  return raw;
+}
+
+function parseFixedChoices(raw: unknown): ReadonlyMap<string, string> {
+  const entries = readPlainEntries(raw, 'fixedChoices');
+  if (entries.length > MAX_FIXED_CHOICES) {
+    throw new RangeError(`Invalid fixedChoices: at most ${MAX_FIXED_CHOICES} entries allowed.`);
+  }
+  const out = new Map<string, string>();
+  for (const [key, value] of entries) {
+    if (
+      key.length === 0 ||
+      key.length > MAX_ID_LEN ||
+      FORBIDDEN_TEXT_CHARS.test(key) ||
+      key.trim().length === 0
+    ) {
+      throw new RangeError('Invalid fixedChoices: requirementId key is empty or unsafe.');
+    }
+    if (
+      typeof value !== 'string' ||
+      value.length > MAX_ID_LEN ||
+      FORBIDDEN_TEXT_CHARS.test(value) ||
+      value.trim().length === 0
+    ) {
+      throw new RangeError(
+        `Invalid fixedChoices["${key}"]: expected a non-empty safe quote ID string.`,
+      );
+    }
+    out.set(key, value.trim());
+  }
+  return out;
+}
+
+function assertArray(raw: unknown, label: string): void {
+  if (!Array.isArray(raw)) {
+    throw new RangeError(`Invalid ${label}: expected a dense array.`);
+  }
+}
+
 function validateDemandLines(lines: readonly ProcurementDemandLine[]): void {
+  assertArray(lines, 'demand lines');
   const seen = new Set<string>();
   for (let i = 0; i < lines.length; i++) {
+    if (!Object.hasOwn(lines, i)) {
+      throw new RangeError(`Invalid demand lines[${i}]: sparse array holes are not allowed.`);
+    }
+    const desc = Object.getOwnPropertyDescriptor(lines, i);
+    if (!desc?.enumerable || !Object.hasOwn(desc, 'value')) {
+      throw new RangeError(`Invalid demand lines[${i}]: entry must be a plain value.`);
+    }
+    const rawLine: unknown = desc.value;
+    if (!rawLine || typeof rawLine !== 'object' || Array.isArray(rawLine)) {
+      throw new RangeError(`Invalid demand lines[${i}]: expected a demand line object.`);
+    }
     const line = lines[i];
-    if (!line) continue;
+    if (!line) {
+      throw new RangeError(`Invalid demand lines[${i}]: expected a demand line object.`);
+    }
     if (typeof line.requirementId !== 'string' || line.requirementId.trim().length === 0) {
       throw new RangeError(`Invalid demand line[${i}].requirementId: must not be empty.`);
     }
@@ -230,7 +377,7 @@ function validateDemandLines(lines: readonly ProcurementDemandLine[]): void {
   }
 }
 
-function resolveStateLimit(raw: number | undefined): number {
+function resolveStateLimit(raw: unknown): number {
   if (raw === undefined) return DEFAULT_MAX_SEARCH_STATES;
   if (typeof raw !== 'number' || !Number.isSafeInteger(raw) || raw < 1) {
     throw new RangeError('Invalid maxSearchStates: expected a positive whole number.');
@@ -245,10 +392,16 @@ function computeMarginalCost(
   budgetIncludesTax: boolean,
 ): number {
   if (terms?.currency !== quoteCurrency) return lineSubtotal;
-  const pctDisc = terms.discountPercent ?? 0;
-  const afterPct = lineSubtotal * (1 - pctDisc / 100);
-  const taxRate = !budgetIncludesTax && terms.taxRatePercent != null ? terms.taxRatePercent : 0;
-  return roundCurrency(afterPct * (1 + taxRate / 100));
+  const pctDiscount =
+    terms.discountPercent != null && terms.discountPercent > 0
+      ? roundCurrency((lineSubtotal * terms.discountPercent) / 100)
+      : 0;
+  const discounted = roundCurrency(lineSubtotal - pctDiscount);
+  const tax =
+    !budgetIncludesTax && terms.taxRatePercent != null && terms.taxRatePercent > 0
+      ? roundCurrency((discounted * terms.taxRatePercent) / 100)
+      : 0;
+  return roundCurrency(discounted + tax);
 }
 
 function evaluateCandidateForLine(
@@ -367,6 +520,9 @@ function evaluateCandidateForLine(
 }
 
 function compareCandidates(a: PricedCandidate, b: PricedCandidate): number {
+  if (a.termsKnown !== b.termsKnown) return a.termsKnown ? -1 : 1;
+  const curCmp = compareLex(a.assignment.currency, b.assignment.currency);
+  if (curCmp !== 0) return curCmp;
   if (a.marginalCost !== b.marginalCost) return a.marginalCost - b.marginalCost;
   if (a.assignment.lineSubtotal !== b.assignment.lineSubtotal) {
     return a.assignment.lineSubtotal - b.assignment.lineSubtotal;
@@ -374,7 +530,6 @@ function compareCandidates(a: PricedCandidate, b: PricedCandidate): number {
   if (a.assignment.surplusUnits !== b.assignment.surplusUnits) {
     return a.assignment.surplusUnits - b.assignment.surplusUnits;
   }
-  if (a.termsKnown !== b.termsKnown) return a.termsKnown ? -1 : 1;
   return (
     compareLex(a.assignment.supplierId, b.assignment.supplierId) ||
     compareLex(a.assignment.quoteId, b.assignment.quoteId)
@@ -658,6 +813,11 @@ function buildBasket(
       `${ctx.unknownDemandCount} demand ${ctx.unknownDemandCount === 1 ? 'line has' : 'lines have'} unknown remaining quantity.`,
     );
   }
+  if (ctx.unknownFixedChoiceIds.length > 0) {
+    incompletenessReasons.push(
+      `${ctx.unknownFixedChoiceIds.length} fixed ${ctx.unknownFixedChoiceIds.length === 1 ? 'choice does' : 'choices do'} not match any active demand line (${ctx.unknownFixedChoiceIds.join(', ')}).`,
+    );
+  }
   if (unassignedLineIds.length > 0) {
     incompletenessReasons.push(
       `${unassignedLineIds.length} active demand ${unassignedLineIds.length === 1 ? 'line is' : 'lines are'} unassigned (${unassignedLineIds.join(', ')}).`,
@@ -677,6 +837,7 @@ function buildBasket(
   const isComplete =
     assignments.length > 0 &&
     ctx.unknownDemandCount === 0 &&
+    ctx.unknownFixedChoiceIds.length === 0 &&
     unassignedLineIds.length === 0 &&
     !hasMixedCurrencies &&
     !hasUnknownCharges &&
@@ -720,6 +881,8 @@ function compareCompleteBaskets(
   b: ProcurementBasket,
   objective: ProcurementObjective,
 ): number {
+  const curCmp = compareLex(a.currency ?? '', b.currency ?? '');
+  if (curCmp !== 0) return curCmp;
   const aCost = a.deliveredTotal ?? Infinity;
   const bCost = b.deliveredTotal ?? Infinity;
   if (objective === 'fewest-suppliers') {
@@ -746,6 +909,8 @@ function comparePartialBaskets(
   if (a.hasMixedCurrencies !== b.hasMixedCurrencies) return a.hasMixedCurrencies ? 1 : -1;
   if (a.belowMinimumOrder !== b.belowMinimumOrder) return a.belowMinimumOrder ? 1 : -1;
   if (a.hasUnknownCharges !== b.hasUnknownCharges) return a.hasUnknownCharges ? 1 : -1;
+  const curCmp = compareLex(a.currency ?? '', b.currency ?? '');
+  if (curCmp !== 0) return curCmp;
   const aKnown = a.deliveredTotal ?? a.merchandiseSubtotal ?? Infinity;
   const bKnown = b.deliveredTotal ?? b.merchandiseSubtotal ?? Infinity;
   if (objective === 'fewest-suppliers') {
@@ -761,12 +926,19 @@ function comparePartialBaskets(
   return compareLex(a.basketKey, b.basketKey);
 }
 
-function hasNonlinearOrderTerms(terms: SupplierTerms | undefined): boolean {
+function hasNonlinearOrderTerms(
+  terms: SupplierTerms | undefined,
+  budgetIncludesTax: boolean,
+  sliceCurrency: string | null = null,
+): boolean {
   if (!terms) return false;
+  if (sliceCurrency !== null && terms.currency !== sliceCurrency) return false;
   return (
     (terms.minOrderSubtotal != null && terms.minOrderSubtotal > 0) ||
     (terms.freeShippingOver != null && terms.freeShippingOver > 0 && (terms.shipping ?? 0) > 0) ||
-    (terms.discountAmount != null && terms.discountAmount > 0)
+    (terms.discountAmount != null && terms.discountAmount > 0) ||
+    (terms.discountPercent != null && terms.discountPercent > 0) ||
+    (!budgetIncludesTax && terms.taxRatePercent != null && terms.taxRatePercent > 0)
   );
 }
 
@@ -801,18 +973,28 @@ function buildRecommendationReason(
   activeLineCount: number,
   unresolvedDemand: readonly UnresolvedDemandRecord[],
   partialCount: number,
+  completeCurrencies: readonly string[],
 ): string {
   if (
     recommended === null ||
     recommended.deliveredTotal === null ||
     recommended.currency === null
   ) {
+    if (completeCurrencies.length > 1) {
+      return `Complete baskets exist in multiple currencies (${completeCurrencies.join(', ')}); Arcade Builders never converts currencies automatically — compare baskets within each currency separately.`;
+    }
     const unknownQtyCount = unresolvedDemand.filter((u) => u.kind === 'unknown-quantity').length;
-    if (activeLineCount === 0 && unknownQtyCount === 0) {
+    const unknownFixedCount = unresolvedDemand.filter(
+      (u) => u.kind === 'unknown-fixed-choice',
+    ).length;
+    if (activeLineCount === 0 && unknownQtyCount === 0 && unknownFixedCount === 0) {
       return 'All active demand is already covered; no purchases needed.';
     }
     if (unknownQtyCount > 0) {
       return `No complete basket available: ${unknownQtyCount} demand ${unknownQtyCount === 1 ? 'line has' : 'lines have'} unknown remaining quantity.`;
+    }
+    if (unknownFixedCount > 0 && unresolvedDemand.length === unknownFixedCount) {
+      return `No complete basket available: ${unknownFixedCount} fixed ${unknownFixedCount === 1 ? 'choice does' : 'choices do'} not match any active demand line.`;
     }
     if (unresolvedDemand.length > 0) {
       return `No complete basket available: ${unresolvedDemand.length} active demand ${unresolvedDemand.length === 1 ? 'line has' : 'lines have'} no eligible quotes.`;
@@ -831,6 +1013,7 @@ function buildRecommendationReason(
     recommended.supplierCount === 1
       ? (recommended.supplierOrders[0]?.supplierName ?? recommended.supplierIds[0] ?? '1 supplier')
       : `${recommended.supplierCount} suppliers`;
+  const sameCurrencyComplete = completeBaskets.filter((b) => b.currency === recCurrency);
 
   if (isTie) {
     const supWord = recommended.supplierCount === 1 ? 'supplier' : 'suppliers';
@@ -839,19 +1022,24 @@ function buildRecommendationReason(
   }
 
   if (objective === 'fewest-suppliers') {
-    const lowestCost = [...completeBaskets].sort((a, b) =>
+    const lowestCost = [...sameCurrencyComplete].sort((a, b) =>
       compareCompleteBaskets(a, b, 'lowest-cost'),
     )[0];
     if (
       lowestCost &&
       lowestCost.basketKey !== recommended.basketKey &&
+      lowestCost.currency === recCurrency &&
       lowestCost.deliveredTotal !== null &&
       lowestCost.deliveredTotal < recDelivered
     ) {
       const extra = roundCurrency(recDelivered - lowestCost.deliveredTotal);
       return `Fewest-suppliers preference selected ${recSuppliers} (${recTotal}), paying ${formatMoney(extra, recCurrency)} more than splitting across ${lowestCost.supplierCount} suppliers (${formatMoney(lowestCost.deliveredTotal, recCurrency)}).`;
     }
-    if (recommended.strategy === 'consolidated' && bestSplit?.deliveredTotal != null) {
+    if (
+      recommended.strategy === 'consolidated' &&
+      bestSplit?.currency === recCurrency &&
+      bestSplit.deliveredTotal !== null
+    ) {
       const savings = roundCurrency(bestSplit.deliveredTotal - recDelivered);
       return savings > 0
         ? `Consolidated order at ${recSuppliers} uses 1 supplier and saves ${formatMoney(savings, recCurrency)} after shipping.`
@@ -861,10 +1049,11 @@ function buildRecommendationReason(
   }
 
   if (recommended.strategy === 'consolidated') {
-    const others = completeBaskets.filter((b) => b.basketKey !== recommended.basketKey);
+    const others = sameCurrencyComplete.filter((b) => b.basketKey !== recommended.basketKey);
     const lowerMerchAlt = others
       .filter(
         (b) =>
+          b.currency === recCurrency &&
           b.merchandiseSubtotal !== null &&
           recMerch !== null &&
           b.merchandiseSubtotal < recMerch &&
@@ -873,7 +1062,8 @@ function buildRecommendationReason(
       )
       .sort((a, b) => (a.merchandiseSubtotal ?? Infinity) - (b.merchandiseSubtotal ?? Infinity))[0];
     if (
-      lowerMerchAlt?.deliveredTotal != null &&
+      lowerMerchAlt?.currency === recCurrency &&
+      lowerMerchAlt.deliveredTotal !== null &&
       lowerMerchAlt.merchandiseSubtotal !== null &&
       recMerch !== null
     ) {
@@ -881,15 +1071,20 @@ function buildRecommendationReason(
       const merchDiff = roundCurrency(recMerch - lowerMerchAlt.merchandiseSubtotal);
       return `Consolidated order at ${recSuppliers} saves ${formatMoney(savings, recCurrency)} after shipping despite ${formatMoney(merchDiff, recCurrency)} higher merchandise subtotal.`;
     }
-    const runnerUp = bestSplit ?? others[0];
-    if (runnerUp?.deliveredTotal != null && runnerUp.deliveredTotal > recDelivered) {
+    const sameCurrencyBestSplit = bestSplit?.currency === recCurrency ? bestSplit : null;
+    const runnerUp = sameCurrencyBestSplit ?? others[0];
+    if (
+      runnerUp?.currency === recCurrency &&
+      runnerUp.deliveredTotal !== null &&
+      runnerUp.deliveredTotal > recDelivered
+    ) {
       const savings = roundCurrency(runnerUp.deliveredTotal - recDelivered);
       return `Consolidated order at ${recSuppliers} saves ${formatMoney(savings, recCurrency)} in delivered cost (${recTotal} total).`;
     }
     return `Consolidated order at ${recSuppliers} is the only complete basket (${recTotal} delivered).`;
   }
 
-  if (bestConsolidated?.deliveredTotal != null) {
+  if (bestConsolidated?.currency === recCurrency && bestConsolidated.deliveredTotal !== null) {
     const savings = roundCurrency(bestConsolidated.deliveredTotal - recDelivered);
     const consName =
       bestConsolidated.supplierOrders[0]?.supplierName ??
@@ -908,13 +1103,19 @@ export function compareProcurementBaskets(
 ): BasketComparisonReport {
   validateDemandLines(lines);
   const validState = validateProcurementState(state);
-  const stateLimit = resolveStateLimit(options?.maxSearchStates);
-  const objective: ProcurementObjective =
-    options?.objective ?? validState.objective ?? 'lowest-cost';
-  const asOfDate: string | null =
-    options?.asOfDate !== undefined ? options.asOfDate : (validState.asOfDate ?? null);
-  const budgetIncludesContingency = options?.budgetAlreadyIncludesContingency === true;
-  const budgetIncludesTax = options?.budgetAlreadyIncludesTax === true;
+  const optionMap = readOptions(options);
+  const stateLimit = resolveStateLimit(optionMap.get('maxSearchStates'));
+  const objective = resolveObjective(optionMap.get('objective'), validState.objective);
+  const asOfDate = resolveAsOfDate(optionMap.get('asOfDate'), validState.asOfDate);
+  const fixedChoices = parseFixedChoices(optionMap.get('fixedChoices'));
+  const budgetIncludesContingency = resolveBooleanOption(
+    optionMap.get('budgetAlreadyIncludesContingency'),
+    'budgetAlreadyIncludesContingency',
+  );
+  const budgetIncludesTax = resolveBooleanOption(
+    optionMap.get('budgetAlreadyIncludesTax'),
+    'budgetAlreadyIncludesTax',
+  );
 
   const suppliersById = new Map<string, SupplierTerms>();
   for (const s of validState.suppliers) suppliersById.set(s.supplierId, s);
@@ -930,8 +1131,12 @@ export function compareProcurementBaskets(
   }
 
   const sortedLines = [...lines].sort((a, b) => compareLex(a.requirementId, b.requirementId));
+  const lineByReqId = new Map<string, ProcurementDemandLine>();
   const excludedLineIds: string[] = [];
+  const excludedLineIdSet = new Set<string>();
   const alreadyCoveredLineIds: string[] = [];
+  const alreadyCoveredLineIdSet = new Set<string>();
+  const activeLineIdSet = new Set<string>();
   const unresolvedDemand: UnresolvedDemandRecord[] = [];
   const excludedOffers: ExcludedOfferRecord[] = [];
   const activeLines: ProcurementDemandLine[] = [];
@@ -940,9 +1145,11 @@ export function compareProcurementBaskets(
   const allEligibleSuppliers = new Set<string>();
 
   for (const line of sortedLines) {
+    lineByReqId.set(line.requirementId, line);
     const selection = selectionByReq.get(line.requirementId);
     if (line.excluded || selection?.excluded === true) {
       excludedLineIds.push(line.requirementId);
+      excludedLineIdSet.add(line.requirementId);
       continue;
     }
 
@@ -985,14 +1192,13 @@ export function compareProcurementBaskets(
 
     if (line.remainingToBuyUnits === 0) {
       alreadyCoveredLineIds.push(line.requirementId);
+      alreadyCoveredLineIdSet.add(line.requirementId);
       continue;
     }
 
     activeLines.push(line);
-    const fixedFromOption =
-      options?.fixedChoices && Object.hasOwn(options.fixedChoices, line.requirementId)
-        ? options.fixedChoices[line.requirementId]
-        : undefined;
+    activeLineIdSet.add(line.requirementId);
+    const fixedFromOption = fixedChoices.get(line.requirementId);
     const fixedQuoteId =
       fixedFromOption ??
       (line.locked && line.acceptedQuoteId !== null
@@ -1058,15 +1264,38 @@ export function compareProcurementBaskets(
     }
 
     lineCandidates.sort(compareCandidates);
-    const bySupplier = new Map<string, PricedCandidate[]>();
     for (const cand of lineCandidates) {
       allEligibleSuppliers.add(cand.assignment.supplierId);
-      const list = bySupplier.get(cand.assignment.supplierId);
-      if (list) list.push(cand);
-      else bySupplier.set(cand.assignment.supplierId, [cand]);
     }
-    assignableLines.push({ line, candidates: lineCandidates, bySupplier });
+    assignableLines.push({ line, candidates: lineCandidates });
   }
+
+  const unknownFixedChoiceIds: string[] = [];
+  for (const reqId of [...fixedChoices.keys()].sort(compareLex)) {
+    if (activeLineIdSet.has(reqId)) continue;
+    unknownFixedChoiceIds.push(reqId);
+    const quoteId = fixedChoices.get(reqId) ?? '';
+    const matchedLine = lineByReqId.get(reqId);
+    const detail = !matchedLine
+      ? `Fixed choice pinned quote "${quoteId}" for unknown requirement "${reqId}" that does not match any active demand line.`
+      : `Fixed choice pinned quote "${quoteId}" for requirement "${reqId}", which ${
+          excludedLineIdSet.has(reqId)
+            ? 'is excluded'
+            : alreadyCoveredLineIdSet.has(reqId)
+              ? 'is already covered'
+              : 'has unknown remaining quantity'
+        } and is not an active demand line.`;
+    unresolvedDemand.push({
+      requirementId: reqId,
+      label: matchedLine?.label ?? reqId,
+      unit: matchedLine?.unit ?? '',
+      kind: 'unknown-fixed-choice',
+      reasons: [detail],
+    });
+  }
+  unresolvedDemand.sort(
+    (a, b) => compareLex(a.requirementId, b.requirementId) || compareLex(a.kind, b.kind),
+  );
 
   excludedOffers.sort(
     (a, b) =>
@@ -1090,6 +1319,7 @@ export function compareProcurementBaskets(
   const evalCtx: EvaluationContext = {
     activeLineIds: activeLines.map((l) => l.requirementId),
     unknownDemandCount: unresolvedDemand.filter((u) => u.kind === 'unknown-quantity').length,
+    unknownFixedChoiceIds,
     suppliersById,
     contingencyPercent: validState.contingencyPercent ?? 0,
     budgetIncludesContingency,
@@ -1103,7 +1333,8 @@ export function compareProcurementBaskets(
   const seenBaskets = new Map<string, ProcurementBasket>();
   let statesEvaluated = 0;
   let truncated = false;
-  let usedHeuristic = false;
+  let usedNonlinearHeuristic = false;
+  let usedTieHeuristic = false;
 
   const tryEvaluateAssignments = (assignments: readonly BasketLineAssignment[]): boolean => {
     const key = [...assignments]
@@ -1120,51 +1351,57 @@ export function compareProcurementBaskets(
     return true;
   };
 
-  const evaluateSubset = (subsetIds: readonly string[]): boolean => {
-    const subsetSet = new Set(subsetIds);
-    const coveredLines: {
+  const enumerateChoices = (
+    choicesPerLine: readonly (readonly PricedCandidate[])[],
+    idx: number,
+    acc: BasketLineAssignment[],
+  ): boolean => {
+    if (idx === choicesPerLine.length) return tryEvaluateAssignments(acc);
+    const opts = choicesPerLine[idx] ?? [];
+    for (const opt of opts) {
+      acc.push(opt.assignment);
+      const cont = enumerateChoices(choicesPerLine, idx + 1, acc);
+      acc.pop();
+      if (!cont) return false;
+    }
+    return true;
+  };
+
+  const evaluateSlice = (
+    sliceLines: readonly {
       readonly ctx: AssignableLineContext;
       readonly options: readonly PricedCandidate[];
-    }[] = [];
-    for (const lineCtx of assignableLines) {
-      const opts = lineCtx.candidates.filter((c) => subsetSet.has(c.assignment.supplierId));
-      if (opts.length > 0) coveredLines.push({ ctx: lineCtx, options: opts });
-    }
-    if (coveredLines.length === 0) return true;
-    if (subsetIds.length > 1 && coveredLines.length < assignableLines.length) return true;
-
-    const nonlinearInSubset = subsetIds.some((id) => hasNonlinearOrderTerms(suppliersById.get(id)));
+    }[],
+    subsetIds: readonly string[],
+    sliceCurrency: string | null,
+  ): boolean => {
+    const nonlinearInSubset = subsetIds.some((id) =>
+      hasNonlinearOrderTerms(suppliersById.get(id), budgetIncludesTax, sliceCurrency),
+    );
     let comboProduct = 1;
     let tieProduct = 1;
     const tiedOptionsPerLine: (readonly PricedCandidate[])[] = [];
 
-    for (const entry of coveredLines) {
+    for (const entry of sliceLines) {
       comboProduct = Math.min(EXACT_THRESHOLD_COMBO_CAP + 1, comboProduct * entry.options.length);
-      const bestMargin = entry.options[0]?.marginalCost ?? Infinity;
-      const tied = entry.options.filter((c) => c.marginalCost === bestMargin);
+      const bestOpt = entry.options[0];
+      const bestTermsKnown = bestOpt?.termsKnown ?? false;
+      const bestCurrency = bestOpt?.assignment.currency ?? '';
+      const bestMargin = bestOpt?.marginalCost ?? Infinity;
+      const tied = entry.options.filter(
+        (c) =>
+          c.termsKnown === bestTermsKnown &&
+          c.assignment.currency === bestCurrency &&
+          c.marginalCost === bestMargin,
+      );
       tiedOptionsPerLine.push(tied);
       tieProduct = Math.min(EXACT_TIE_COMBO_CAP + 1, tieProduct * tied.length);
     }
 
-    const enumerateChoices = (
-      choicesPerLine: readonly (readonly PricedCandidate[])[],
-      idx: number,
-      acc: BasketLineAssignment[],
-    ): boolean => {
-      if (idx === choicesPerLine.length) return tryEvaluateAssignments(acc);
-      const opts = choicesPerLine[idx] ?? [];
-      for (const opt of opts) {
-        acc.push(opt.assignment);
-        const cont = enumerateChoices(choicesPerLine, idx + 1, acc);
-        acc.pop();
-        if (!cont) return false;
-      }
-      return true;
-    };
-
-    if (nonlinearInSubset && comboProduct <= EXACT_THRESHOLD_COMBO_CAP) {
+    const hasMultiOptionLines = comboProduct > 1;
+    if (nonlinearInSubset && hasMultiOptionLines && comboProduct <= EXACT_THRESHOLD_COMBO_CAP) {
       return enumerateChoices(
-        coveredLines.map((e) => e.options),
+        sliceLines.map((e) => e.options),
         0,
         [],
       );
@@ -1174,21 +1411,22 @@ export function compareProcurementBaskets(
     if (tieProduct > 1 && tieProduct <= EXACT_TIE_COMBO_CAP) {
       if (!enumerateChoices(tiedOptionsPerLine, 0, [])) return false;
     } else {
-      const greedy = coveredLines
+      if (tieProduct > EXACT_TIE_COMBO_CAP) usedTieHeuristic = true;
+      const greedy = sliceLines
         .map((e) => e.options[0]?.assignment)
         .filter((a): a is BasketLineAssignment => a !== undefined);
       if (!tryEvaluateAssignments(greedy)) return false;
     }
 
-    if (nonlinearInSubset) {
-      usedHeuristic = true;
-      // Threshold-repair shifts: try shifting lines into each supplier with active thresholds/fixed discounts.
-      const basePicks = coveredLines
+    if (nonlinearInSubset && hasMultiOptionLines) {
+      usedNonlinearHeuristic = true;
+      // Threshold-repair shifts: try shifting lines into each supplier with nonlinear order terms.
+      const basePicks = sliceLines
         .map((e) => e.options[0])
         .filter((c): c is PricedCandidate => c !== undefined);
       for (const targetSup of subsetIds) {
         const terms = suppliersById.get(targetSup);
-        if (!hasNonlinearOrderTerms(terms)) continue;
+        if (!hasNonlinearOrderTerms(terms, budgetIncludesTax, sliceCurrency)) continue;
         const targetThreshold = Math.max(
           terms?.minOrderSubtotal ?? 0,
           terms?.freeShippingOver ?? 0,
@@ -1196,14 +1434,14 @@ export function compareProcurementBaskets(
         );
         let currentMerch = 0;
         const shiftable: { idx: number; alt: PricedCandidate; delta: number }[] = [];
-        for (let i = 0; i < coveredLines.length; i++) {
+        for (let i = 0; i < sliceLines.length; i++) {
           const picked = basePicks[i];
-          const entry = coveredLines[i];
+          const entry = sliceLines[i];
           if (!picked || !entry) continue;
           if (picked.assignment.supplierId === targetSup) {
             currentMerch = roundCurrency(currentMerch + picked.assignment.lineSubtotal);
           } else {
-            const alt = entry.ctx.bySupplier.get(targetSup)?.[0];
+            const alt = entry.options.find((c) => c.assignment.supplierId === targetSup);
             if (alt) {
               shiftable.push({
                 idx: i,
@@ -1229,6 +1467,49 @@ export function compareProcurementBaskets(
       }
     }
 
+    return true;
+  };
+
+  const evaluateSubset = (subsetIds: readonly string[]): boolean => {
+    const subsetSet = new Set(subsetIds);
+    const coveredLines: {
+      readonly ctx: AssignableLineContext;
+      readonly options: readonly PricedCandidate[];
+    }[] = [];
+    for (const lineCtx of assignableLines) {
+      const opts = lineCtx.candidates.filter((c) => subsetSet.has(c.assignment.supplierId));
+      if (opts.length > 0) coveredLines.push({ ctx: lineCtx, options: opts });
+    }
+    if (coveredLines.length === 0) return true;
+    if (subsetIds.length > 1 && coveredLines.length < assignableLines.length) return true;
+
+    let commonCurrencies: Set<string> | null = null;
+    for (const entry of coveredLines) {
+      const lineCurrencies = new Set(entry.options.map((c) => c.assignment.currency));
+      if (commonCurrencies === null) {
+        commonCurrencies = lineCurrencies;
+      } else {
+        for (const cur of commonCurrencies) {
+          if (!lineCurrencies.has(cur)) commonCurrencies.delete(cur);
+        }
+      }
+      if (commonCurrencies.size === 0) break;
+    }
+
+    const sliceCurrencies: readonly (string | null)[] =
+      commonCurrencies && commonCurrencies.size > 0
+        ? [...commonCurrencies].sort(compareLex)
+        : [null];
+    for (const cur of sliceCurrencies) {
+      const sliced =
+        cur === null
+          ? coveredLines
+          : coveredLines.map((entry) => ({
+              ctx: entry.ctx,
+              options: entry.options.filter((c) => c.assignment.currency === cur),
+            }));
+      if (!evaluateSlice(sliced, subsetIds, cur)) return false;
+    }
     return true;
   };
 
@@ -1258,9 +1539,25 @@ export function compareProcurementBaskets(
     .filter((b) => b.completeness !== 'complete')
     .sort((a, b) => comparePartialBaskets(a, b, objective));
 
-  const bestConsolidated = completeBaskets.find((b) => b.strategy === 'consolidated') ?? null;
-  const bestSplit = completeBaskets.find((b) => b.strategy === 'split') ?? null;
-  const recommended = completeBaskets[0] ?? null;
+  const completeCurrencySet = new Set(
+    completeBaskets.map((b) => b.currency).filter((c): c is string => Boolean(c)),
+  );
+  const completeCurrencies = [...completeCurrencySet].sort(compareLex);
+  const hasMultipleCompleteCurrencies = completeCurrencySet.size > 1;
+
+  const consolidatedComplete = completeBaskets.filter((b) => b.strategy === 'consolidated');
+  const splitComplete = completeBaskets.filter((b) => b.strategy === 'split');
+  const consolidatedCurrencies = new Set(
+    consolidatedComplete.map((b) => b.currency).filter((c): c is string => Boolean(c)),
+  );
+  const splitCurrencies = new Set(
+    splitComplete.map((b) => b.currency).filter((c): c is string => Boolean(c)),
+  );
+
+  const bestConsolidated =
+    consolidatedCurrencies.size === 1 ? (consolidatedComplete[0] ?? null) : null;
+  const bestSplit = splitCurrencies.size === 1 ? (splitComplete[0] ?? null) : null;
+  const recommended = hasMultipleCompleteCurrencies ? null : (completeBaskets[0] ?? null);
 
   const tiedAlternatives =
     recommended !== null
@@ -1274,7 +1571,14 @@ export function compareProcurementBaskets(
       : [];
   const isTie = tiedAlternatives.length > 0;
 
+  const usedHeuristic = usedNonlinearHeuristic || usedTieHeuristic;
   const exact = !truncated && !usedHeuristic;
+  const heuristicCause =
+    usedNonlinearHeuristic && usedTieHeuristic
+      ? 'with order-level terms and large tie combinations'
+      : usedTieHeuristic
+        ? 'after tie combinations exceeded the exact cap'
+        : 'with order-level terms';
   const disclosure =
     supplierList.length === 0
       ? 'No eligible suppliers available to evaluate.'
@@ -1282,7 +1586,7 @@ export function compareProcurementBaskets(
         ? `Exhaustive comparison evaluated ${statesEvaluated} basket ${statesEvaluated === 1 ? 'state' : 'states'} across ${supplierList.length} eligible ${supplierList.length === 1 ? 'supplier' : 'suppliers'} within entered quotes and terms.`
         : truncated
           ? `Bounded search stopped at ${statesEvaluated} of ${stateLimit} max states across ${supplierList.length} eligible suppliers; best result found is not guaranteed to be a global optimum.`
-          : `Bounded heuristic search evaluated ${statesEvaluated} basket states across ${supplierList.length} suppliers with order-level thresholds; best result found is not guaranteed to be a global optimum.`;
+          : `Bounded heuristic search evaluated ${statesEvaluated} basket states across ${supplierList.length} suppliers ${heuristicCause}; best result found is not guaranteed to be a global optimum.`;
 
   const recommendationReason = buildRecommendationReason(
     objective,
@@ -1295,6 +1599,7 @@ export function compareProcurementBaskets(
     activeLines.length,
     unresolvedDemand,
     partialBaskets.length,
+    completeCurrencies,
   );
 
   return {
