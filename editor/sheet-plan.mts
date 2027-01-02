@@ -23,13 +23,7 @@ import { reviewGeometry, cabinetDimensions } from './review-geometry.mjs';
 import { supportPrompt } from './series-model.mjs';
 import { inspectReview, studySourcePrefix } from './review-checks.mjs';
 import { reviewRevision } from './review-model.mjs';
-import {
-  boardSockets,
-  boardRoutes,
-  profiles,
-  mountingCenters,
-  socketLabel,
-} from './pcb-profile.mjs';
+import { boardScheduleRows } from './pcb-profile.mjs';
 import { inspectEquipment, stockConflicts } from './equipment-checks.mjs';
 import { reviewKey, type Body } from './equipment-model.mjs';
 import { textures } from './surface-model.mjs';
@@ -198,9 +192,7 @@ function equipment(c: Cabinet, m: Length) {
     );
   if (e.marquee) row('Marquee', e.marquee.mode, e.marquee.body);
   for (const part of e.modules) row(part.label, part.id, part.body);
-  const boards = e.boards ?? [];
-  const xy = ({ x, y }: { x: number; y: number }) => '(' + m(x) + ', ' + m(y) + ')';
-  const values = (...dimensions: (number | null)[]) => dimensions.map(m).join(' / ');
+  const { coordinates, clearances } = boardScheduleRows(e.boards ?? [], m);
   return (
     table(
       'Equipment · shell coordinates',
@@ -220,14 +212,7 @@ function equipment(c: Cabinet, m: Length) {
         'Mount centers (X, Y)',
         'USB axes at bare edge (X, Y)',
       ],
-      boards.map((b) => [
-        b.label + ' · ' + profiles[b.profile].title + ' · ' + b.turn + '°',
-        values(b.x, b.y, b.z),
-        mountingCenters(b).map(xy).join(', ') || 'Unverified — measure physical PCB',
-        boardSockets(b)
-          .map((p) => socketLabel(p.type) + ' ' + p.side + ' ' + xy(p))
-          .join(', ') || 'Solder pads / external breakout required',
-      ]),
+      coordinates,
     ) +
     table(
       'Check the fitted board and connectors before drilling',
@@ -239,16 +224,7 @@ function equipment(c: Cabinet, m: Length) {
         'Plug / bend',
         'Lift',
       ],
-      boards.map((b) => [
-        b.label + ' · ' + b.id,
-        values(b.rise, b.drop),
-        values(b.left, b.right, b.rear, b.front),
-        values(b.postHeight, b.postWidth),
-        boardRoutes(b)
-          .map((r) => r.port + ' ' + r.face + ' ' + values(r.plug, r.bend))
-          .join(', ') || 'Solder pads / external breakout required',
-        m(b.lift),
-      ]),
+      clearances,
     ) +
     standPlan(c, m)
   );

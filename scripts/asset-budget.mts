@@ -374,6 +374,9 @@ export async function checkAssetBudget(output: string): Promise<void> {
     (await stat(join(output, 'catalog.css'))).size;
   const fightstickReferencesBytes = (await stat(join(output, 'editor/fightstick-references.mjs')))
     .size;
+  const encoderProfilesBytes = (await stat(join(output, 'editor/encoder-profiles.mjs'))).size;
+  const encoderPlacementBytes = (await stat(join(output, 'editor/encoder-placement.mjs'))).size;
+  const harnessMatcherBytes = (await stat(join(output, 'editor/harness-matcher.mjs'))).size;
   const clearanceDialog = (await stat(join(output, 'editor/clearance-dialog.mjs'))).size;
   const svgModel = (await stat(join(output, 'svg-model.mjs'))).size;
   const archive = (await stat(join(output, 'editor/archive.mjs'))).size;
@@ -834,6 +837,12 @@ export async function checkAssetBudget(output: string): Promise<void> {
         catalogBrowserLimit: 56 * 1024,
         fightstickReferencesBytes,
         fightstickReferencesLimit: 24 * 1024,
+        encoderProfilesBytes,
+        encoderProfilesLimit: 36 * 1024,
+        encoderPlacementBytes,
+        encoderPlacementLimit: 24 * 1024,
+        harnessMatcherBytes,
+        harnessMatcherLimit: 32 * 1024,
       },
     }),
   );
@@ -995,5 +1004,17 @@ export async function checkAssetBudget(output: string): Promise<void> {
   assert.ok(
     fightstickReferencesBytes <= 24 * 1024,
     'Lazy editable fight-stick reference builders exceed 24 KiB',
+  );
+  assert.ok(
+    encoderProfilesBytes <= 36 * 1024,
+    'Lazy encoder profiles and pinout catalog exceed 36 KiB',
+  );
+  assert.ok(
+    encoderPlacementBytes <= 24 * 1024,
+    'Lazy encoder placement and clearance review exceed 24 KiB',
+  );
+  assert.ok(
+    harnessMatcherBytes <= 32 * 1024,
+    'Lazy harness and adapter compatibility engine exceeds 32 KiB',
   );
 }

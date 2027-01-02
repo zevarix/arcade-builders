@@ -736,3 +736,32 @@ export function assemblyMap(boards: BoardPlacement[] | undefined) {
   for (const p of boards ?? []) for (const v of boardVolumes(p)) owners.set(v.id, p.id);
   return owners;
 }
+
+export function boardScheduleRows(
+  boards: readonly BoardPlacement[],
+  m: (value: number | null) => string,
+): { coordinates: string[][]; clearances: string[][] } {
+  const xy = ({ x, y }: { x: number; y: number }) => '(' + m(x) + ', ' + m(y) + ')';
+  const values = (...dimensions: (number | null)[]) => dimensions.map(m).join(' / ');
+  const breakout = 'Solder pads / external breakout required';
+  return {
+    coordinates: boards.map((b) => [
+      b.label + ' · ' + profiles[b.profile].title + ' · ' + b.turn + '°',
+      values(b.x, b.y, b.z),
+      mountingCenters(b).map(xy).join(', ') || 'Unverified — measure physical PCB',
+      boardSockets(b)
+        .map((p) => socketLabel(p.type) + ' ' + p.side + ' ' + xy(p))
+        .join(', ') || breakout,
+    ]),
+    clearances: boards.map((b) => [
+      b.label + ' · ' + b.id,
+      values(b.rise, b.drop),
+      values(b.left, b.right, b.rear, b.front),
+      values(b.postHeight, b.postWidth),
+      boardRoutes(b)
+        .map((r) => r.port + ' ' + r.face + ' ' + values(r.plug, r.bend))
+        .join(', ') || breakout,
+      m(b.lift),
+    ]),
+  };
+}
