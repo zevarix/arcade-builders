@@ -474,9 +474,13 @@ export function readBoards(value: unknown): BoardPlacement[] {
       if (profile === 'pico-h' && drop === 0)
         throw Error('Pico H pins project below the PCB. Measure the drop or leave it blank.');
     }
-    const passPlug = optional('passPlug', 0.0001),
+    const plug = optional('plug', 0.0001),
+      bend = optional('bend', 0.0001),
+      passPlug = optional('passPlug', 0.0001),
       passBend = optional('passBend', 0.0001);
-    if (!profiles[profile].ports.left && (passPlug !== null || passBend !== null)) return invalid();
+    const { ports } = profiles[profile];
+    if (!ports.rear && !ports.right && (plug !== null || bend !== null)) return invalid();
+    if (!ports.left && (passPlug !== null || passBend !== null)) return invalid();
     const headerRise = extras.includes('headerRise') ? optional('headerRise', 0.0001) : undefined;
     const breakoutRise = extras.includes('breakoutRise')
       ? optional('breakoutRise', 0.0001)
@@ -501,8 +505,8 @@ export function readBoards(value: unknown): BoardPlacement[] {
       postHeight: optional('postHeight', 0.0001),
       postWidth: optional('postWidth', 0.0001),
       lift: optional('lift', 0.0001),
-      plug: optional('plug', 0.0001),
-      bend: optional('bend', 0.0001),
+      plug,
+      bend,
       passPlug,
       passBend,
       ...(headerRise !== undefined ? { headerRise } : {}),
@@ -611,8 +615,10 @@ export function boardLimits(p: BoardPlacement) {
   const breakoutRise = p.breakoutRise ?? 0;
   const extraRise = headerRise + breakoutRise;
   add('body', body);
-  if (p.headerRise != null) add('header', { top: body.top + p.headerRise });
-  if (p.breakoutRise != null) add('breakout', { top: body.top + headerRise + p.breakoutRise });
+  if (p.headerRise != null)
+    add('header', { ...body, bottom: body.top, top: body.top + p.headerRise });
+  if (p.breakoutRise != null)
+    add('breakout', { ...body, bottom: body.top + headerRise, top: body.top + extraRise });
   if (p.accessoryClearance != null) {
     const face = portSide(p, profiles[p.profile].ports.left ? 'front' : 'left');
     const sign = face === 'left' || face === 'rear' ? -1 : 1;
@@ -750,7 +756,13 @@ export function boardScheduleRows(
       values(b.x, b.y, b.z),
       mountingCenters(b).map(xy).join(', ') || 'Unverified — measure physical PCB',
       boardSockets(b)
-        .map((p) => socketLabel(p.type) + ' ' + p.side + ' ' + xy(p))
+        .map((p) => {
+          const head = socketLabel(p.type) + ' ' + p.side;
+          if (!isBrookProfile(b.profile)) return head + ' ' + xy(p);
+          return b.profile === 'brook-gen5-full'
+            ? head + ' ' + xy(p) + ' (approx. centerline — unverified)'
+            : head + ' (centerline unverified — measure physical PCB)';
+        })
         .join(', ') || breakout,
     ]),
     clearances: boards.map((b) => [

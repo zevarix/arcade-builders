@@ -181,7 +181,93 @@ void test('#784 catalog covers all 5 Brook models + Pico + manual and round-trip
   );
 });
 
-void test('#784 full-size Gen-5 maps joystick + 6 action buttons + Start + Coin/Select + L3/R3/Touchpad/Home cleanly', () => {
+void test('#784 full-size Gen-5 uses exact Brook/OSC 20-pin pinout, silkscreen screw terminals, and maps standard controls cleanly', () => {
+  const gen5 = encoderProfiles['brook-gen5-full'];
+  const j20Rows = gen5.terminals.filter((t) => t.connectorId === 'j-20pin');
+  const expected20Pin: readonly (readonly [number, string | undefined, string])[] = [
+    [1, undefined, 'power'],
+    [2, undefined, 'power'],
+    [3, undefined, 'ground'],
+    [4, undefined, 'ground'],
+    [5, '4K', 'signal'],
+    [6, '3K', 'signal'],
+    [7, '2K', 'signal'],
+    [8, '1K', 'signal'],
+    [9, undefined, 'ground'],
+    [10, '4P', 'signal'],
+    [11, '3P', 'signal'],
+    [12, '2P', 'signal'],
+    [13, '1P', 'signal'],
+    [14, 'START', 'signal'],
+    [15, 'HOME', 'signal'],
+    [16, 'SELECT', 'signal'],
+    [17, 'LEFT', 'signal'],
+    [18, 'RIGHT', 'signal'],
+    [19, 'DOWN', 'signal'],
+    [20, 'UP', 'signal'],
+  ];
+  assert.equal(j20Rows.length, 20);
+  expected20Pin.forEach(([pin, action, role], idx) => {
+    const row = required(j20Rows[idx]);
+    assert.equal(row.pinNumber, pin);
+    assert.equal(row.canonicalAction, action);
+    assert.equal(row.role, role);
+    assert.equal(row.autoAssignable, role !== 'power');
+  });
+
+  // Confirm 20-pin Brook/OSC vs Focus Attack numbering caveat and USB-B right short edge orientation.
+  const j20Conn = required(gen5.connectors.find((c) => c.id === 'j-20pin'));
+  assert.ok(j20Conn.notes.includes('Pins 1–2') && j20Conn.notes.includes('Focus Attack'));
+  assert.ok(j20Conn.notes.includes('19–20'));
+  assert.equal(
+    gen5.pinOrderFront,
+    'Component side, USB-B on right short edge (matching gen-5-layout.png; verify orientation on physical PCB)',
+  );
+  assert.ok(!gen5.pinOrderFront.includes('USB-B left'));
+
+  // Confirm silkscreen-labeled screw terminals (pinNumber === null, zero fabricated ST-1..ST-21).
+  const expectedScrewCodes = [
+    'ST-VCC',
+    'ST-GND',
+    'ST-UP',
+    'ST-DOWN',
+    'ST-LEFT',
+    'ST-RIGHT',
+    'ST-1P',
+    'ST-2P',
+    'ST-3P',
+    'ST-4P',
+    'ST-1K',
+    'ST-2K',
+    'ST-3K',
+    'ST-4K',
+    'ST-START',
+    'ST-SELECT',
+    'ST-HOME',
+    'ST-TURBO',
+    'ST-L3',
+    'ST-R3',
+    'ST-TP',
+  ];
+  for (const id of ['brook-gen5-full', 'brook-gen5x-full'] as const) {
+    const profile = encoderProfiles[id];
+    const screwRows = profile.terminals.filter((t) => t.connectorId === 'j-screw-terminals');
+    assert.deepEqual(
+      screwRows.map((t) => t.pinCode),
+      expectedScrewCodes,
+    );
+    for (const row of screwRows) {
+      assert.equal(row.pinNumber, null);
+      assert.ok(
+        !/^ST-\d+$/.test(row.pinCode),
+        `${row.pinCode} must not use sequential ST-1..ST-21`,
+      );
+    }
+    const screwConn = required(profile.connectors.find((c) => c.id === 'j-screw-terminals'));
+    assert.ok(screwConn.notes.includes('Match PCB silkscreen label directly'));
+    assert.ok(screwConn.notes.includes('not numbered 1..21'));
+  }
+
   const { panel, requests } = buildStandardSixButtonControls('players:p1');
   const mapped = mapControlsToProfile('brook-gen5-full', requests, {
     id: 'enc-p1',
@@ -192,23 +278,23 @@ void test('#784 full-size Gen-5 maps joystick + 6 action buttons + Start + Coin/
   assert.equal(mapped.held.length, 0);
   assert.equal(mapped.mapped.length, requests.length);
 
-  // Verify exact documented Brook 20-pin and 4-pin aux pin assignments.
+  // Verify exact verified Brook/OSC 20-pin and 4-pin aux pin assignments.
   const pinByAction = new Map(
     mapped.mapped.filter((m) => m.kind === 'signal').map((m) => [m.action, required(m.terminal)]),
   );
-  assert.equal(pinByAction.get('Up')?.id, 'j-20pin-5');
-  assert.equal(pinByAction.get('Down')?.id, 'j-20pin-6');
-  assert.equal(pinByAction.get('Left')?.id, 'j-20pin-4');
-  assert.equal(pinByAction.get('Right')?.id, 'j-20pin-3');
-  assert.equal(pinByAction.get('LP')?.id, 'j-20pin-7');
-  assert.equal(pinByAction.get('MP')?.id, 'j-20pin-8');
-  assert.equal(pinByAction.get('HP')?.id, 'j-20pin-9');
-  assert.equal(pinByAction.get('LK')?.id, 'j-20pin-11');
-  assert.equal(pinByAction.get('MK')?.id, 'j-20pin-12');
-  assert.equal(pinByAction.get('HK')?.id, 'j-20pin-13');
-  assert.equal(pinByAction.get('Start')?.id, 'j-20pin-15');
+  assert.equal(pinByAction.get('Up')?.id, 'j-20pin-20');
+  assert.equal(pinByAction.get('Down')?.id, 'j-20pin-19');
+  assert.equal(pinByAction.get('Left')?.id, 'j-20pin-17');
+  assert.equal(pinByAction.get('Right')?.id, 'j-20pin-18');
+  assert.equal(pinByAction.get('LP')?.id, 'j-20pin-13');
+  assert.equal(pinByAction.get('MP')?.id, 'j-20pin-12');
+  assert.equal(pinByAction.get('HP')?.id, 'j-20pin-11');
+  assert.equal(pinByAction.get('LK')?.id, 'j-20pin-8');
+  assert.equal(pinByAction.get('MK')?.id, 'j-20pin-7');
+  assert.equal(pinByAction.get('HK')?.id, 'j-20pin-6');
+  assert.equal(pinByAction.get('Start')?.id, 'j-20pin-14');
+  assert.equal(pinByAction.get('Home')?.id, 'j-20pin-15');
   assert.equal(pinByAction.get('Coin')?.id, 'j-20pin-16');
-  assert.equal(pinByAction.get('Home')?.id, 'j-20pin-17');
   assert.equal(pinByAction.get('L3')?.id, 'j-4pin-aux-4');
   assert.equal(pinByAction.get('R3')?.id, 'j-4pin-aux-3');
   assert.equal(pinByAction.get('Touchpad')?.id, 'j-4pin-aux-2');
@@ -216,7 +302,7 @@ void test('#784 full-size Gen-5 maps joystick + 6 action buttons + Start + Coin/
   // Verify no reserved/power/lighting pins were consumed.
   for (const link of mapped.links) {
     assert.ok(
-      !['j-20pin-19', 'j-20pin-20', 'j-screw-vcc', 'j-rgb-led-1', 'j-oled-1', 'j-usb-b-1'].includes(
+      !['j-20pin-1', 'j-20pin-2', 'j-screw-vcc', 'j-rgb-led-1', 'j-oled-1', 'j-usb-b-1'].includes(
         link.pin,
       ),
     );
@@ -227,15 +313,21 @@ void test('#784 full-size Gen-5 maps joystick + 6 action buttons + Start + Coin/
   const checks = wiringChecks(validated, [panel]);
   assert.deepEqual(checks, []);
 
-  // Turbo maps to documented screw terminal on Gen-5 & Gen-5X, but is HELD on Gen-5W (screw terminals unverified).
+  // Turbo maps to silkscreen screw terminal on Gen-5, but is HELD on Gen-5X and Gen-5W.
   const turboReq: readonly ControlMappingRequest[] = [
     { targetId: 'p:turbo:input', action: 'Turbo', kind: 'signal' },
     { targetId: 'p:led:power', action: 'Power', kind: 'power' },
   ];
   const gen5Turbo = mapControlsToProfile('brook-gen5-full', turboReq, { id: 'enc-g5' });
   assert.equal(required(gen5Turbo.mapped[0]?.terminal).id, 'j-screw-turbo');
+  assert.equal(required(gen5Turbo.mapped[0]?.terminal).pinCode, 'ST-TURBO');
+  assert.equal(required(gen5Turbo.mapped[0]?.terminal).pinNumber, null);
   assert.equal(gen5Turbo.held.length, 1);
   assert.equal(gen5Turbo.held[0]?.kind, 'power');
+
+  const gen5xTurbo = mapControlsToProfile('brook-gen5x-full', turboReq, { id: 'enc-g5x' });
+  assert.equal(gen5xTurbo.mapped.length, 0);
+  assert.equal(gen5xTurbo.held.length, 2);
 
   const gen5wTurbo = mapControlsToProfile('brook-gen5w-full', turboReq, { id: 'enc-g5w' });
   assert.equal(gen5wTurbo.mapped.length, 0);
@@ -243,7 +335,7 @@ void test('#784 full-size Gen-5 maps joystick + 6 action buttons + Start + Coin/
   assert.ok(required(gen5wTurbo.held[0]?.heldReason).includes('Gen-5W'));
 });
 
-void test('#784 front vs reversed/underside orientation mirrors dual-row header columns and emits reversedNotice', () => {
+void test('#784 front vs reversed/underside orientation mirrors dual-row headers, reverses numeric single-row headers, and annotates unnumbered silkscreen blocks', () => {
   const front = inspectEncoderTerminals('brook-gen5-full', 'front');
   const underside = inspectEncoderTerminals('brook-gen5-full', 'underside');
 
@@ -268,13 +360,15 @@ void test('#784 front vs reversed/underside orientation mirrors dual-row header 
   assert.equal(frontRow1.right.pinNumber, 2);
   assert.equal(underRow1.left.pinNumber, 2);
   assert.equal(underRow1.right.pinNumber, 1);
+  assert.equal(frontRow1.left.autoAssignable, false);
+  assert.equal(frontRow1.right.autoAssignable, false);
 
-  const frontRow2 = required(front.dualRowPairs[1]);
-  const underRow2 = required(underside.dualRowPairs[1]);
-  assert.equal(frontRow2.left.signalLabel, 'Right');
-  assert.equal(frontRow2.right.signalLabel, 'Left');
-  assert.equal(underRow2.left.signalLabel, 'Left');
-  assert.equal(underRow2.right.signalLabel, 'Right');
+  const frontRow9 = required(front.dualRowPairs[8]);
+  const underRow9 = required(underside.dualRowPairs[8]);
+  assert.equal(frontRow9.left.signalLabel, 'Left');
+  assert.equal(frontRow9.right.signalLabel, 'Right');
+  assert.equal(underRow9.left.signalLabel, 'Right');
+  assert.equal(underRow9.right.signalLabel, 'Left');
 
   const frontRow10 = required(front.dualRowPairs[9]);
   const underRow10 = required(underside.dualRowPairs[9]);
@@ -282,8 +376,12 @@ void test('#784 front vs reversed/underside orientation mirrors dual-row header 
   assert.equal(frontRow10.right.pinNumber, 20);
   assert.equal(underRow10.left.pinNumber, 20);
   assert.equal(underRow10.right.pinNumber, 19);
-  assert.equal(frontRow10.left.autoAssignable, false);
-  assert.equal(frontRow10.right.autoAssignable, false);
+  assert.equal(frontRow10.left.signalLabel, 'Down');
+  assert.equal(frontRow10.right.signalLabel, 'Up');
+  assert.equal(underRow10.left.signalLabel, 'Up');
+  assert.equal(underRow10.right.signalLabel, 'Down');
+  assert.equal(frontRow10.left.autoAssignable, true);
+  assert.equal(frontRow10.right.autoAssignable, true);
 
   // Single-row 4-pin aux header reverses left-to-right on underside view.
   const frontAux = front.rows.filter((r) => r.connectorId === 'j-4pin-aux').map((r) => r.pinNumber);
@@ -292,6 +390,38 @@ void test('#784 front vs reversed/underside orientation mirrors dual-row header 
     .map((r) => r.pinNumber);
   assert.deepEqual(frontAux, [1, 2, 3, 4]);
   assert.deepEqual(underAux, [4, 3, 2, 1]);
+
+  // Any other single-row connector with numeric pinNumber !== null ALSO reverses on underside.
+  const customNumbered: Encoder = {
+    ...createCatalogEncoder('manual-encoder', { id: 'enc-single-row' }),
+    terminals: [1, 2, 3, 4, 5].map((n) => ({
+      id: `sr-${n}`,
+      label: `${n} · Pin ${n}`,
+      gpio: `PIN-${n}`,
+      kind: n === 1 ? 'ground' : 'signal',
+      status: 'available',
+    })),
+  };
+  const customFront = inspectEncoderTerminals(customNumbered, 'front').rows.map((r) => r.pinNumber);
+  const customUnder = inspectEncoderTerminals(customNumbered, 'underside').rows.map(
+    (r) => r.pinNumber,
+  );
+  assert.deepEqual(customFront, [1, 2, 3, 4, 5]);
+  assert.deepEqual(customUnder, [5, 4, 3, 2, 1]);
+
+  // Unnumbered screw-terminal blocks (pinNumber === null) keep order and carry underside silkscreen guidance.
+  const frontScrew = front.rows
+    .filter((r) => r.connectorId === 'j-screw-terminals')
+    .map((r) => r.pinCode);
+  const underScrewRows = underside.rows.filter((r) => r.connectorId === 'j-screw-terminals');
+  assert.deepEqual(
+    underScrewRows.map((r) => r.pinCode),
+    frontScrew,
+  );
+  for (const row of underScrewRows) {
+    assert.equal(row.pinNumber, null);
+    assert.ok(required(row.manualReviewPath).includes('silkscreen'));
+  }
 
   // Pico 2×20 header also mirrors left/right columns between front and underside.
   const picoFront = inspectEncoderTerminals('gp2040-pico-r3', 'front');
@@ -302,9 +432,14 @@ void test('#784 front vs reversed/underside orientation mirrors dual-row header 
   assert.equal(required(picoUnder.dualRowPairs[0]).right.pinNumber, 1);
 });
 
-void test('#784 unknown/unverified pins on Mini boards and Gen-5W screw terminals stay unknown and never auto-assign', () => {
+void test('#784 per-model pinout verification isolates Gen-5 from Gen-5X, Gen-5W, and Mini boards', () => {
+  // Full-size Gen-5 is the only Brook model with ev-brook-gen5-layout verified pinout.
+  assert.equal(encoderProfiles['brook-gen5-full'].hasVerifiedPinout, true);
+  assert.equal(inspectEncoderTerminals('brook-gen5-full', 'front').hasVerifiedPinout, true);
+
   for (const miniId of ['brook-gen5-mini', 'brook-gen5x-mini'] as const) {
     const inspected = inspectEncoderTerminals(miniId, 'front');
+    assert.equal(encoderProfiles[miniId].hasVerifiedPinout, false);
     assert.equal(inspected.hasVerifiedPinout, false);
     assert.equal(inspected.autoAssignableCount, 0);
     assert.ok(inspected.rows.length > 0);
@@ -325,6 +460,32 @@ void test('#784 unknown/unverified pins on Mini boards and Gen-5W screw terminal
     assert.equal(attempt.held.length, requests.length);
   }
 
+  // Gen-5X and Gen-5W full-size keep standard Brook 20-pin/4-pin rows inspectable but NEVER silently inherit gen-5-layout.png.
+  for (const unverifiedFull of ['brook-gen5x-full', 'brook-gen5w-full'] as const) {
+    const profile = encoderProfiles[unverifiedFull];
+    assert.equal(profile.hasVerifiedPinout, false);
+    assert.ok(profile.pinOrderFront.includes('USB-B on right short edge'));
+    assert.ok(!profile.pinOrderFront.includes('gen-5-layout.png'));
+
+    const inspected = inspectEncoderTerminals(unverifiedFull, 'front');
+    assert.equal(inspected.hasVerifiedPinout, false);
+    assert.equal(inspected.autoAssignableCount, 0);
+    const j20 = inspected.rows.filter((r) => r.connectorId === 'j-20pin');
+    assert.equal(j20.length, 20);
+    assert.equal(required(j20[0]).status, 'reserved');
+    assert.equal(required(j20[19]).signalLabel, 'Up');
+    assert.equal(required(j20[19]).status, 'unknown');
+    assert.equal(required(j20[19]).autoAssignable, false);
+    const missingIssue = required(inspected.unknowns.find((u) => u.code === 'missing-pinout'));
+    assert.ok(missingIssue.message.includes('20-pin'));
+    assert.ok(!missingIssue.message.includes('Mini solder-pad'));
+
+    const { requests } = buildStandardSixButtonControls('players:unverified');
+    const attempt = mapControlsToProfile(unverifiedFull, requests, { id: `enc-${unverifiedFull}` });
+    assert.equal(attempt.mapped.length, 0);
+    assert.equal(attempt.held.length, requests.length);
+  }
+
   // Gen-5W screw terminals must remain unknown & non-auto-assignable without invented screw pinout.
   const gen5w = inspectEncoderTerminals('brook-gen5w-full', 'front');
   const screwRows = gen5w.rows.filter((r) => r.connectorId === 'j-screw-terminals');
@@ -333,9 +494,7 @@ void test('#784 unknown/unverified pins on Mini boards and Gen-5W screw terminal
   assert.equal(required(screwRows[0]).autoAssignable, false);
   assert.ok(required(screwRows[0]?.reason).length > 0);
   assert.ok(required(screwRows[0]?.manualReviewPath).length > 0);
-  assert.equal(gen5w.autoAssignableCount, 22); // 18 j-20pin + 4 j-4pin-aux only
   assert.ok(gen5w.unknowns.some((u) => u.code === 'unverified-connector'));
-  assert.equal(gen5w.holdCount, 1);
 });
 
 void test('#784 strict per-model platform isolation, prerequisites, and documented vs user-observed trial separation', () => {
@@ -456,26 +615,26 @@ void test('#784 inspection catches duplicate terminals, reserved pin misuse, and
   const dupBoard = createCatalogEncoder('brook-gen5-full', { id: 'enc-dup' });
   dupBoard.terminals.push({
     id: 'j-20pin-dup-up',
-    label: 'J20-5 · Up',
-    gpio: 'J20-5',
+    label: 'J20-20 · Up',
+    gpio: 'J20-20',
     kind: 'signal',
     status: 'available',
   });
   const dupCheck = inspectEncoderTerminals(dupBoard, 'front');
   assert.ok(dupCheck.conflicts.some((c) => c.code === 'duplicate-terminal'));
-  const dupRows = dupCheck.rows.filter((r) => r.pinCode === 'J20-5');
+  const dupRows = dupCheck.rows.filter((r) => r.pinCode === 'J20-20');
   assert.equal(dupRows.length, 2);
   for (const row of dupRows) assert.equal(row.autoAssignable, false);
 
-  // Reserved pin misuse (overriding VCC to available OR linking a wire to VCC).
+  // Reserved pin misuse (overriding VCC Pin 1 to available OR linking a wire to VCC Pin 2).
   const misuseBoard = createCatalogEncoder('brook-gen5-full', { id: 'enc-vcc' });
-  const vcc = required(misuseBoard.terminals.find((t) => t.id === 'j-20pin-19'));
+  const vcc = required(misuseBoard.terminals.find((t) => t.id === 'j-20pin-1'));
   vcc.status = 'available';
   const badLink: Link = {
     id: 'w-bad-vcc',
     target: 'p1:btn:input',
     board: misuseBoard.id,
-    pin: 'j-20pin-20',
+    pin: 'j-20pin-2',
     via: '',
     action: 'LP',
     tag: 'P1-BAD',
@@ -488,7 +647,7 @@ void test('#784 inspection catches duplicate terminals, reserved pin misuse, and
   const misuseCheck = inspectEncoderTerminals(misuseBoard, 'front', [badLink]);
   const reservedConflicts = misuseCheck.conflicts.filter((c) => c.code === 'reserved-pin-misuse');
   assert.equal(reservedConflicts.length, 2);
-  const vccRow = required(misuseCheck.rows.find((r) => r.id === 'j-20pin-19'));
+  const vccRow = required(misuseCheck.rows.find((r) => r.id === 'j-20pin-1'));
   assert.equal(vccRow.status, 'reserved');
   assert.equal(vccRow.autoAssignable, false);
 
@@ -503,7 +662,7 @@ void test('#784 inspection catches duplicate terminals, reserved pin misuse, and
   assert.ok(missingCheck.unknowns.some((u) => u.code === 'missing-pinout'));
 });
 
-void test('#784 previewEncoderProfileSwap covers all board transitions, preserves locks & user tags, isolates P2 sibling, and never mutates input', () => {
+void test('#784 previewEncoderProfileSwap covers all board transitions, preserves locks, metadata & user tags, emits platform-incompatible conflicts, isolates P2 sibling, and never mutates input', () => {
   const p1Build = buildStandardSixButtonControls('players:p1');
   const p2Build = buildStandardSixButtonControls('players:p2');
   const p1Requests: ControlMappingRequest[] = [
@@ -522,11 +681,13 @@ void test('#784 previewEncoderProfileSwap covers all board transitions, preserve
     id: 'enc-p1',
     player: 'P1',
     plug: 'P1',
+    meta: { harnessIds: ['brook-fighting-board-cable'] },
   });
   const p2Mapped = mapControlsToProfile('gp2040-pico-r3', p2Build.requests, {
     id: 'enc-p2',
     player: 'P2',
     plug: 'P2',
+    meta: { usbPassThroughId: 'neutrik-nausb-w' },
   });
 
   // Customize user labels and lock P1's Up lead (installed + measured length + route).
@@ -548,7 +709,7 @@ void test('#784 previewEncoderProfileSwap covers all board transitions, preserve
   const panels = [p1Panel, p2Build.panel];
   const p2LinkIds = p2Mapped.links.map((l) => l.id);
 
-  // 1. Gen-5 -> Mini: holds all unlocked leads with missing-pinout, preserves locked lead, P2 untouched.
+  // 1. Gen-5 -> Mini: holds all unlocked leads with missing-pinout, preserves locked lead & metadata, P2 untouched.
   const toMini = previewEncoderProfileSwap(current, panels, 'enc-p1', 'brook-gen5-mini');
   assert.equal(toMini.fromProfileId, 'brook-gen5-full');
   assert.equal(toMini.toProfileId, 'brook-gen5-mini');
@@ -565,37 +726,82 @@ void test('#784 previewEncoderProfileSwap covers all board transitions, preserve
   );
   assert.equal(
     required(toMini.after.links.find((l) => l.id === p1Up.id)).pin,
-    'j-20pin-5',
+    'j-20pin-20',
     'Locked lead pin stays untouched for manual review',
   );
   assert.equal(
     required(toMini.after.links.find((l) => l.id === p1Start.id)).tag,
     'P1-CUSTOM-START',
   );
+  assert.equal(
+    getEncoderCatalogMeta(required(toMini.after.boards[0]))?.variantId,
+    'brook-gen5-mini',
+  );
+  assert.deepEqual(getEncoderCatalogMeta(required(toMini.after.boards[1])), {
+    variantId: 'gp2040-pico-r3',
+    usbPassThroughId: 'neutrik-nausb-w',
+  });
+  assert.deepEqual(getEncoderCatalogMeta(required(toMini.before.boards[0])), {
+    variantId: 'brook-gen5-full',
+    harnessIds: ['brook-fighting-board-cable'],
+  });
   validateWiring(toMini.after);
 
-  // 2. Gen-5 -> Gen-5X with PS4 target: remaps cleanly, locked Up valid on j-20pin-5, PS4 conflict flagged!
+  // 2. Gen-5 -> Gen-5X with PS4 target: holds unverified Gen-5X leads, emits platform-incompatible conflict, preserves metadata!
   const toGen5x = previewEncoderProfileSwap(current, panels, 'enc-p1', 'brook-gen5x-full', {
     targetPlatform: 'ps4',
+    meta: { harnessIds: ['brook-fighting-board-cable'] },
   });
+  assert.equal(toGen5x.targetInspection.hasVerifiedPinout, false);
   assert.deepEqual(toGen5x.preservedLockedIds, [p1Up.id]);
-  assert.equal(toGen5x.conflictIds.length, 0);
-  assert.equal(toGen5x.remappedIds.length, p1Mapped.links.length - 1);
+  assert.equal(toGen5x.remappedIds.length, 0);
+  assert.equal(toGen5x.conflictIds.length, p1Mapped.links.length);
   assert.equal(required(toGen5x.platformCheck).compatible, false);
+  assert.ok(
+    toGen5x.conflicts.some((c) => c.kind === 'platform-incompatible' && c.reason.includes('ps4')),
+  );
   assert.ok(toGen5x.holdReasons.some((h) => h.includes('ps4')));
+  assert.deepEqual(getEncoderCatalogMeta(required(toGen5x.after.boards[0])), {
+    variantId: 'brook-gen5x-full',
+    harnessIds: ['brook-fighting-board-cable'],
+  });
+  assert.deepEqual(getEncoderCatalogMeta(required(toGen5x.after.boards[1])), {
+    variantId: 'gp2040-pico-r3',
+    usbPassThroughId: 'neutrik-nausb-w',
+  });
   assert.deepEqual(toGen5x.siblingIdsUntouched, p2LinkIds);
   validateWiring(toGen5x.after);
 
-  // 3. Gen-5 -> Gen-5W with Switch target: 20-pin + 4-pin remap cleanly, Turbo held, battery & Switch flagged!
+  // 3. Gen-5 -> Gen-5W with Switch target: holds unverified Gen-5W leads, flags Turbo, battery & Switch platform-incompatible!
   const toGen5w = previewEncoderProfileSwap(current, panels, 'enc-p1', 'brook-gen5w-full', {
     targetPlatform: 'switch',
   });
   const turboLink = required(p1Mapped.links.find((l) => l.action === 'Turbo'));
+  assert.equal(toGen5w.targetInspection.hasVerifiedPinout, false);
   assert.deepEqual(toGen5w.preservedLockedIds, [p1Up.id]);
-  assert.deepEqual(toGen5w.conflictIds, [turboLink.id]);
+  assert.equal(toGen5w.remappedIds.length, 0);
+  assert.ok(
+    toGen5w.conflicts.some(
+      (c) => c.kind === 'platform-incompatible' && c.reason.includes('switch'),
+    ),
+  );
+  assert.ok(
+    toGen5w.conflicts.some(
+      (c) =>
+        c.linkId === turboLink.id && c.kind === 'unknown-terminal' && c.reason.includes('Gen-5W'),
+    ),
+  );
   assert.equal(required(toGen5w.platformCheck).compatible, false);
   assert.ok(toGen5w.holdReasons.some((h) => h.includes('3.7 V')));
   assert.ok(toGen5w.holdReasons.some((h) => h.includes('switch')));
+  assert.equal(
+    getEncoderCatalogMeta(required(toGen5w.after.boards[0]))?.variantId,
+    'brook-gen5w-full',
+  );
+  assert.equal(
+    getEncoderCatalogMeta(required(toGen5w.after.boards[1]))?.usbPassThroughId,
+    'neutrik-nausb-w',
+  );
   assert.deepEqual(toGen5w.siblingIdsUntouched, p2LinkIds);
   validateWiring(toGen5w.after);
 
@@ -611,6 +817,7 @@ void test('#784 previewEncoderProfileSwap covers all board transitions, preserve
     required(picoBoardAfter.terminals.find((t) => t.id === remappedStart.pin)).gpio,
     'GP17',
   );
+  assert.equal(getEncoderCatalogMeta(picoBoardAfter)?.variantId, 'gp2040-pico-r3');
   assert.deepEqual(toPico.siblingIdsUntouched, p2LinkIds);
   validateWiring(toPico.after);
 
@@ -628,10 +835,18 @@ void test('#784 previewEncoderProfileSwap covers all board transitions, preserve
     p2ToGen5.after.boards.find((b) => b.id === 'enc-p1'),
     originalSnapshot.boards.find((b) => b.id === 'enc-p1'),
   );
+  assert.deepEqual(getEncoderCatalogMeta(required(p2ToGen5.after.boards[0])), {
+    variantId: 'brook-gen5-full',
+    harnessIds: ['brook-fighting-board-cable'],
+  });
+  assert.equal(
+    getEncoderCatalogMeta(required(p2ToGen5.after.boards[1]))?.variantId,
+    'brook-gen5-full',
+  );
   const p2StartAfter = required(
     p2ToGen5.after.links.find((l) => l.board === 'enc-p2' && l.action === 'Start'),
   );
-  assert.equal(p2StartAfter.pin, 'j-20pin-15');
+  assert.equal(p2StartAfter.pin, 'j-20pin-14');
   validateWiring(p2ToGen5.after);
 
   // 6. Gen-5 -> Manual: holds every unlocked lead, preserves locked lead & tags, P2 untouched.
@@ -642,7 +857,28 @@ void test('#784 previewEncoderProfileSwap covers all board transitions, preserve
   assert.deepEqual(toManual.siblingIdsUntouched, p2LinkIds);
   validateWiring(toManual.after);
 
-  // Clean cancel: original currentWiring must be completely unmutated across all 6 previews.
+  // 7. fromProfileId reads from original board WeakMap metadata even if revision/source are customized.
+  const customRevBoard = createCatalogEncoder('brook-gen5x-full', { id: 'enc-meta-only' });
+  customRevBoard.revision = 'custom-rev';
+  customRevBoard.source = 'https://example.invalid/custom';
+  customRevBoard.terminals = [];
+  const metaSwap = previewEncoderProfileSwap(
+    { boards: [customRevBoard], links: [] },
+    [],
+    'enc-meta-only',
+    'brook-gen5-full',
+  );
+  assert.equal(metaSwap.fromProfileId, 'brook-gen5x-full');
+  assert.equal(
+    getEncoderCatalogMeta(required(metaSwap.before.boards[0]))?.variantId,
+    'brook-gen5x-full',
+  );
+  assert.equal(
+    getEncoderCatalogMeta(required(metaSwap.after.boards[0]))?.variantId,
+    'brook-gen5-full',
+  );
+
+  // Clean cancel: original currentWiring must be completely unmutated across all previews.
   assert.deepEqual(current, originalSnapshot);
 
   // Undo / redo / JSON reload round-trip.
@@ -660,6 +896,51 @@ void test('#784 previewEncoderProfileSwap covers all board transitions, preserve
     detectEncoderProfileId(required(reloadedAfter.boards.find((b) => b.id === 'enc-p1'))),
     'brook-gen5-full',
   );
+});
+
+void test('#784 Pico mapControlsToProfile resolves ground terminals and long encoder IDs avoid link ID collisions', () => {
+  const { panel, requests } = buildStandardSixButtonControls('players:pico');
+
+  // Chained common ground: every ground entry resolves a defined Pico GND DocumentedTerminalSpec.
+  const chained = mapControlsToProfile('gp2040-pico-r3', requests, {
+    id: 'enc-pico-chain',
+    player: 'P1',
+  });
+  assert.equal(chained.held.length, 0);
+  const chainedGrounds = chained.mapped.filter((m) => m.kind === 'ground');
+  assert.ok(chainedGrounds.length > 1);
+  for (const entry of chainedGrounds) {
+    const term = required(entry.terminal);
+    assert.equal(term.role, 'ground');
+    assert.equal(term.pinNumber, 3);
+  }
+  assert.deepEqual(wiringChecks(validateWiring(chained.wiring), [panel]), []);
+
+  // Unchained direct grounds: every ground entry resolves its exact Pico physical GND pin.
+  const direct = mapControlsToProfile('gp2040-pico-r3', requests, {
+    id: 'enc-pico-direct',
+    commonGroundChain: false,
+  });
+  const directGrounds = direct.mapped.filter((m) => m.kind === 'ground');
+  assert.equal(directGrounds.length, chainedGrounds.length);
+  const expectedPicoGnds = [3, 8, 13, 18, 23, 28, 38];
+  directGrounds.forEach((entry, idx) => {
+    const term = required(entry.terminal);
+    assert.equal(term.role, 'ground');
+    assert.equal(term.pinNumber, expectedPicoGnds[idx] ?? 3);
+  });
+
+  // Maximum-length (96-char) encoder ID must never truncate the -${i + 1} suffix or collide.
+  const longId = 'e'.repeat(96);
+  const longMapped = mapControlsToProfile('brook-gen5-full', requests, { id: longId });
+  assert.equal(longMapped.held.length, 0);
+  assert.equal(longMapped.links.length, requests.length);
+  const ids = longMapped.links.map((l) => l.id);
+  assert.equal(new Set(ids).size, ids.length);
+  for (const id of ids) {
+    assert.ok(id.length <= 96, `link id ${id} exceeds 96 chars`);
+  }
+  validateWiring(longMapped.wiring);
 });
 
 void test('#784 validateEncoderMeta accepts valid metadata and rejects malformed IDs, HTML/script, duplicates, unknown keys, and oversized arrays', () => {

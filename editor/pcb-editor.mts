@@ -5,6 +5,7 @@ import {
   boardDraft,
   boardKeys,
   boardRoutes,
+  isBrookProfile,
   profileEvidenceBoundary,
   profiles,
   boardVolumes,
@@ -336,6 +337,8 @@ export function boardEditor(
       drop.input.valueAsNumber,
       postHeight.input.valueAsNumber,
     );
+    const brook = isBrookProfile(key);
+    const showCoords = !brook || key === 'brook-gen5-full';
     const points = boardSockets(known ? pose : { ...pose, x: 0, y: 0 });
     stations.replaceChildren(
       ...points.map(({ type, side, x, y }) => {
@@ -344,13 +347,14 @@ export function boardEditor(
           socketLabel(type) +
           ' · ' +
           side +
-          (known ? ' · X ' + format(x) + ' · Y ' + format(y) : '');
+          (known && showCoords ? ' · X ' + format(x) + ' · Y ' + format(y) : '') +
+          (brook ? ' · approx. centerline (unverified — measure physical PCB)' : '');
         return line;
       }),
     );
     if (!points.length) stations.append('Solder pads / external USB breakout required. ');
     if (picoRows(pose)) stations.append('Dashed lines mark the two 20-pin rows. ');
-    if (!known && points.length) stations.append('Enter X and Y to locate the axes.');
+    if (!known && points.length && showCoords) stations.append('Enter X and Y to locate the axes.');
     if (drawing !== key + angle) {
       diagram.replaceChildren(locator(key, angle));
       drawing = key + angle;
@@ -478,8 +482,10 @@ export function boardChecks(list: HTMLElement, report: InstalledReport, p: Board
   if (missing.length)
     line('Unknown · measure ' + missing.join(', ') + ' to model the board, cables and removal.');
   const hardware: string[] = [];
-  if (p.postWidth === null) hardware.push('standoff diameter');
-  if (p.postHeight === null) hardware.push('standoff height');
+  if (profiles[p.profile].holes.length > 0) {
+    if (p.postWidth === null) hardware.push('standoff diameter');
+    if (p.postHeight === null) hardware.push('standoff height');
+  }
   if (boundary.requiresExternalBreakout && p.breakoutRise == null)
     hardware.push('breakout + cable height');
   if (boundary.requiresBatteryAndAntennaClearance && p.accessoryClearance == null)

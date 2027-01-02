@@ -292,7 +292,10 @@ function effectivePlanForBoard(
   const existingBoards = sourceInstallation.boards ?? [];
   const hasBoard = existingBoards.some((b) => b.id === board.id);
   const ownedIds = new Set(generated.map((v) => v.id));
-  const retainedVolumes = sourceInstallation.volumes.filter((v) => !ownedIds.has(v.id));
+  const previousOwners = assemblyMap(existingBoards);
+  const retainedVolumes = sourceInstallation.volumes.filter(
+    (v) => !ownedIds.has(v.id) && previousOwners.get(v.id) !== board.id,
+  );
   const boards = hasBoard
     ? existingBoards.map((b) => (b.id === board.id ? board : b))
     : [...existingBoards, board];
@@ -328,9 +331,14 @@ export function analyzeBoardPlacement(
   const byId = new Map(installed.volumes.map((v) => [v.id, v]));
 
   let serviceReport: ServiceReport | null = null;
+  let serviceBindingsIncomplete = false;
   if (sourceService) {
     const boundIds = new Set(sourceService.bindings.map((b) => b.id));
-    if (plan.volumes.every((v) => boundIds.has(v.id))) {
+    if (
+      boundIds.size === sourceService.bindings.length &&
+      boundIds.size === plan.volumes.length &&
+      plan.volumes.every((v) => boundIds.has(v.id))
+    ) {
       serviceReport = analyzeServiceAccess(base, {
         bindings: sourceService.bindings,
         closedSupportIds: sourceService.closedSupportIds,
@@ -341,6 +349,8 @@ export function analyzeBoardPlacement(
         cable: sourceService.cable,
         installation: plan,
       });
+    } else {
+      serviceBindingsIncomplete = true;
     }
   }
 
@@ -621,6 +631,7 @@ export function analyzeBoardPlacement(
     : !liftVol?.bounds ||
         board.lift === null ||
         !interiorBounds ||
+        serviceBindingsIncomplete ||
         serviceReport?.checks.service === 'unknown'
       ? 'unmeasured'
       : 'clear';
@@ -637,8 +648,10 @@ export function analyzeBoardPlacement(
     note:
       board.lift === null
         ? 'Measure vertical removal clearance above the populated board and headers.'
-        : 'Vertical removal sweep above PCB/header/breakout stack' +
-          (serviceReport ? ' including lid/cover motion check.' : '.'),
+        : serviceBindingsIncomplete
+          ? 'Service-motion bindings incomplete for board volumes; refresh bindings before clearing lid/removal travel.'
+          : 'Vertical removal sweep above PCB/header/breakout stack' +
+            (serviceReport ? ' including lid/cover motion check.' : '.'),
   };
 
   const accessoryId = 'pcb-' + board.id + '-accessory';
@@ -692,6 +705,10 @@ export function analyzeBoardPlacement(
     if (r.bend === null) addUnchecked(r.port + ' cable bend clearance on ' + r.face + ' face');
   }
   if (board.lift === null) addUnchecked('Cover and board vertical removal clearance (lift)');
+  if (serviceBindingsIncomplete)
+    addUnchecked(
+      'Service-motion bindings incomplete for board volumes (refresh bindings before clearing lid/removal travel)',
+    );
   if (serviceReport?.checks.travel === 'unknown')
     addUnchecked('Lid/cover motion travel or opening stop angle');
   if (serviceReport?.checks.cable === 'unknown')

@@ -50,13 +50,18 @@ import {
   inchesToMm,
   mountingCentersWithUnits,
 } from '../../.build/editor/editor/encoder-placement.mjs';
+import { costRevision } from '../../.build/editor/editor/cost-items.mjs';
+import { geometry as equipmentGeometry } from '../../.build/editor/editor/equipment-geometry.mjs';
 import { emptyEquipment } from '../../.build/editor/editor/equipment-model.mjs';
 import { buildLegend } from '../../.build/editor/editor/legend-builder.mjs';
 import { legends } from '../../.build/editor/editor/legend-catalog.mjs';
 import { headerCenter } from '../../.build/editor/editor/pcb-bench.mjs';
+import { boardChecks } from '../../.build/editor/editor/pcb-editor.mjs';
 import {
   boardDraft,
   boardKeys,
+  boardLimits,
+  boardScheduleRows,
   boardSockets,
   boardVolumes,
   brookBoardKeys,
@@ -835,4 +840,273 @@ void test('Fight -> Twin-stick -> Fight module swap preserves per-player Brook a
   const mismatchCheck = checkSwapBoardPlacements(fightProject, twinProject);
   assert.equal(mismatchCheck.preserved, false);
   assert.ok(mismatchCheck.mismatches.length > 0);
+});
+
+void test('boardScheduleRows marks Brook USB-B centerlines unverified and omits fabricated coordinates on layout-less models', () => {
+  const fmt = (value: number | null) => (value === null ? '—' : String(inchesToMm(value)) + ' mm');
+  const boards: BoardPlacement[] = [
+    measuredBoard('brook-gen5-full', { id: 'sch-gen5', x: 0, y: 0, z: 0, turn: '0' }),
+    measuredBoard('brook-gen5x-full', { id: 'sch-gen5x', x: 0, y: 0, z: 0, turn: '0' }),
+    measuredBoard('brook-gen5w-full', { id: 'sch-gen5w', x: 0, y: 0, z: 0, turn: '0' }),
+    measuredBoard('brook-gen5w-full', { id: 'sch-gen5w-90', x: 0, y: 0, z: 0, turn: '90' }),
+    measuredBoard('brook-gen5-mini', {
+      id: 'sch-mini',
+      x: 0,
+      y: 0,
+      z: 0,
+      plug: null,
+      bend: null,
+    }),
+    measuredBoard('advanced-53-b', { id: 'sch-osc', x: 0, y: 0, z: 0, turn: '0' }),
+  ];
+  const rows = boardScheduleRows(boards, fmt);
+  const socketCell = (index: number) => required(required(rows.coordinates[index])[3]);
+
+  assert.equal(
+    socketCell(0),
+    'USB-B right (96.01 mm, 22.505 mm) (approx. centerline — unverified)',
+  );
+  assert.equal(socketCell(1), 'USB-B right (centerline unverified — measure physical PCB)');
+  assert.equal(socketCell(2), 'USB-B right (centerline unverified — measure physical PCB)');
+  assert.equal(socketCell(3), 'USB-B front (centerline unverified — measure physical PCB)');
+  assert.equal(socketCell(4), 'Solder pads / external breakout required');
+  assert.match(socketCell(5), /^USB-B right \(96\.3 mm, 22\.956 mm\)$/);
+});
+
+void test('incomplete sourceService.bindings forces coverRemovalSweep unmeasured and logs an explicit unchecked dimension', async () => {
+  const enc = await testEnclosure('hinged-top');
+  const baseBoard = measuredBoard('brook-gen5-full', {
+    id: 'svc-bind',
+    label: 'Gen-5 Bindings',
+    x: 6,
+    y: 7,
+    z: 0.9,
+    plug: inch(20),
+    bend: inch(15),
+    lift: inch(14),
+  });
+  const baseInst = buildInstallation(enc, [baseBoard]);
+  const makeService = (inst: InstalledPlan): Omit<ServicePlan, 'installation'> => ({
+    closedSupportIds: [],
+    bindings: inst.volumes.map((v) => ({
+      id: v.id,
+      role:
+        v.role === 'service' ? 'service' : v.purpose === 'occupied' ? 'fixed' : 'fixed-clearance',
+    })),
+    motion: {
+      kind: 'hinge',
+      style: 'continuous',
+      axis: 'x',
+      pivotY: 1,
+      pivotZ: 3.5,
+      openDegrees: 90,
+      stopDegrees: 100,
+    },
+    latchEngaged: 'unknown',
+    holdOpen: 'unknown',
+    pinchReview: 'unknown',
+    cable: { state: 'disconnected' },
+  });
+  const baseService = makeService(baseInst);
+  const completeReview = analyzeBoardPlacement(baseBoard, enc, {
+    installation: baseInst,
+    service: baseService,
+  });
+  assert.equal(completeReview.envelopes.coverRemovalSweep.status, 'clear');
+  assert.equal(completeReview.status, 'clear');
+
+  // Adding headerRise introduces pcb-svc-bind-header, which is absent from baseService.bindings.
+  const withHeader: BoardPlacement = { ...baseBoard, headerRise: inch(8) };
+  const incompleteReview = analyzeBoardPlacement(withHeader, enc, {
+    installation: baseInst,
+    service: baseService,
+  });
+  const expectedNotice =
+    'Service-motion bindings incomplete for board volumes (refresh bindings before clearing lid/removal travel)';
+  assert.equal(incompleteReview.envelopes.coverRemovalSweep.status, 'unmeasured');
+  assert.equal(incompleteReview.status, 'unmeasured');
+  assert.ok(incompleteReview.uncheckedDimensions.includes(expectedNotice));
+
+  // Stale extra bindings after removing headerRise must also stay unmeasured without throwing.
+  const headerInst = buildInstallation(enc, [withHeader]);
+  const staleReview = analyzeBoardPlacement(baseBoard, enc, {
+    installation: headerInst,
+    service: makeService(headerInst),
+  });
+  assert.equal(staleReview.envelopes.coverRemovalSweep.status, 'unmeasured');
+  assert.equal(staleReview.status, 'unmeasured');
+  assert.ok(staleReview.uncheckedDimensions.includes(expectedNotice));
+});
+
+void test('boardLimits emits 6-face header and breakout bounds and projects partial solids in equipment geometry', () => {
+  const partialMini: BoardPlacement = {
+    ...boardDraft('brook-gen5-mini'),
+    id: 'partial-mini',
+    label: 'Partial Mini',
+    profile: 'brook-gen5-mini',
+    turn: '0',
+    x: 2,
+    y: 3,
+    z: 1,
+    headerRise: inch(10),
+    breakoutRise: inch(20),
+  };
+  const limits = boardLimits(partialMini);
+  const body = required(limits.get('pcb-partial-mini-body'));
+  const header = required(limits.get('pcb-partial-mini-header'));
+  const breakout = required(limits.get('pcb-partial-mini-breakout'));
+
+  assert.equal(header.left, body.left);
+  assert.equal(header.right, body.right);
+  assert.equal(header.rear, body.rear);
+  assert.equal(header.front, body.front);
+  close(header.bottom, required(body.top));
+  close(header.top, required(body.top) + inch(10));
+
+  assert.equal(breakout.left, body.left);
+  assert.equal(breakout.right, body.right);
+  assert.equal(breakout.rear, body.rear);
+  assert.equal(breakout.front, body.front);
+  close(breakout.bottom, required(body.top) + inch(10));
+  close(breakout.top, required(body.top) + inch(30));
+
+  const equip = equipmentGeometry({ ...emptyEquipment(), boards: [partialMini] });
+  assert.ok(
+    equip.parts.some(
+      (part) => part.label === 'Partial Mini · Header & plug height · minimum' && part.minimum,
+    ),
+  );
+  assert.ok(
+    equip.parts.some(
+      (part) => part.label === 'Partial Mini · Breakout & cable · minimum' && part.minimum,
+    ),
+  );
+});
+
+void test('readBoards rejects non-null plug or bend on portless Brook Mini boards while allowing full-size USB-B', () => {
+  for (const miniId of ['brook-gen5-mini', 'brook-gen5x-mini'] as const) {
+    const validMini = measuredBoard(miniId, {
+      id: 'valid-' + miniId,
+      plug: null,
+      bend: null,
+    });
+    assert.deepEqual(readBoards([validMini]), [validMini]);
+    assert.throws(() => readBoards([{ ...validMini, plug: inch(15) }]));
+    assert.throws(() => readBoards([{ ...validMini, bend: inch(15) }]));
+    assert.throws(() => readBoards([{ ...validMini, plug: inch(15), bend: inch(15) }]));
+  }
+  for (const fullId of ['brook-gen5-full', 'brook-gen5x-full', 'brook-gen5w-full'] as const) {
+    const validFull = measuredBoard(fullId, {
+      id: 'valid-' + fullId,
+      plug: inch(18),
+      bend: inch(14),
+    });
+    assert.deepEqual(readBoards([validFull]), [validFull]);
+    assert.throws(() => readBoards([{ ...validFull, passPlug: inch(10) }]));
+    assert.throws(() => readBoards([{ ...validFull, passBend: inch(10) }]));
+  }
+});
+
+void test('costRevision stays identical for legacy boards and changes when optional Brook clearances change', async () => {
+  const baseCabinet = await newCabinet(true);
+  const projectWith = (board: BoardPlacement): ArtProject => ({
+    version: 1,
+    design: defaultDesign(),
+    artwork: emptyArtwork(),
+    cabinet: {
+      ...baseCabinet,
+      schemaVersion: 4,
+      equipment: { ...emptyEquipment(), boards: [board] },
+    },
+  });
+  const legacyBoard = measuredBoard('advanced-53-b', { id: 'cost-legacy' });
+  const revLegacy = costRevision(projectWith(legacyBoard));
+  const revExplicitNulls = costRevision(
+    projectWith({
+      ...legacyBoard,
+      headerRise: null,
+      breakoutRise: null,
+      accessoryClearance: null,
+    }),
+  );
+  assert.equal(revExplicitNulls, revLegacy);
+
+  const revHeaderA = costRevision(projectWith({ ...legacyBoard, headerRise: inch(8) }));
+  const revHeaderB = costRevision(projectWith({ ...legacyBoard, headerRise: inch(12) }));
+  const revBreakout = costRevision(projectWith({ ...legacyBoard, breakoutRise: inch(8) }));
+  const revAccessory = costRevision(projectWith({ ...legacyBoard, accessoryClearance: inch(8) }));
+
+  const distinct = new Set([revLegacy, revHeaderA, revHeaderB, revBreakout, revAccessory]);
+  assert.equal(distinct.size, 5);
+});
+
+void test('boardChecks skips standoff prompts when mounting holes are unverified and keeps them when holes exist', async () => {
+  const enc = await testEnclosure();
+  const baseDoc = { ...enc, schemaVersion: 1 as const };
+  const globalRecord = globalThis as unknown as Record<string, unknown>;
+  const prevDoc = globalRecord['document'];
+  const collectChecks = (board: BoardPlacement): string[] => {
+    const items: string[] = [];
+    const list = {
+      append(node: { textContent: string }) {
+        items.push(node.textContent);
+      },
+    };
+    const report = analyzeInstalledGeometry(baseDoc, buildInstallation(enc, [board]));
+    boardChecks(list as unknown as HTMLElement, report, board);
+    return items;
+  };
+  globalRecord['document'] = {
+    createElement: () => ({ textContent: '' }),
+  };
+  try {
+    for (const holelessId of [
+      'brook-gen5-mini',
+      'brook-gen5x-mini',
+      'brook-gen5x-full',
+      'brook-gen5w-full',
+    ] as const) {
+      const board: BoardPlacement = {
+        ...boardDraft(holelessId),
+        id: 'chk-' + holelessId,
+        label: 'Holeless',
+        profile: holelessId,
+        turn: '0',
+        x: 6,
+        y: 7,
+        z: 0.9,
+      };
+      const lines = collectChecks(board);
+      assert.equal(
+        lines.some(
+          (line) => line.includes('standoff diameter') || line.includes('standoff height'),
+        ),
+        false,
+        `Expected no standoff prompt for ${holelessId}: ${lines.join(' | ')}`,
+      );
+    }
+
+    for (const holedId of ['brook-gen5-full', 'pico-r3'] as const) {
+      const board: BoardPlacement = {
+        ...boardDraft(holedId),
+        id: 'chk-' + holedId,
+        label: 'Holed',
+        profile: holedId,
+        turn: '0',
+        x: 6,
+        y: 7,
+        z: 0.9,
+      };
+      const lines = collectChecks(board);
+      assert.ok(
+        lines.some(
+          (line) => line.includes('standoff diameter') && line.includes('standoff height'),
+        ),
+        `Expected standoff prompt for ${holedId}: ${lines.join(' | ')}`,
+      );
+    }
+  } finally {
+    if (prevDoc === undefined) delete globalRecord['document'];
+    else globalRecord['document'] = prevDoc;
+  }
 });
