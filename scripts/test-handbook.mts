@@ -1019,11 +1019,16 @@ void test('combined Pages build has working handbook navigation, local assets an
       'Two ten-inch squares share a single saw gap after the four margins are removed.';
     const electronicsRoute = docs + 'cabinet/electronics/';
     const wiringRoute = docs + 'studio/wiring/';
+    const buildWiringRoute = docs + 'build/wiring/';
     const boardRoute = docs + 'build/board-mounting/';
     const picoImage =
       'The rear Micro-B socket sits between two mounting holes. A 9 mm pin and harness projection extends 2 mm past a 7 mm post.';
     const lengthImage =
       'A switch at (1, 6) and an encoder entry at (4, 2) are 5 inches apart across a 3 by 4 inch offset.';
+    const disconnectImage =
+      "Two-player removable fight-stick disconnect boundary showing isolated per-player switch and ground chains crossing only through each stick's Neutrik NAUSB-W USB feed-through.";
+    const boardOrientationImage =
+      'Component-side front view and horizontally mirrored underside view of the Brook 20-pin header with +5V VCC reserved pins and Focus Attack numbering callout.';
     const electronicsImage =
       'One USB hub feeds two removable sticks. Port 1 reaches Encoder A through the Player 1 plug. Port 2 reaches Encoder B through the Player 2 plug.';
     const harnessImage =
@@ -1331,6 +1336,19 @@ void test('combined Pages build has working handbook navigation, local assets an
           '17.78 mm',
           '9 mm',
           '7 mm',
+          '96.01 × 45.01 mm',
+          '40.64 × 40.64 mm',
+          '87.71 × 36.96 mm',
+          '3.30 mm',
+          'gen-5-layout.png',
+          'brook-gen5-full',
+          'bore: null',
+          'headerRise',
+          'breakoutRise',
+          'accessoryClearance',
+          '1800 mAh',
+          '41 mm',
+          'never leak into CAD DXF',
         ],
       ],
       [docs + 'build/modular/', ['Verify the posts before ordering', '112.987']],
@@ -1339,8 +1357,25 @@ void test('combined Pages build has working handbook navigation, local assets an
         ['Start live test', 'Pair P1', 'Check both players', 'Stop and clear', 'Manual check'],
       ],
       [
-        docs + 'build/wiring/',
-        ['Guided wiring', 'Mark installed', 'Save checklist', 'GPIO Pin Mapping', 'physical pin 4'],
+        buildWiringRoute,
+        [
+          'Guided wiring',
+          'Mark installed',
+          'Save checklist',
+          'GPIO Pin Mapping',
+          'physical pin 4',
+          'Pins 1–2 at the +5V VCC end',
+          'Pins 19–20 = +5V VCC',
+          'FA-USA-WIRE-BUNDLE',
+          '2–3 mm',
+          'D449-V3AA',
+          'Brook Fighting Board Cable',
+          'FA-UFB20PIN-HARNESS',
+          'Seimitsu',
+          'lever-only',
+          '4-pin JST PH',
+          'Windows or macOS with Google Chrome',
+        ],
       ],
       [
         wiringRoute,
@@ -1369,6 +1404,14 @@ void test('combined Pages build has working handbook navigation, local assets an
           'Paired labels',
           'Unresolved',
           'External interface',
+          'brook-gen5-full',
+          'brook-gen5-mini',
+          'brook-gen5x-full',
+          'brook-gen5w-full',
+          'fa-187-to-5pin-lever-adapter',
+          'Neutrik NAUSB-W',
+          'counted once',
+          'cross-player ground',
         ],
       ],
       [
@@ -1573,10 +1616,18 @@ void test('combined Pages build has working handbook navigation, local assets an
             'Conceptual three-row schematic showing Move and Fire stick mappings to distinct GP2040-CE inputs alongside unsupported specialty interface holds, independent Player 1 and Player 2 detachable harness boundaries separating Incomplete from Mismatched states, and wire-ID reconciliation across 3D traces, labels, cut list and Budget.',
             'auto-wire-harness-boundaries',
           ],
+          [disconnectImage, 'removable-stick-disconnect'],
           [
             'The player edge stays below the controls. A signal crosses the dashed return without a dot, while two ground leads meet at a dot.',
             'wiring-bench',
           ],
+        ],
+      ],
+      [
+        buildWiringRoute,
+        [
+          ['Original normally-open switch wiring example', 'switch-wiring'],
+          [boardOrientationImage, 'board-orientation-pins'],
         ],
       ],
       [
@@ -2278,7 +2329,8 @@ void test('combined Pages build has working handbook navigation, local assets an
     assert.ok(await wraparound.isVisible());
     for (const [route, names] of [
       [electronicsRoute, [electronicsImage]],
-      [wiringRoute, [lengthImage]],
+      [wiringRoute, [lengthImage, disconnectImage]],
+      [buildWiringRoute, [boardOrientationImage]],
       [boardRoute, [picoImage]],
       [geometryRoute, [geometryImage, cornerConstructionImage]],
       [workshopRoute, [statesImage, sampleImage]],
@@ -2321,12 +2373,16 @@ void test('combined Pages build has working handbook navigation, local assets an
             await sockets.focus();
             for (let i = 0; i < 5; i++) await page.keyboard.press('ArrowRight', { delay: 150 });
             await page.waitForFunction(
-              () => (document.querySelector('.hardware-dimension-table')?.scrollLeft ?? 0) > 0,
+              () =>
+                (document.querySelector('[aria-label="USB socket positions in millimeters"]')
+                  ?.scrollLeft ?? 0) > 0,
             );
             await checkAccessibility(page, 'Pico mounting guide mobile ' + mode);
           }
           if (width === 320 && route === wiringRoute)
             await checkAccessibility(page, 'Auto-wire guide mobile ' + mode);
+          if (width === 320 && route === buildWiringRoute)
+            await checkAccessibility(page, 'Build wiring guide mobile ' + mode);
           if (width === 320 && route === geometryRoute)
             await checkAccessibility(page, 'Geometry Studio guide mobile ' + mode);
           if (width === 320 && route === workshopRoute)
