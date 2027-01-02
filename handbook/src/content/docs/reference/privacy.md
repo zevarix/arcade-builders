@@ -13,6 +13,14 @@ The editor saves the active design and appearance preferences in your browser's 
 
 For a combined project, [Project Studio](../../studio/project/#choose-what-to-share) provides separate options for service history and private notes, prices and orders, and review evidence. All three start off. Local project saves retain private fields. Check labels, instructions, drawings and original image metadata before sharing an editable ZIP.
 
+### Quotes, supplier terms and procurement exports
+
+Shopping & Procurement Studio runs strictly offline in your browser with no retailer login, no live price or stock requests, no tracking parameters and no automated checkout or cart creation.
+
+- **Default shared exports stay private-free:** Shared Project JSON, Shareable ZIP archives, default procurement CSV files and default shared print sheets redact private quotes (`private-quote`), supplier names and terms, shipping and tax entries, order records, receipts, personal notes and private URLs. Only design requirements, canonical hardware variants and neutral quantities remain.
+- **Explicit private order lists and full backups:** Including supplier quotes, charges, order history and seller links in a **Private order list** CSV, offline printable HTML sheet or **Full backup ZIP** requires explicitly opting in (**Prices, suppliers and orders**). Private CSV files neutralize spreadsheet formula prefixes, and offline HTML sheets escape all text and render only validated `http://` or `https://` links with zero external scripts or assets.
+- **Local-only storage and recovery:** Quotes and orders are saved only on your device. Clearing browser storage removes them unless you keep an offline **Full backup ZIP** from [Project Studio → Backup](../../studio/project/#move-a-build-to-another-device).
+
 The handbook stores reading preferences locally. Its search index is served with the site and searches in the browser.
 
 ## Share links

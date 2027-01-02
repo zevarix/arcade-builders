@@ -64,9 +64,33 @@ export function shoppingDialog(
   search.placeholder = 'Item or position';
   search.ariaLabel = 'Find item or position';
   const controls = node('div', 'shopping-tools');
-  const print = button('Print private list', () =>
-    download(shoppingSheet(plan), 'text/html;charset=utf-8', 'shopping-' + snapshot + '.html'),
+  const proc = project.records?.procurement;
+  const hasProc = Boolean(
+    proc &&
+    (proc.quotes.length || proc.suppliers.length || proc.orders.length || proc.selections.length),
   );
+  const print = button('Print private list', () => {
+    if (!hasProc || !proc) {
+      download(shoppingSheet(plan), 'text/html;charset=utf-8', 'shopping-' + snapshot + '.html');
+      return;
+    }
+    const desc = [active, search.value.trim()].filter(Boolean).join(' · ');
+    void import('./procurement-output.mjs')
+      .then(({ procurementSheetHtml }) =>
+        download(
+          procurementSheetHtml(project, proc, {
+            privacy: 'private-order-list',
+            uiFilterActive: Boolean(desc),
+            uiFilterDescription: desc || undefined,
+          }),
+          'text/html;charset=utf-8',
+          'shopping-' + snapshot + '.html',
+        ),
+      )
+      .catch(() =>
+        download(shoppingSheet(plan), 'text/html;charset=utf-8', 'shopping-' + snapshot + '.html'),
+      );
+  });
   print.id = 'shopping-print';
   controls.append(search, print);
   const count = node('p', 'shopping-count');
@@ -118,10 +142,17 @@ export function shoppingDialog(
           ' items · Print includes all items, hardware models and order quantities.'
         : 'No matching items. Clear the search or change the filter.';
   }
+  const compare = button('Compare suppliers & baskets…', () => {
+    dialog.close();
+    order('__procurement__');
+  });
+  compare.id = 'shopping-open-procurement';
+  const compareRow = node('div', 'shopping-filters');
+  compareRow.append(compare);
   search.oninput = render;
   body.append(filters, ...notes.map((note) => node('p', '', note)));
   if (plan.hardware.length) body.append(positions(plan));
-  body.append(controls, count, list);
+  body.append(compareRow, controls, count, list);
   const label = node('p', 'eyebrow', scope + ' · List ' + snapshot);
   dialog.append(label, title, body);
   dialog.onclose = () => dialog.remove();

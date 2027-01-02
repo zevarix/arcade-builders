@@ -238,6 +238,23 @@ export function buildStudio(actions: Actions) {
       table,
     );
   }
+  function openProcurement(focusRequirementId?: string, trigger?: HTMLElement) {
+    void import('./procurement-view.mjs')
+      .then(({ openProcurementStudio }) =>
+        openProcurementStudio({
+          current: actions.current,
+          apply: (next) =>
+            run(() => {
+              if (next.records) actions.records(next.records);
+              else return actions.apply(next);
+              return undefined;
+            }, 'Shopping plan applied. Save on device or download a full backup to keep it.'),
+          focusRequirementId,
+          trigger,
+        }),
+      )
+      .catch((e: unknown) => say(errorMessage(e), true));
+  }
   function render() {
     const p = actions.current();
     const host = node('div', '', 'build-pane');
@@ -272,6 +289,7 @@ export function buildStudio(actions: Actions) {
           say('Record updated in this build. Save on device or download a full backup to keep it.');
         },
         actions.purchase,
+        openProcurement,
       );
     body.scrollTop = 0;
   }
@@ -280,4 +298,5 @@ export function buildStudio(actions: Actions) {
   const close = dialog.querySelector('.dialog-close');
   if (close) close.id = 'build-close';
   tabs[0]?.b.focus();
+  if (actions.purchase === '__procurement__') openProcurement();
 }

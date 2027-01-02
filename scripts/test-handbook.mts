@@ -1043,6 +1043,9 @@ void test('combined Pages build has working handbook navigation, local assets an
       'A header and sill cap two shorter stiles. A half-inch gap surrounds the 10 by 12 inch opening.';
     const panelImage =
       'A horizontal dado starts one inch from the rear. A quarter inch recess leaves half an inch of stock.';
+    const budgetRoute = docs + 'studio/budget/';
+    const procurementImage =
+      'Local-first procurement pipeline showing demand subtraction, whole-pack rounding for 12 buttons, consolidated versus split delivered-cost basket comparison and the default privacy boundary.';
     const projectGuide = docs + 'studio/project/';
     const requiredText = new Map<string, string[]>([
       [
@@ -1143,11 +1146,32 @@ void test('combined Pages build has working handbook navigation, local assets an
           '10 buttons',
           'one pack left',
           'Download missing items',
+          'partial receipt',
+          'Frozen order terms',
+          'Private order list',
           'Add service entry',
           'Evidence and workshop records',
           'Download documentation ZIP',
           'index.html',
           'Omissions',
+        ],
+      ],
+      [
+        docs + 'reference/privacy/',
+        [
+          'Default shared exports stay private-free',
+          'Private order list',
+          'Full backup ZIP',
+          'neutralize spreadsheet formula prefixes',
+        ],
+      ],
+      [
+        docs + 'reference/arcade-kits/',
+        [
+          'Kit credits and SKU verification in Procurement Studio',
+          'Matched included components credit once',
+          'Unknown kit contents give zero credit',
+          'Exact SKU, options and seller verification',
         ],
       ],
       [
@@ -1639,6 +1663,7 @@ void test('combined Pages build has working handbook navigation, local assets an
           [boardOrientationImage, 'board-orientation-pins'],
         ],
       ],
+      [budgetRoute, [[procurementImage, 'procurement-basket-reconciliation']]],
       [
         docs + 'cabinet/players/',
         [
@@ -2043,6 +2068,12 @@ void test('combined Pages build has working handbook navigation, local assets an
             'display:stand-floor',
             'display:stand-upright',
             'shop:part:V2*',
+            'Compare shopping plans and reconcile baskets',
+            'Zero remaining packs to buy',
+            '$12.45 delivered',
+            '$17.50 delivered',
+            'Shared design export (default)',
+            'Private order list (explicit opt-in)',
           ])
             assert.ok(guide.includes(detail), detail + ' missing from the budget guide');
           await checkAccessibility(page, 'Build budget mobile');
@@ -2340,6 +2371,7 @@ void test('combined Pages build has working handbook navigation, local assets an
       [electronicsRoute, [electronicsImage]],
       [wiringRoute, [lengthImage, disconnectImage]],
       [buildWiringRoute, [boardOrientationImage]],
+      [budgetRoute, [procurementImage]],
       [boardRoute, [picoImage]],
       [geometryRoute, [geometryImage, cornerConstructionImage]],
       [workshopRoute, [statesImage, sampleImage]],
@@ -2368,6 +2400,8 @@ void test('combined Pages build has working handbook navigation, local assets an
           }
           if (width === 320 && route === legendsRoute)
             await checkAccessibility(page, 'Cabinet Legends II mobile ' + mode);
+          if (width === 320 && route === budgetRoute)
+            await checkAccessibility(page, 'Build budget procurement mobile ' + mode);
           if (width === 320 && route === electronicsRoute)
             await checkAccessibility(page, 'Electronics Studio guide mobile ' + mode);
           if (width === 320 && route === boardRoute) {

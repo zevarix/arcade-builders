@@ -1,0 +1,407 @@
+#workspace #procurement-studio {
+  width: min(72rem, calc(100% - 20px));
+  max-height: calc(100% - 20px);
+  overflow-wrap: anywhere;
+  font-size: 13px;
+  line-height: 1.45;
+  font-variant-numeric: tabular-nums;
+}
+
+#procurement-studio .dialog-body {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+#procurement-studio .eyebrow {
+  margin: 0;
+  font-size: 12px;
+  color: var(--ink-2);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+#procurement-studio h2,
+#procurement-studio h3 {
+  margin: 0;
+  color: var(--ink);
+  line-height: 1.3;
+}
+
+#procurement-studio h2 {
+  font-size: 15px;
+}
+
+#procurement-studio h3 {
+  font-size: 13px;
+}
+
+#procurement-studio p {
+  margin: 3px 0;
+  color: var(--ink-2);
+}
+
+#procurement-studio :is(button, input, select, summary):focus-visible,
+#procurement-studio .ps-table-wrap:focus-visible {
+  outline: 2px solid var(--detail);
+  outline-offset: 2px;
+}
+
+#procurement-studio .dialog-body :is(input, select, button),
+#procurement-studio .ps-footer button {
+  border: 1px solid var(--line-2);
+  background: var(--card);
+  color: var(--ink);
+  border-radius: 6px;
+  font: inherit;
+  min-height: 36px;
+  min-width: 0;
+  padding: 6px 10px;
+}
+
+#procurement-studio .dialog-body :is(input, select) {
+  background: var(--ground);
+  width: 100%;
+  box-sizing: border-box;
+}
+
+#procurement-studio .dialog-body input[type='checkbox'] {
+  width: 18px;
+  height: 18px;
+  min-height: 0;
+  padding: 0;
+  accent-color: var(--detail);
+  flex: none;
+}
+
+#procurement-studio
+  :is(.dialog-body, .ps-footer)
+  button:not(.primary):not([aria-pressed='true']):is(:hover, :focus-visible):enabled {
+  background: var(--panel);
+}
+
+#procurement-studio :is(.dialog-body, .ps-footer) button.primary,
+#procurement-studio .dialog-body button[aria-pressed='true'] {
+  background: var(--ink);
+  color: var(--on-ink);
+  border-color: var(--ink);
+  font-weight: 600;
+}
+
+#procurement-studio :is(.dialog-body, .ps-footer) button:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+#procurement-studio .ps-nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+
+#procurement-studio .ps-nav button {
+  flex: 1 1 10rem;
+}
+
+#procurement-studio .ps-card {
+  display: grid;
+  gap: 10px;
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--card);
+  min-width: 0;
+}
+
+#procurement-studio .ps-head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+
+#procurement-studio .ps-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  align-items: end;
+}
+
+#procurement-studio .ps-grid-3 {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  align-items: end;
+}
+
+#procurement-studio .ps-baskets {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  align-items: start;
+}
+
+#procurement-studio .ps-field {
+  display: grid;
+  gap: 4px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--ink-2);
+  margin: 0;
+  min-width: 0;
+}
+
+#procurement-studio .ps-check {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--ink);
+  padding: 6px 8px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--panel);
+  cursor: pointer;
+  min-width: 0;
+}
+
+#procurement-studio .ps-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+
+#procurement-studio .ps-stack {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+}
+
+#procurement-studio .ps-item {
+  display: grid;
+  gap: 6px;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--panel);
+  min-width: 0;
+}
+
+#procurement-studio .ps-item.selected {
+  border-color: var(--ink);
+}
+
+#procurement-studio .ps-item.blocked {
+  border-color: var(--red);
+  background: var(--red-soft);
+}
+
+#procurement-studio .ps-meta {
+  font-size: 12px;
+  color: var(--ink-2);
+}
+
+#procurement-studio .ps-badge {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--ink);
+  background: var(--panel);
+  border: 1px solid var(--line-2);
+}
+
+#procurement-studio .ps-badge.ok {
+  background: var(--green-bg);
+  border-color: var(--green);
+}
+
+#procurement-studio .ps-badge.warn {
+  background: var(--amber-bg);
+  border-color: var(--amber-line);
+}
+
+#procurement-studio .ps-badge.conflict {
+  background: var(--red-soft);
+  border-color: var(--red);
+}
+
+#procurement-studio .ps-badge.info {
+  background: var(--info-bg);
+  border-color: var(--info-line);
+}
+
+#procurement-studio .ps-callout {
+  padding: 9px 11px;
+  border-radius: 8px;
+  border: 1px solid var(--line-2);
+  background: var(--panel);
+  color: var(--ink);
+  display: grid;
+  gap: 4px;
+}
+
+#procurement-studio .ps-callout.warn {
+  background: var(--amber-bg);
+  border-color: var(--amber-line);
+}
+
+#procurement-studio .ps-callout.conflict {
+  background: var(--red-soft);
+  border-color: var(--red);
+}
+
+#procurement-studio .ps-callout.info {
+  background: var(--info-bg);
+  border-color: var(--info-line);
+}
+
+#procurement-studio .ps-callout.ok {
+  background: var(--green-bg);
+  border-color: var(--green);
+}
+
+#procurement-studio .ps-callout p,
+#procurement-studio .ps-callout li {
+  color: var(--ink);
+}
+
+#procurement-studio .ps-list {
+  margin: 0;
+  padding-left: 18px;
+  display: grid;
+  gap: 4px;
+  font-size: 12px;
+  color: var(--ink);
+}
+
+#procurement-studio .ps-table-wrap {
+  max-width: 100%;
+  overflow-x: auto;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+
+#procurement-studio table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12px;
+  text-align: left;
+  overflow-wrap: break-word;
+}
+
+#procurement-studio caption {
+  text-align: left;
+  font-weight: 650;
+  color: var(--ink);
+  padding: 7px 9px;
+  background: var(--panel);
+  border-bottom: 1px solid var(--line);
+}
+
+#procurement-studio th,
+#procurement-studio td {
+  padding: 6px 8px;
+  border-bottom: 1px solid var(--line);
+  color: var(--ink);
+  vertical-align: top;
+  overflow-wrap: break-word;
+}
+
+#procurement-studio thead th {
+  background: var(--panel);
+  font-weight: 650;
+  white-space: nowrap;
+}
+
+#procurement-studio details {
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 6px 10px;
+  background: var(--panel);
+}
+
+#procurement-studio summary {
+  cursor: pointer;
+  font-weight: 650;
+  color: var(--ink);
+  min-height: 36px;
+  display: flex;
+  align-items: center;
+}
+
+#procurement-studio .ps-footer {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 14px;
+  background: var(--panel);
+  border-top: 1px solid var(--line);
+  flex: none;
+}
+
+#procurement-studio .ps-status {
+  flex: 1 1 14rem;
+  font-size: 12px;
+  color: var(--ink-2);
+  margin: 0;
+}
+
+#procurement-studio .ps-status.problem {
+  color: var(--ink);
+  font-weight: 700;
+}
+
+#procurement-studio .ps-metrics {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr));
+  gap: 8px;
+}
+
+#procurement-studio .ps-metric {
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--panel);
+  display: grid;
+  gap: 2px;
+}
+
+#procurement-studio .ps-metric span {
+  font-size: 11px;
+  color: var(--ink-2);
+}
+
+#procurement-studio .ps-metric strong {
+  font-size: 14px;
+  color: var(--ink);
+}
+
+@media (max-width: 720px) {
+  #procurement-studio .ps-grid,
+  #procurement-studio .ps-grid-3,
+  #procurement-studio .ps-baskets {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  #procurement-studio .dialog-body :is(button, input, select),
+  #procurement-studio .ps-footer button {
+    min-height: 44px;
+  }
+
+  #procurement-studio .dialog-body :is(input:not([type='checkbox']), select) {
+    font-size: 16px;
+  }
+
+  #procurement-studio .ps-nav button,
+  #procurement-studio .ps-footer button {
+    flex: 1 1 auto;
+  }
+}

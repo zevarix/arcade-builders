@@ -54,3 +54,12 @@ Swapping these parts in Budget leaves the drawing unchanged. Check the [mounting
 Match the exact model and revision against [hardware profiles](../hardware-profiles/) and the [hardware research register](https://github.com/zevarix/arcade-builders/issues/16). Measure the delivered part before cutting. A shared brand name alone cannot establish a hole size or plate pattern.
 
 For switches, sticks and encoders, check the [wiring guide](../../build/wiring/) and the chosen board's documentation. If you substitute a GP2040-CE board, follow the [pin assignment work](https://github.com/zevarix/arcade-builders/issues/316). The inventory assigns no pins.
+
+## Kit credits and SKU verification in Procurement Studio
+
+When a kit plan feeds [Budget and the shopping list](../../studio/budget/#compare-shopping-plans-and-reconcile-baskets), remaining-pack accounting follows strict evidence boundaries:
+
+- **Matched included components credit once:** A kit row marked **Included** with a confirmed per-bundle count and a compatible **Counts toward** match subtracts its bundle supply from the matching design requirement once (leaving only uncovered extra units to round into packs).
+- **Unknown kit contents give zero credit:** Any kit component marked **Unknown** or missing an included quantity (such as unconfirmed microswitches or wiring leads) applies **zero kit credit** and raises a review hold so missing parts are never silently assumed covered.
+- **Exact SKU, options and seller verification:** Curated kit inventories and catalog references never invent live prices, live stock, included add-ons or mechanical fit. Confirm the exact SKU, color or shaft option, terminal width (`.110"`, `.187"` or `.250"`), paid add-ons and shipping charges directly on the seller's live listing before recording a manual order.
+

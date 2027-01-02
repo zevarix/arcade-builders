@@ -1,4 +1,9 @@
 import { choice, list, record } from './enclosure-input.mjs';
+import {
+  redactProcurementForShare,
+  validateProcurementState,
+  type ProcurementState,
+} from './procurement-model.mjs';
 
 // Display codes are positions within one drawing. Persist the component identity
 // as well, so reordering the drawing cannot reassign service history.
@@ -30,6 +35,7 @@ export interface BuildRecords {
   parts: PartNote[];
   purchases: Purchase[];
   service: ServiceEntry[];
+  procurement?: ProcurementState;
 }
 
 export const emptyRecords = (): BuildRecords => ({ parts: [], purchases: [], service: [] });
@@ -45,10 +51,21 @@ export function shareRecords(
   options: { notes: boolean; costs: boolean; measurements: boolean },
 ): BuildRecords {
   // No retained IDs, dates, part labels, quantities or vendor hints for withheld rows.
+  const rawProc = redactProcurementForShare(r.procurement, options.costs);
+  const procurement =
+    rawProc && !options.notes
+      ? {
+          ...rawProc,
+          quotes: rawProc.quotes.map((q) => ({ ...q, availabilityNote: '', notes: '' })),
+          suppliers: rawProc.suppliers.map((s) => ({ ...s, notes: '' })),
+          orders: rawProc.orders.map((o) => ({ ...o, notes: '' })),
+        }
+      : rawProc;
   return validateRecords({
     parts: options.notes ? r.parts : [],
     purchases: options.costs ? r.purchases : [],
     service: options.notes ? r.service : [],
+    ...(procurement ? { procurement } : {}),
   });
 }
 
@@ -117,14 +134,25 @@ function purchase(raw: unknown): Purchase {
   };
 }
 export function validateRecords(raw: unknown): BuildRecords {
-  const input = record(raw, ['parts', 'purchases', 'service']);
+  const hasProc =
+    raw !== null &&
+    typeof raw === 'object' &&
+    !Array.isArray(raw) &&
+    Object.hasOwn(raw, 'procurement');
+  const input = record(
+    raw,
+    hasProc ? ['parts', 'purchases', 'service', 'procurement'] : ['parts', 'purchases', 'service'],
+  );
   const parts = list(input['parts'], 1024).map((v) => {
     const row = record(v, [...identityKeys, 'note']);
     return { ...identity(row), note: text(row['note'], 500) };
   });
+  const procurement =
+    input['procurement'] === undefined ? undefined : validateProcurementState(input['procurement']);
   return {
     parts: unique(parts, (v) => v.part),
     purchases: unique(list(input['purchases'], 2048).map(purchase), (v) => v.id),
     service: unique(list(input['service'], 1024).map(entry), (v) => v.id),
+    ...(procurement ? { procurement } : {}),
   };
 }
