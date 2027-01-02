@@ -383,6 +383,9 @@ export async function checkAssetBudget(output: string): Promise<void> {
   const encoderStudioBytes =
     (await stat(join(output, 'editor/encoder-studio.mjs'))).size +
     (await stat(join(output, 'encoder-studio.css'))).size;
+  const procurementModelBytes = (await stat(join(output, 'editor/procurement-model.mjs'))).size;
+  const procurementDemandBytes = (await stat(join(output, 'editor/procurement-demand.mjs'))).size;
+  const procurementBasketsBytes = (await stat(join(output, 'editor/procurement-baskets.mjs'))).size;
   const clearanceDialog = (await stat(join(output, 'editor/clearance-dialog.mjs'))).size;
   const svgModel = (await stat(join(output, 'svg-model.mjs'))).size;
   const archive = (await stat(join(output, 'editor/archive.mjs'))).size;
@@ -857,6 +860,12 @@ export async function checkAssetBudget(output: string): Promise<void> {
         encoderTraceLimit: 20 * 1024,
         encoderStudioBytes,
         encoderStudioLimit: 44 * 1024,
+        procurementModelBytes,
+        procurementModelLimit: 24 * 1024,
+        procurementDemandBytes,
+        procurementDemandLimit: 24 * 1024,
+        procurementBasketsBytes,
+        procurementBasketsLimit: 28 * 1024,
       },
     }),
   );
@@ -1046,5 +1055,17 @@ export async function checkAssetBudget(output: string): Promise<void> {
   assert.ok(
     encoderStudioBytes <= 44 * 1024,
     'Lazy Encoder & Harness Studio modal and styles exceed 44 KiB',
+  );
+  assert.ok(
+    procurementModelBytes <= 24 * 1024,
+    'Lazy procurement quote, supplier and order model exceeds 24 KiB',
+  );
+  assert.ok(
+    procurementDemandBytes <= 24 * 1024,
+    'Lazy procurement remaining-pack demand engine exceeds 24 KiB',
+  );
+  assert.ok(
+    procurementBasketsBytes <= 28 * 1024,
+    'Lazy procurement consolidated vs split basket comparison exceeds 28 KiB',
   );
 }
